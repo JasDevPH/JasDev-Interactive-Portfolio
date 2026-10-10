@@ -18,11 +18,30 @@ stores. They are never committed, pasted into chat, or passed on a command line.
 | Redis             | Upstash (TLS, `rediss://`)  | shared by the three services (separate key prefixes)    |
 | Payment webhooks  | Webhook Relay bucket        | public output to `https://<gateway>/webhooks/stripe`    |
 
-No custom domain: the frontends (`*.vercel.app`) and the API (`*.up.railway.app`) are different
-sites, so the refresh cookie is `SameSite=None; Secure; Partitioned` (`COOKIE_SAMESITE=none`,
-`COOKIE_PARTITIONED=true`). CSRF stays blocked because the gateway's CORS allowlist answers 403
-to every other Origin before a route runs (tested in `services/gateway/test/cookies.test.ts`).
-With a custom domain later, switch back to `strict`.
+## Domain
+
+`jayarnonsinahunon.site`, DNS hosted on Vercel (nameservers `ns1/ns2.vercel-dns.com`, set at
+the registrar):
+
+| Address                          | Serves                   | DNS                                              |
+| -------------------------------- | ------------------------ | ------------------------------------------------ |
+| `jayarnonsinahunon.site`         | website                  | Vercel (automatic)                               |
+| `www.jayarnonsinahunon.site`     | 308 redirect to the root | Vercel (automatic)                               |
+| `dash.jayarnonsinahunon.site`    | dashboard                | Vercel (automatic)                               |
+| `api.jayarnonsinahunon.site`     | gateway                  | CNAME to Railway + `_railway-verify.api` TXT     |
+| `catalog.jayarnonsinahunon.site` | catalog                  | CNAME to Railway + `_railway-verify.catalog` TXT |
+| `engine.jayarnonsinahunon.site`  | engine                   | CNAME to Railway + `_railway-verify.engine` TXT  |
+
+Records: `vercel domains add`, then `vercel dns add <domain> <name> CNAME|TXT <value>` with the
+values `railway domain <host> --service <name> --port <port> --json` prints.
+
+**Cookie mode follows the URLs** (`scripts/prod.sh railway-vars`):
+
+- Website and API on the same registrable domain (as now): `SameSite=Strict`, not partitioned.
+  The browser never sends the refresh cookie on a cross-site request.
+- Platform domains (`*.vercel.app` to `*.up.railway.app`, which are different sites):
+  `SameSite=None; Secure; Partitioned`. CSRF is then blocked by the gateway's CORS allowlist,
+  which answers 403 to every other Origin before a route runs (`services/gateway/test/cookies.test.ts`).
 
 ## One-time setup
 

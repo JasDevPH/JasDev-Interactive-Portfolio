@@ -114,8 +114,8 @@ DATABASE_URL=$DATABASE_URL
 REDIS_URL=$REDIS_URL
 CORS_ORIGINS=$WEB_URL,$DASHBOARD_URL
 JWT_SECRET=$JWT_SECRET
-COOKIE_SAMESITE=none
-COOKIE_PARTITIONED=true
+COOKIE_SAMESITE=$COOKIE_SAMESITE
+COOKIE_PARTITIONED=$COOKIE_PARTITIONED
 PAYMENTS_MODE=simulated
 STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET
 STRIPE_SUCCESS_URL=$WEB_URL/lab/payments/success
@@ -183,10 +183,26 @@ require_urls() {
     SIMULATED_WEBHOOK_URL JWT_SECRET WEB_SERVICE_KEY CATALOG_SERVICE_API_KEY STRIPE_WEBHOOK_SECRET
 }
 
+# Same registrable domain for the website and the API (e.g. jayarnonsinahunon.site and
+# api.jayarnonsinahunon.site) -> the refresh cookie can be SameSite=Strict. Different sites (e.g.
+# *.vercel.app -> *.up.railway.app) -> SameSite=None; Partitioned (CSRF blocked by CORS allowlist).
+cookie_mode() {
+  local site_web site_api
+  site_web=$(node -e 'console.log(new URL(process.argv[1]).hostname.split(".").slice(-2).join("."))' "$WEB_URL")
+  site_api=$(node -e 'console.log(new URL(process.argv[1]).hostname.split(".").slice(-2).join("."))' "$GATEWAY_URL")
+  if [ "$site_web" = "$site_api" ] && [ "$site_web" != vercel.app ] && [ "$site_web" != railway.app ]; then
+    export COOKIE_SAMESITE=strict COOKIE_PARTITIONED=false
+  else
+    export COOKIE_SAMESITE=none COOKIE_PARTITIONED=true
+  fi
+  echo "cookie: SameSite=$COOKIE_SAMESITE partitioned=$COOKIE_PARTITIONED (web $site_web, api $site_api)"
+}
+
 cmd_railway_vars() {
   load
   neon_urls
   require_urls
+  cookie_mode
   for svc in gateway catalog engine; do
     echo "railway: $svc"
     while IFS= read -r kv; do
