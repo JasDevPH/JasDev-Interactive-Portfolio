@@ -606,10 +606,10 @@ Branch: phase-11-ci Commits: ad0e008, cb370bb — PR #1: https://github.com/JasD
   - Trivy: the npm bundled in `node:24.21-alpine` (brace-expansion, ip-address, tar, undici). npm and corepack are now removed from runtime images (unused there).
   - Trivy: `libtiff` in the nginx base. Fixed by `apk upgrade` in the runtime stages.
   - govulncheck: Go 1.27.0 stdlib (10 advisories) and `golang.org/x/text` 0.38. Fixed with `toolchain go1.27.2` and x/text 0.41.0. x/tools went to 0.51.0, because staticcheck could not read Go 1.27.2 export data with 0.48.
-- **Dev-only advisories:** `pnpm audit` still lists 6 high advisories in dev tooling (Lighthouse CI, drizzle-kit's esbuild-kit, micromatch); several have no patched version. CI reports them as a warning and gates on production dependencies.
+- **Audit fully clean (follow-up fix):** `@lhci/cli` (it pinned Lighthouse 12, pulling in vulnerable tmp, uuid, extract-zip, basic-ftp and sprintf-js) was replaced by `apps/web/scripts/lighthouse.mjs` on Lighthouse 13.5 with the same budgets: `/` 96/100/100/100 and `/projects` 100/100/100/100. drizzle-kit's legacy esbuild is overridden to ^0.25.4 (`drizzle-kit check` still passes). One reviewed exception: braces GHSA-vfj7-8cjw-p6xm has no patched release and is only reached by lint-time globbing of fixed patterns, documented in `pnpm-workspace.yaml`. CI now gates on the **full** audit (dev included) at moderate and above.
 - **Found by the clean runner:**
   - placeholder secrets were refused in production mode (fixed by `make env` generating secrets)
   - `catalog-seed` was pulled instead of built (given a build section)
   - two admin tests relied on seed data (they now create their own)
 - **Pushed `master`** (phases 0–10, 25 commits) to GitHub, with your approval, after a history scan for secrets (none found).
-- Admin auto-seeding is not part of `make full` (no known admin password in a fresh stack); run `make seed-admin` when needed.
+- **Admin seeded by `make full` (follow-up fix):** a one-shot `gateway-seed-admin` job upserts the admin from `.env`. `make env` generates a random `ADMIN_PASSWORD`, and `seed-admin` refuses placeholder passwords in production. `make full` prints the admin email and points to `.env` for the password. Verified: login 200, role admin, `/admin/orders` 200; CI run https://github.com/JasDevPH/JasDev-Interactive-Portfolio/actions/runs/38058468399 is green.
