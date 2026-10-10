@@ -130,6 +130,16 @@ services:
       REGISTER_RATE_LIMIT_WINDOW_SECONDS: ${REGISTER_RATE_LIMIT_WINDOW_SECONDS:-3600}
       DEMO_USER_TTL_HOURS: ${DEMO_USER_TTL_HOURS:-24}
       PURGE_INTERVAL_MINUTES: ${PURGE_INTERVAL_MINUTES:-15}
+      # Stripe TEST MODE only: the gateway refuses to boot with an sk_live_/rk_live_ key.
+      PAYMENTS_MODE: ${PAYMENTS_MODE:-simulated}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:?set STRIPE_WEBHOOK_SECRET in .env}
+      STRIPE_SUCCESS_URL: ${STRIPE_SUCCESS_URL:?set STRIPE_SUCCESS_URL in .env}
+      STRIPE_CANCEL_URL: ${STRIPE_CANCEL_URL:?set STRIPE_CANCEL_URL in .env}
+      CHECKOUT_RATE_LIMIT_MAX: ${CHECKOUT_RATE_LIMIT_MAX:-10}
+      CHECKOUT_RATE_LIMIT_WINDOW_SECONDS: ${CHECKOUT_RATE_LIMIT_WINDOW_SECONDS:-600}
+      GATEWAY_PUBLIC_URL: ${GATEWAY_PUBLIC_URL:-http://localhost:4000}
+      SIMULATED_WEBHOOK_URL: ${SIMULATED_WEBHOOK_URL:-}
     ports:
       - '127.0.0.1:4000:4000'
     depends_on:
@@ -151,6 +161,27 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
+
+  # Webhook Relay agent: receives Stripe test-mode webhooks from the public relay bucket and
+  # forwards them to the gateway. In the Webhook Relay dashboard, set the bucket's output to
+  # http://gateway:4000/webhooks/stripe (internal). See docs/STRIPE_LOCAL_WEBHOOKS.md.
+  # Start with: docker compose --profile gateway --profile stripe up -d
+  webhookrelay:
+    profiles: [stripe]
+    # Upstream publishes only :latest, so the image is pinned by digest.
+    image: webhookrelay/webhookrelayd@sha256:5140120ca34266ad49999c7e417cedd39e3f058c1f9fcaed4ebb892578ee3fe2
+    restart: unless-stopped
+    user: '65534:65534'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      # Optional (":-"): compose interpolates every service, so a required var here would
+      # break `make up` for anyone not using the stripe profile.
+      RELAY_KEY: ${RELAY_KEY:-}
+      RELAY_SECRET: ${RELAY_SECRET:-}
+      BUCKETS: ${RELAY_BUCKET:-stripe-portfolio}
 
 volumes:
   pg_data:

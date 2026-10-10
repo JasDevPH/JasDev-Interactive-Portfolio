@@ -3,14 +3,15 @@
 Checkpoint log maintained by Claude Code. Newest checkpoint at the bottom.
 Format follows section 3 of `docs/BUILD_PLAN.md`.
 
-| Phase | Name                                   | Status                                  | Branch              |
-| ----- | -------------------------------------- | --------------------------------------- | ------------------- |
-| 0     | Repo scaffold & conventions            | ✅ Approved, merged into `master`       | `phase-0-scaffold`  |
-| 1     | Local infrastructure (Docker)          | ✅ Approved, merged into `master`       | `phase-1-infra`     |
-| 2     | Shared contracts                       | ✅ Approved, merged into `master`       | `phase-2-contracts` |
-| 3     | Express gateway: foundation & security | ✅ Approved, merged into `master`       | `phase-3-gateway`   |
-| 4     | Auth & security showcase (gateway)     | ✅ Checkpoint posted, awaiting approval | `phase-4-auth`      |
-| 5     | Stripe payments showcase (gateway)     | ⏳ Not started                          | —                   |
+| Phase | Name                                      | Status                                                    | Branch              |
+| ----- | ----------------------------------------- | --------------------------------------------------------- | ------------------- |
+| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                         | `phase-0-scaffold`  |
+| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                         | `phase-1-infra`     |
+| 2     | Shared contracts                          | ✅ Approved, merged into `master`                         | `phase-2-contracts` |
+| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                         | `phase-3-gateway`   |
+| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                         | `phase-4-auth`      |
+| 5     | Stripe payments showcase (gateway)        | 🟡 Automated + Webhook Relay test pass; awaiting approval | `phase-5-payments`  |
+| 6     | FastAPI catalog service (MongoDB + Redis) | ⏳ Not started                                            | —                   |
 
 ---
 
@@ -182,7 +183,7 @@ Branch: phase-3-gateway Commit: 14f5f45 (merged into master as e86f2ce)
 
 ## ✅ CHECKPOINT 4 — Auth & security showcase (gateway)
 
-Branch: phase-4-auth Commit: see `git log` (first commit on the branch)
+Branch: phase-4-auth Commit: 48b7c00 (merged into master as 8d885c6)
 
 ### Built
 
@@ -232,3 +233,87 @@ Branch: phase-4-auth Commit: see `git log` (first commit on the branch)
 - The gateway container refused to boot with the `change-me` JWT secret, as designed. A random 64-character secret was generated into the local `.env`, which is git-ignored.
 - A duplicate registration returns a generic 409. The status code still reveals that the email exists. That's a documented trade-off in ADR 0002.
 - Concurrent refreshes with the same token count as reuse, so clients must serialize refresh calls.
+
+---
+
+## 🟡 CHECKPOINT 5 — Stripe payments showcase (gateway)
+
+Branch: phase-5-payments Commit: see `git log` (first commit on the branch)
+
+**Status:** automated tests pass, and the Webhook Relay test passed (2026-10-10) on the user's machine with their Relay account (bucket `stripe-portfolio`, `relay forward` agent, simulated mode):
+
+- Pay (`evt_sim_97a0b9791ed60c48`): delivered to Webhook Relay with 200. Relay logged `webhook forwarded … status: 200 OK`. The gateway logged `signature verified` and the order became `paid`, appearing in `/payments/orders/recent`.
+- Resend of the same event id: Relay forwarded it again with 200, and the gateway logged `duplicate stripe event ignored`. The timeline still holds 1 event.
+
+**Update (simulated mode, ADR 0003):** the user has no Stripe account (signup unavailable) but has Webhook Relay. They chose "Stripe + simulated mode":
+
+- `PAYMENTS_MODE=simulated` is the default. The gateway serves a labelled test checkout page at `/payments/simulated-checkout/:id`.
+  - Pay or Decline build Stripe-format events, sign them with Stripe's algorithm using a self-generated `whsec_`, and POST them to `SIMULATED_WEBHOOK_URL` (Webhook Relay) or back over loopback.
+  - Resend replays the same event id.
+- `PAYMENTS_MODE=stripe` keeps the real integration.
+- New `GET /payments/tiers` returns the mode and prices, added to contracts with zod and OpenAPI.
+- Tests: `simulated.test.ts` adds 9 tests:
+  - Pay, decline and resend-as-duplicate.
+  - Delivery to a stand-in Relay server, with the signature verified by Stripe's `constructEvent`.
+  - Idempotency replay and conflict, 404 and 400 cases.
+  - The routes aren't mounted in stripe mode.
+- Config tests: a key is optional in simulated mode and required in stripe mode; live keys are refused in both.
+- Mutation: signing with the wrong secret fails 4 tests.
+- Container: pay → 200 → paid; resend → duplicate, ignored; logs show `signature verified` ×2 and `duplicate stripe event ignored` ×1.
+- Totals: `make test` 113 + 130 tests and the infra checks; lint 62 files, 0 problems.
+
+### Built
+
+- Config:
+  - `STRIPE_SECRET_KEY` must be a test key; `sk_live_`/`rk_live_` **refuse to boot**.
+  - `STRIPE_WEBHOOK_SECRET` must start with `whsec_`.
+  - Success and cancel URLs, plus the checkout rate limit (10 per 10 min per IP).
+- Migration `0002_payments`:
+  - `orders`: tier, amount, currency, `order_status`, unique `stripe_session_id`, payment intent id.
+  - `stripe_events`: event id as primary key, type, session id. No raw payload or PII is stored.
+- `payments/tiers.ts`: server-side prices (coffee $5, lunch $15, sponsor $50).
+- `payments/provider.ts`: a `PaymentsProvider` interface over the Stripe SDK, injected into `createApp`.
+- `payments/service.ts`:
+  - The order id comes from the `Idempotency-Key`, so retries replay the same Stripe session.
+  - Webhook processing is one transaction that starts with `INSERT … ON CONFLICT DO NOTHING`.
+  - `completed` marks the order paid; `payment_failed` marks it failed but never downgrades a paid order.
+  - The feed and timeline queries.
+- Routes:
+  - `POST /payments/checkout-session`: strict `{ tier }` body, `Idempotency-Key` required.
+  - `POST /webhooks/stripe`: `express.raw`, mounted before the JSON parser and the general limiter; signature verified, then logs `signature verified`.
+  - `GET /payments/orders/recent`.
+  - `GET /lab/payments/timeline/:sessionId`.
+- Contracts: `PaymentTimeline` gained `status` (zod and OpenAPI, sync-tested).
+- Compose: Stripe env on the gateway, and a `webhookrelay` service (profile `stripe`) pinned by digest, running as uid 65534 on a read-only filesystem with all capabilities dropped.
+- `docs/STRIPE_LOCAL_WEBHOOKS.md`. New env entries: `CHECKOUT_RATE_LIMIT_*`, `RELAY_KEY`, `RELAY_SECRET`, `RELAY_BUCKET`.
+
+### Tests run
+
+- `pnpm --filter gateway test` → 9 files, 119/119; `payments.test.ts` has 30 tests:
+  - Checkout with Stripe mocked: server price; client `amount`, `amountCents`, `price` or an unknown tier get 400 and Stripe is never called.
+  - `Idempotency-Key` is required and passed through; a retry returns the same session and order.
+  - A Stripe idempotency conflict gets 409, a provider failure gets 503, and no secrets leak.
+  - Webhooks (signed with `generateTestHeaderString`):
+    - Valid signature → 200 and the order is paid.
+    - Wrong secret, tampered body or missing signature → 400 and nothing is recorded.
+    - Same event twice, or three times concurrently → processed once.
+    - `payment_failed` → failed; a late `payment_failed` doesn't downgrade a paid order.
+    - Foreign sessions are recorded only when they carry one of our tiers.
+  - The feed is anonymized and paid/failed only; the timeline is ordered and includes status.
+  - Live keys refuse to boot; the 11th checkout gets 429.
+- Mutation checks:
+  - Removing the duplicate short-circuit fails 2 tests.
+  - Parsing the webhook body as JSON fails 9.
+  - Allowing a paid order to be downgraded fails 1.
+- Container end to end, with a simulated relayed delivery:
+  - Placeholder key gives checkout 503; a client amount gets 400.
+  - Signed delivery → 200, the resend → duplicate, a forged signature → 400.
+  - The feed and timeline show the paid order.
+  - The logs show `signature verified` and `duplicate stripe event ignored`, with no secrets.
+- `make test` (112 + 119 tests and the infra checks), `pnpm lint` (60 files, 0 problems), `pnpm typecheck`, `pnpm fmt:check` → exit 0.
+
+### Issues / decisions / deviations
+
+- A real Checkout session needs a real `sk_test_` key (stripe mode). Simulated mode is the default and needs no Stripe account (ADR 0003).
+- The Relay variables use `${VAR:-}` instead of `:?`, because compose interpolates every service, including inactive profiles. A required variable would have broken `make up`.
+- Webhook Relay publishes only `:latest`, so the image is pinned by digest. A full agent connection is unverified without the user's Relay credentials; it starts as uid 65534 and stops on the missing key.

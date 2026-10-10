@@ -9,6 +9,7 @@ import { createApp } from '../src/app.ts';
 import { loadConfig, type Config } from '../src/config/env.ts';
 import { createPool } from '../src/db/client.ts';
 import { createRedis } from '../src/lib/redis.ts';
+import type { PaymentsProvider } from '../src/payments/provider.ts';
 
 export type TestContext = {
   app: Express;
@@ -27,6 +28,10 @@ export async function makeTestApp(
     /** Login/register limits default to 1000 in tests so only the limiter tests trip them. */
     loginMax?: number;
     registerMax?: number;
+    checkoutMax?: number;
+    /** Override payment settings (mode, simulatedWebhookUrl, ...). */
+    stripe?: Partial<Config['stripe']>;
+    paymentsProvider?: PaymentsProvider;
   } = {},
 ): Promise<TestContext> {
   const base = loadConfig();
@@ -42,6 +47,11 @@ export async function makeTestApp(
       loginRateLimit: { ...base.auth.loginRateLimit, max: overrides.loginMax ?? 1000 },
       registerRateLimit: { ...base.auth.registerRateLimit, max: overrides.registerMax ?? 1000 },
     },
+    stripe: {
+      ...base.stripe,
+      ...overrides.stripe,
+      checkoutRateLimit: { ...base.stripe.checkoutRateLimit, max: overrides.checkoutMax ?? 1000 },
+    },
   };
   const pool = overrides.pool ?? createPool(config.databaseUrl);
   const redis = overrides.redis ?? createRedis(config.redisUrl);
@@ -49,7 +59,13 @@ export async function makeTestApp(
   if (redis.status !== 'ready' && redis.status !== 'end') {
     await new Promise<void>((resolve) => redis.once('ready', () => resolve()));
   }
-  const app = createApp({ config, logger: pino({ level: 'silent' }), pool, redis });
+  const app = createApp({
+    config,
+    logger: pino({ level: 'silent' }),
+    pool,
+    redis,
+    ...(overrides.paymentsProvider ? { paymentsProvider: overrides.paymentsProvider } : {}),
+  });
 
   return {
     app,

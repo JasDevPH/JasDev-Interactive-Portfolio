@@ -15,6 +15,8 @@ import {
   BenchResult,
   ERROR_CODES,
   HealthStatus,
+  PaymentTimeline,
+  PaymentsConfig,
   PROJECT_CATEGORIES,
   Project,
   PublicOrder,
@@ -132,6 +134,8 @@ describe('gateway spec matches zod', () => {
     ['AuthTokens', AuthTokens.shape],
     ['User', User.shape],
     ['SecurityInspection', SecurityInspection.shape],
+    ['PaymentTimeline', PaymentTimeline.shape],
+    ['PaymentsConfig', PaymentsConfig.shape],
   ] as const)('%s fields', (name, shape) => {
     const s = specs.gateway.components.schemas[name] ?? {};
     expect(requiredKeys(s)).toEqual(sorted(Object.keys(shape)));

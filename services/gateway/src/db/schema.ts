@@ -1,7 +1,7 @@
 // Drizzle table definitions. `pnpm db:generate` turns changes into SQL migrations in ./drizzle,
 // which the migrator role applies (the runtime app role has DML rights only).
 import { sql } from 'drizzle-orm';
-import { index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import { index, integer, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const userRole = pgEnum('user_role', ['demo', 'admin']);
 
@@ -43,4 +43,43 @@ export const refreshTokens = pgTable(
     index('refresh_tokens_family_idx').on(t.familyId),
     index('refresh_tokens_user_idx').on(t.userId),
   ],
+);
+
+export const orderStatus = pgEnum('order_status', ['pending', 'paid', 'failed']);
+
+/**
+ * One row per Checkout Session. Amounts always come from the server-side tier table, never
+ * from the client. The id is derived from the client's Idempotency-Key, so retries map to
+ * the same order and the same Stripe session.
+ */
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').primaryKey(),
+    tier: text('tier').notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    currency: text('currency').notNull(),
+    status: orderStatus('status').notNull().default('pending'),
+    stripeSessionId: text('stripe_session_id').notNull().unique(),
+    stripePaymentIntentId: text('stripe_payment_intent_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('orders_status_created_idx').on(t.status, t.createdAt)],
+);
+
+/**
+ * Every verified webhook event, keyed by Stripe's event id. Inserting with ON CONFLICT DO
+ * NOTHING makes processing idempotent: a duplicate delivery inserts nothing and is skipped.
+ * Only metadata is stored (no raw payload), so no customer PII is retained.
+ */
+export const stripeEvents = pgTable(
+  'stripe_events',
+  {
+    id: text('id').primaryKey(),
+    type: text('type').notNull(),
+    stripeSessionId: text('stripe_session_id'),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('stripe_events_session_idx').on(t.stripeSessionId, t.receivedAt)],
 );

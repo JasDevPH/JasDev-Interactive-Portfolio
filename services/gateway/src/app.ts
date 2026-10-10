@@ -14,20 +14,34 @@ import { errorHandler, notFound } from './middleware/errors.ts';
 import { rateLimit } from './middleware/rateLimit.ts';
 import { getRequestId, requestContext } from './middleware/requestContext.ts';
 import { requireAuth } from './middleware/requireAuth.ts';
+import { createStripeProvider, type PaymentsProvider } from './payments/provider.ts';
+import { createPaymentsService } from './payments/service.ts';
+import { createSimulatedProvider, simulatedCheckoutRouter } from './payments/simulated.ts';
 import { authRouter, loginLimitKey } from './routes/auth.ts';
 import { benchRouter } from './routes/bench.ts';
 import { healthRouter } from './routes/health.ts';
 import { labRouter } from './routes/lab.ts';
+import { paymentsRouter, stripeWebhookRouter } from './routes/payments.ts';
 
 export type AppDeps = {
   config: Config;
   logger: Logger;
   pool: pg.Pool;
   redis: Redis;
+  /** Stripe access; defaults to the real SDK. Tests inject a fake. */
+  paymentsProvider?: PaymentsProvider;
 };
 
 /** Builds the Express app. Dependencies are injected so tests can supply their own. */
-export function createApp({ config, logger, pool, redis }: AppDeps): Express {
+export function createApp({
+  config,
+  logger,
+  pool,
+  redis,
+  paymentsProvider = config.stripe.mode === 'stripe'
+    ? createStripeProvider(config.stripe.secretKey)
+    : createSimulatedProvider({ publicUrl: config.stripe.gatewayPublicUrl }),
+}: AppDeps): Express {
   const db = createDb(pool);
   const tokens = createTokenService({
     secret: config.auth.jwtSecret,
@@ -35,6 +49,13 @@ export function createApp({ config, logger, pool, redis }: AppDeps): Express {
   });
   const auth = createAuthService({ db, tokens, refreshTtlDays: config.auth.refreshTtlDays });
   const authenticate = requireAuth(tokens, auth);
+  const payments = createPaymentsService({
+    db,
+    provider: paymentsProvider,
+    logger,
+    successUrl: config.stripe.successUrl,
+    cancelUrl: config.stripe.cancelUrl,
+  });
 
   const app = express();
   app.disable('x-powered-by');
@@ -49,7 +70,21 @@ export function createApp({ config, logger, pool, redis }: AppDeps): Express {
     }),
   );
   app.use(helmet());
-  app.use(corsAllowlist(config.corsOrigins));
+  // The gateway's own origin is allowed too: the simulated checkout page posts back to it.
+  app.use(corsAllowlist([...config.corsOrigins, config.stripe.gatewayPublicUrl]));
+
+  // Stripe webhooks need the raw body for signature checks, so this router sits before the
+  // JSON parser. It also skips the general rate limiter: authenticity comes from the
+  // signature, and throttling Stripe would only cause retries.
+  app.use(
+    stripeWebhookRouter({
+      payments,
+      provider: paymentsProvider,
+      webhookSecret: config.stripe.webhookSecret,
+      logger,
+    }),
+  );
+
   app.use(express.json({ limit: config.jsonBodyLimit }));
 
   // Probes are exempt from rate limiting (orchestrators poll them constantly).
@@ -83,6 +118,30 @@ export function createApp({ config, logger, pool, redis }: AppDeps): Express {
     }),
   );
   app.use(labRouter({ requireAuth: authenticate }));
+  app.use(
+    paymentsRouter({
+      payments,
+      checkoutLimiter: rateLimit({
+        redis,
+        logger,
+        ...config.stripe.checkoutRateLimit,
+        keyPrefix: `${config.rateLimit.keyPrefix}:checkout`,
+      }),
+      mode: config.stripe.mode,
+    }),
+  );
+  if (config.stripe.mode === 'simulated') {
+    app.use(
+      simulatedCheckoutRouter({
+        payments,
+        webhookSecret: config.stripe.webhookSecret,
+        webhookUrl: config.stripe.simulatedWebhookUrl,
+        successUrl: config.stripe.successUrl,
+        cancelUrl: config.stripe.cancelUrl,
+        logger,
+      }),
+    );
+  }
 
   app.use(notFound);
   app.use(errorHandler(logger));

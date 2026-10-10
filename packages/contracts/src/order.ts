@@ -44,6 +44,38 @@ export const CheckoutSessionResponse = z.strictObject({
 });
 export type CheckoutSessionResponse = z.infer<typeof CheckoutSessionResponse>;
 
+/** `GET /lab/payments/timeline/:sessionId`: webhook events received for one Checkout Session. */
+export const PaymentTimeline = z.strictObject({
+  sessionId: z.string().min(1),
+  status: OrderStatus,
+  events: z.array(
+    z.strictObject({
+      type: z.string().min(1),
+      stripeEventId: z.string().min(1),
+      receivedAt: z.iso.datetime(),
+    }),
+  ),
+});
+export type PaymentTimeline = z.infer<typeof PaymentTimeline>;
+
+export const PaymentsMode = z.enum(['simulated', 'stripe']);
+export type PaymentsMode = z.infer<typeof PaymentsMode>;
+
+/** `GET /payments/tiers`: server-defined prices and whether checkout is real Stripe or simulated. */
+export const PaymentsConfig = z.strictObject({
+  mode: PaymentsMode,
+  tiers: z.array(
+    z.strictObject({
+      id: TierId,
+      name: z.string().min(1),
+      description: z.string(),
+      amountCents: z.number().int().positive(),
+      currency: Currency,
+    }),
+  ),
+});
+export type PaymentsConfig = z.infer<typeof PaymentsConfig>;
+
 /** `Idempotency-Key` header value, passed through to Stripe. */
 export const IdempotencyKey = z
   .string()
