@@ -1,0 +1,6 @@
+**/*_test.go
+*.out
+*.test
+bin
+.env
+.env.*

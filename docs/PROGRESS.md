@@ -3,16 +3,17 @@
 Checkpoint log maintained by Claude Code. Newest checkpoint at the bottom.
 Format follows section 3 of `docs/BUILD_PLAN.md`.
 
-| Phase | Name                                      | Status                                                | Branch              |
-| ----- | ----------------------------------------- | ----------------------------------------------------- | ------------------- |
-| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                     | `phase-0-scaffold`  |
-| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                     | `phase-1-infra`     |
-| 2     | Shared contracts                          | ✅ Approved, merged into `master`                     | `phase-2-contracts` |
-| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                     | `phase-3-gateway`   |
-| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                     | `phase-4-auth`      |
-| 5     | Stripe payments showcase (gateway)        | ✅ Approved, merged into `master`                     | `phase-5-payments`  |
-| 6     | FastAPI catalog service (MongoDB + Redis) | ✅ Checkpoint posted; awaiting approval + seed review | `phase-6-catalog`   |
-| 7     | Go engine service (Postgres + Redis)      | ⏳ Not started                                        | —                   |
+| Phase | Name                                      | Status                                                          | Branch              |
+| ----- | ----------------------------------------- | --------------------------------------------------------------- | ------------------- |
+| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                               | `phase-0-scaffold`  |
+| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                               | `phase-1-infra`     |
+| 2     | Shared contracts                          | ✅ Approved, merged into `master`                               | `phase-2-contracts` |
+| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                               | `phase-3-gateway`   |
+| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                               | `phase-4-auth`      |
+| 5     | Stripe payments showcase (gateway)        | ✅ Approved, merged into `master`                               | `phase-5-payments`  |
+| 6     | FastAPI catalog service (MongoDB + Redis) | ✅ Approved, merged into `master` (seed text still placeholder) | `phase-6-catalog`   |
+| 7     | Go engine service (Postgres + Redis)      | ✅ Checkpoint posted, awaiting approval                         | `phase-7-engine`    |
+| 8     | Next.js portfolio site (core pages)       | ⏳ Not started                                                  | —                   |
 
 ---
 
@@ -323,7 +324,7 @@ Branch: phase-5-payments Commits: 1461e6c, 09e3aa2, fe9169b (merged into master 
 
 ## ✅ CHECKPOINT 6 — FastAPI catalog service (MongoDB + Redis)
 
-Branch: phase-6-catalog Commit: see `git log` (first commit on the branch)
+Branch: phase-6-catalog Commit: 19055c3 (merged into master as f4809d5)
 
 ### Built
 
@@ -367,3 +368,56 @@ Branch: phase-6-catalog Commit: see `git log` (first commit on the branch)
 - The local Mongo volume was reset once (it was empty) so the init script could create `catalog_app`.
 - Test isolation fix: the gateway tests no longer use `SIMULATED_WEBHOOK_URL` from `.env`, so they can't deliver to the real Relay.
 - The shared `.env` uses `LOG_LEVEL=info`; the catalog accepts either case.
+
+---
+
+## ✅ CHECKPOINT 7 — Go engine service (Postgres + Redis)
+
+Branch: phase-7-engine Commit: see `git log` (first commit on the branch)
+
+### Built
+
+- `services/engine` (Go 1.27, stdlib `net/http` routing): pgx/v5 pool, go-redis/v9, `log/slog` JSON logs, golang-migrate v4; staticcheck as a `go tool` dependency.
+- One binary, three subcommands: `serve` (default), `migrate` (migrator role), `healthcheck` (the distroless image has no shell or curl).
+- `internal/httpx`, shared by every handler:
+  - Request id and panic recovery (500 without leaking the panic value).
+  - A 10 s per-request context timeout and JSON access logs (no headers).
+  - The standard error shape and headers; unknown routes and methods return a JSON 404.
+- Endpoints:
+  - `/health`, `/ready` (Postgres and Redis in parallel, 1 s each).
+  - `/bench/primes`: contract-identical, strict query parsing.
+  - `/bench/concurrency?workers=1..64&jobs=1..10000`: goroutine worker pool, cancellable, returns throughput.
+  - `POST /stats/visit`: body limited to 16 KB, unknown fields rejected, path validated; returns 202.
+  - `GET /stats/visits`: total, last 24 h, zero-filled 30-day series and top 10 paths in one read-only snapshot; Redis cache (TTL 30 s, `X-Cache`) invalidated by new visits; fails open.
+- Migration `0001_visits` (DB-level length check, indexes). History is in `engine_meta.schema_migrations`, hidden from the app role. The runtime uses the DML-only app role.
+- Dockerfile: `golang:1.27.2-alpine` build → **distroless `static-debian12:nonroot`** (pinned by digest), static stripped binary, 23.9 MB.
+- Compose services, under profiles `engine` and `full`:
+  - `engine-migrate`: one-shot job.
+  - `engine`: read-only filesystem, all capabilities dropped, 127.0.0.1:8080.
+  - `engine-test`: profile `test`; Linux toolchain for `-race`.
+- `scripts/polyglot-check.sh`: compares `/bench/primes` across all three services and the fixture.
+- Makefile targets: `engine`, `stack`, `polyglot`, `test-engine`, `lint-engine`, `typecheck-engine`, wired into `test`, `lint`, `typecheck` and `fmt`.
+
+### Tests run
+
+- `go test -race -count=1 ./...` in `golang:1.27.2-bookworm` on the compose network: bench, config, primes, server and stats all pass. The integration tests ran under `-race`, not skipped.
+  - Unit (table-driven): sieve against the shared fixture; worker pool including cancellation; config fail-fast without leaking values.
+  - Handlers: headers, request-id sanitising, ready (all ok, Redis down, Postgres down, Postgres hangs), primes contract plus 11 invalid inputs, concurrency bounds and timeout → 503, 10 visit validation cases, store failures → 503 without leaks, 404 for unknown route/method, panic recovery.
+  - Integration (real Postgres and Redis):
+    - Migrations are idempotent; history is in `engine_meta`; the app role can't read history or drop, alter or create tables; the DB enforces the path check.
+    - Aggregation deltas (total, 24 h, 30-day series, top paths); the cache hits with a TTL; a new visit invalidates it.
+    - Redis down → still served.
+- `go vet` and `staticcheck` clean; `gofmt` clean.
+- Mutation checks:
+  - A sieve bug fails 3 tests.
+  - Accepting repeated params fails 1.
+  - No cache invalidation fails 1.
+  - Ignoring cancellation fails 2.
+- `scripts/polyglot-check.sh`: **all 9 cases agree** (gateway, catalog and engine all match the fixture). A dead engine URL makes it exit 1.
+- Container: healthy; distroless, no shell; `nonroot`; read-only filesystem; capabilities dropped; graceful SIGTERM with exit 0; the worker pool scales from 4,123 to 32,121 jobs/s going from 1 to 8 workers.
+
+### Issues / decisions / deviations
+
+- The Windows host has no gcc and the race detector needs cgo, so `make test-engine` runs `go test -race` in a Linux Go container on the compose network. The same approach will work in CI.
+- Pool test: single-job runs can measure 0 s on the coarse Windows clock, so throughput is reported as 0 rather than invented. Only measurable runs assert a positive throughput.
+- Bug found while building, not shipped: `make services` silently did nothing because make treated the `services/` directory as an up-to-date target. The target is called `stack` instead.

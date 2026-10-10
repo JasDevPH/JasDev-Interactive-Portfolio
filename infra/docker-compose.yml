@@ -207,6 +207,77 @@ services:
       retries: 5
       start_period: 15s
 
+  # One-shot job: applies engine migrations as the migrator role, then exits.
+  engine-migrate:
+    profiles: [engine, full]
+    image: jasdev/engine:local
+    build:
+      context: ../services/engine
+    command: ['migrate']
+    restart: 'no'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MIGRATOR_DATABASE_URL: postgres://${MIGRATOR_DB_USER}:${MIGRATOR_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  engine:
+    <<: *hardening
+    profiles: [engine, full]
+    image: jasdev/engine:local
+    build:
+      context: ../services/engine
+    read_only: true
+    cap_drop: [ALL]
+    environment:
+      ENGINE_PORT: 8080
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://${APP_DB_USER}:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      STATS_CACHE_TTL_SECONDS: ${STATS_CACHE_TTL_SECONDS:-30}
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      engine-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', '/engine', 'healthcheck']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  # Race-detector test run (needs cgo/gcc, which the Windows host lacks): Linux Go toolchain
+  # on the compose network. Run with: make test-engine
+  engine-test:
+    profiles: [test]
+    image: golang:1.27.2-bookworm
+    working_dir: /repo/services/engine
+    command: ['go', 'test', '-race', '-count=1', './...']
+    environment:
+      CGO_ENABLED: '1'
+      GOFLAGS: -mod=mod
+      DATABASE_URL: postgres://${APP_DB_USER}:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      MIGRATOR_DATABASE_URL: postgres://${MIGRATOR_DB_USER}:${MIGRATOR_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+    volumes:
+      - ..:/repo:ro
+      - go_mod_cache:/go/pkg/mod
+      - go_build_cache:/root/.cache/go-build
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   # Webhook Relay agent: receives Stripe test-mode webhooks from the public relay bucket and
   # forwards them to the gateway. In the Webhook Relay dashboard, set the bucket's output to
   # http://gateway:4000/webhooks/stripe (internal). See docs/STRIPE_LOCAL_WEBHOOKS.md.
@@ -229,6 +300,8 @@ services:
       BUCKETS: ${RELAY_BUCKET:-stripe-portfolio}
 
 volumes:
+  go_mod_cache:
+  go_build_cache:
   pg_data:
   mongo_data:
   redis_data:
