@@ -12,8 +12,9 @@ Format follows section 3 of `docs/BUILD_PLAN.md`.
 | 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                               | `phase-4-auth`      |
 | 5     | Stripe payments showcase (gateway)        | ✅ Approved, merged into `master`                               | `phase-5-payments`  |
 | 6     | FastAPI catalog service (MongoDB + Redis) | ✅ Approved, merged into `master` (seed text still placeholder) | `phase-6-catalog`   |
-| 7     | Go engine service (Postgres + Redis)      | ✅ Checkpoint posted, awaiting approval                         | `phase-7-engine`    |
-| 8     | Next.js portfolio site (core pages)       | ⏳ Not started                                                  | —                   |
+| 7     | Go engine service (Postgres + Redis)      | ✅ Approved, merged into `master`                               | `phase-7-engine`    |
+| 8     | Next.js portfolio site (core pages)       | ✅ Checkpoint posted, awaiting approval                         | `phase-8-web`       |
+| 9     | The Lab (interactive skill demos)         | ⏳ Not started                                                  | —                   |
 
 ---
 
@@ -373,7 +374,7 @@ Branch: phase-6-catalog Commit: 19055c3 (merged into master as f4809d5)
 
 ## ✅ CHECKPOINT 7 — Go engine service (Postgres + Redis)
 
-Branch: phase-7-engine Commit: see `git log` (first commit on the branch)
+Branch: phase-7-engine Commit: 816a289 (merged into master as e687b2d)
 
 ### Built
 
@@ -421,3 +422,55 @@ Branch: phase-7-engine Commit: see `git log` (first commit on the branch)
 - The Windows host has no gcc and the race detector needs cgo, so `make test-engine` runs `go test -race` in a Linux Go container on the compose network. The same approach will work in CI.
 - Pool test: single-job runs can measure 0 s on the coarse Windows clock, so throughput is reported as 0 rather than invented. Only measurable runs assert a positive throughput.
 - Bug found while building, not shipped: `make services` silently did nothing because make treated the `services/` directory as an up-to-date target. The target is called `stack` instead.
+
+---
+
+## ✅ CHECKPOINT 8 — Next.js portfolio site (core pages)
+
+Branch: phase-8-web Commit: see `git log` (first commit on the branch)
+
+### Built
+
+- **Case-study fields** (user choice): optional `problem`, `solution` and `architecture` (up to 6 layers, each a name plus tech) added across the contracts (zod and OpenAPI, sync-tested), the catalog's Pydantic models (omitted, never null), tests, and **placeholder** seed content for the 4 featured projects.
+- **Gateway `POST /contact`:**
+  - Honeypot `website` field: answers 202 but stores nothing.
+  - Per-IP rate limit of 5 per hour, failing closed.
+  - The visitor IP is trusted from `X-Client-Ip` only together with a valid `X-Web-Key` (constant-time); everyone else is limited by their socket IP.
+  - Migration `0003_contact`; the IP is stored only as an HMAC; messages are purged after 90 days.
+- **`apps/web`:** Next.js 16.4 App Router, React 19.3, Tailwind 4, shadcn/ui-style components (`components.json`), `motion` (Framer Motion), `next-themes`, lucide.
+  - **Design:** neutral palette with an **indigo** accent, light and dark themes, Geist fonts, `MotionConfig reducedMotion="user"`, skip link, sticky header with a mobile menu.
+  - **Pages:**
+    - `/`: hero, a 7-tile bento skills grid (each tile links to `/lab#…`), featured projects, call to action.
+    - `/projects`: stack and category chips plus search, kept in the URL, with animated layout transitions; data from the catalog.
+    - `/projects/[slug]`: problem, solution, layered architecture diagram, highlights, stack and results; statically generated and refreshed every 60 s.
+    - `/about`: placeholder bio and achievements, placeholder `resume.pdf`.
+    - `/contact`: Server Action, zod validation, honeypot, forwarded to the gateway.
+    - `/lab`: placeholder until Phase 9.
+    - A 404 page.
+  - Typed server-only catalog client: every response is parsed with the shared zod schemas. If the catalog is down, pages show an empty state and `next build` still works.
+  - **SEO:** metadata API with a title template, Open Graph and Twitter cards, a `next/og` image, `sitemap.ts` (all projects) and `robots.ts`. Security headers set in `next.config.ts`.
+- ESLint: `eslint-config-next` (core-web-vitals) scoped to `apps/web`, keeping the typescript-eslint parser.
+- Makefile: new `web`, `e2e`, `lighthouse` targets.
+
+### Tests run
+
+- `pnpm --filter web lint typecheck build`: lint clean (Next, React, hooks and a11y rules confirmed active), `tsc` clean, build succeeds (21 routes; 10 case studies prerendered).
+- Playwright: 16/16.
+  - Home: hero, 7 tiles, featured projects; tiles link to Lab anchors.
+  - Projects: the Stripe chip narrows the list and sets `?stack=Stripe`; search; a URL filter applies on load.
+  - Case study: renders problem, a 3-layer diagram and stack; an unknown slug returns 404.
+  - Theme toggles and persists across navigation.
+  - Contact: validation errors without submitting; the honeypot is off-screen, inside `aria-hidden` and not focusable.
+  - Security headers, sitemap, robots and OG image.
+- Screenshots: `docs/screenshots/phase-8/{home,projects}-{light,dark}.png`.
+- **Lighthouse CI (desktop, 3 runs each): `/` and `/projects` both score Performance 100, Accessibility 100, Best Practices 100, SEO 100** (budgets: ≥ 90 and ≥ 95).
+- Gateway 140 (10 new contact tests), contracts 121, catalog 97; `make lint typecheck test` and `pnpm fmt:check` → exit 0.
+
+### Issues / decisions / deviations
+
+- Found through the screenshots and fixed: the bento tiles started at `opacity: 0` and faded in on scroll, so full-page screenshots, crawlers and no-JS visitors saw an empty grid. They now only slide.
+- Found by Lighthouse and fixed: `/projects` had CLS 0.878. `useSearchParams` caused a client-side-rendering bailout (a "Loading…" placeholder, then the grid). Filters are now read on the server and URL updates use `history.replaceState`. CLS is 0 and Performance went from 76 to 100.
+- Found by Lighthouse and fixed: heading order on `/projects` (h1 → h3). Cards now take a heading level.
+- `eslint-config-next` declares ESLint ≤ 9. Under ESLint 10 its parser override crashed typescript-eslint rules, so the override is stripped. The rules themselves work.
+- The shared `.env` is loaded by `next.config.ts`; server-only secrets (`WEB_SERVICE_KEY`) are never exposed as `NEXT_PUBLIC_`.
+- Placeholders to replace: about bio and achievements, `resume.pdf`, profile links in `lib/site.ts`, and the seed project and case-study text.

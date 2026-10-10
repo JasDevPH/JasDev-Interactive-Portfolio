@@ -36,6 +36,23 @@ export const ProjectImage = z.strictObject({
   alt: z.string().min(1).max(200),
 });
 
+/** One layer of a case-study architecture diagram, e.g. { layer: "API", tech: ["FastAPI"] }. */
+export const ArchitectureLayer = z.strictObject({
+  layer: z.string().min(1).max(40),
+  tech: z.array(z.string().min(1).max(40)).min(1).max(10),
+});
+export type ArchitectureLayer = z.infer<typeof ArchitectureLayer>;
+
+/** Optional case-study fields (omitted, never null, when absent). */
+const CaseStudy = {
+  problem: z.string().min(1).max(1000).optional(),
+  solution: z.string().min(1).max(1000).optional(),
+  architecture: z.array(ArchitectureLayer).min(1).max(6).optional(),
+};
+
+/** Optional keys of Project (everything else is always present in responses). */
+export const PROJECT_OPTIONAL_KEYS = ['problem', 'solution', 'architecture'] as const;
+
 /** Fields an admin may write when creating a project. */
 export const ProjectInput = z.strictObject({
   title: z.string().min(1).max(120),
@@ -50,6 +67,7 @@ export const ProjectInput = z.strictObject({
   images: z.array(ProjectImage).max(20).default([]),
   featured: z.boolean().default(false),
   year: z.number().int().min(2000).max(2100),
+  ...CaseStudy,
 });
 export type ProjectInput = z.input<typeof ProjectInput>;
 
@@ -67,6 +85,9 @@ export const ProjectPatch = z
     images: z.array(ProjectImage).max(20),
     featured: z.boolean(),
     year: ProjectInput.shape.year,
+    problem: z.string().min(1).max(1000),
+    solution: z.string().min(1).max(1000),
+    architecture: z.array(ArchitectureLayer).min(1).max(6),
   })
   .partial()
   .refine((p) => Object.keys(p).length > 0, 'patch must change at least one field');

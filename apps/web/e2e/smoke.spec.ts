@@ -1,0 +1,138 @@
+import { expect, test } from '@playwright/test';
+
+test.describe('home', () => {
+  test('loads with hero, skill tiles and featured projects', async ({ page }) => {
+    await page.goto('/');
+    await expect(page).toHaveTitle(/JasDev/);
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('production-grade');
+    await expect(page.getByTestId('skill-tile')).toHaveCount(7);
+    await expect(page.getByRole('heading', { name: 'Featured projects' })).toBeVisible();
+    await expect(page.getByTestId('project-card').first()).toBeVisible();
+  });
+
+  test('skill tiles link to Lab demos', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('skill-tile').first().click();
+    await expect(page).toHaveURL(/\/lab#payments$/);
+    await expect(page.locator('#payments')).toBeVisible();
+  });
+});
+
+test.describe('projects', () => {
+  test('stack chip filtering narrows the list and updates the URL', async ({ page }) => {
+    await page.goto('/projects');
+    const cards = page.getByTestId('project-card');
+    const total = await cards.count();
+    expect(total).toBeGreaterThan(3);
+
+    const chip = page.getByTestId('stack-chip').filter({ hasText: 'Stripe' });
+    await chip.click();
+    await expect(page).toHaveURL(/stack=Stripe/);
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards).not.toHaveCount(total);
+    for (const card of await cards.all()) {
+      await expect(card).toContainText('Stripe');
+    }
+
+    await chip.click();
+    await expect(page).not.toHaveURL(/stack=/);
+    await expect(cards).toHaveCount(total);
+  });
+
+  test('search filters by keyword and shows an empty state', async ({ page }) => {
+    await page.goto('/projects');
+    const search = page.getByTestId('project-search');
+    await search.fill('trading');
+    await expect(page).toHaveURL(/q=trading/);
+    await expect(page.getByTestId('project-card')).toHaveCount(2);
+    await search.fill('zzzz-no-such-project');
+    await expect(page.getByText('No projects match these filters.')).toBeVisible();
+  });
+
+  test('filters in the URL are applied on load (shareable)', async ({ page }) => {
+    await page.goto('/projects?category=enterprise');
+    await expect(page.getByTestId('result-count')).toContainText('3 projects');
+  });
+});
+
+test.describe('case study', () => {
+  test('renders problem, architecture diagram, stack and highlights', async ({ page }) => {
+    await page.goto('/projects/synvora');
+    await expect(page.getByRole('heading', { level: 1, name: 'Synvora' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'The problem' })).toBeVisible();
+    const diagram = page.getByRole('list', { name: /Architecture/ });
+    await expect(diagram.getByRole('listitem')).toHaveCount(3);
+    await expect(diagram).toContainText('FastAPI');
+    await expect(page.getByRole('heading', { name: 'Tech stack' })).toBeVisible();
+  });
+
+  test('unknown project returns the 404 page', async ({ page }) => {
+    const res = await page.goto('/projects/does-not-exist');
+    expect(res?.status()).toBe(404);
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  });
+});
+
+test.describe('theme', () => {
+  test('toggles between light and dark and persists across navigation', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto('/');
+    const html = page.locator('html');
+    await expect(html).not.toHaveClass(/dark/);
+
+    await page.getByTestId('theme-toggle').click();
+    await expect(html).toHaveClass(/dark/);
+
+    await page.getByRole('link', { name: 'Projects', exact: true }).first().click();
+    await expect(page).toHaveURL(/\/projects$/);
+    await expect(html).toHaveClass(/dark/);
+
+    await page.getByTestId('theme-toggle').click();
+    await expect(html).not.toHaveClass(/dark/);
+  });
+});
+
+test.describe('contact', () => {
+  test('shows validation errors without submitting to the gateway', async ({ page }) => {
+    await page.goto('/contact');
+    await page.getByLabel('Name').fill('Ada');
+    await page.getByLabel('Email').fill('not-an-email');
+    await page.getByLabel('Message').fill('short');
+    await page.getByRole('button', { name: 'Send message' }).click();
+    // (Next.js also renders a hidden route announcer with role=alert, so match by text.)
+    await expect(
+      page.getByRole('alert').filter({ hasText: 'Please fix the highlighted fields' }),
+    ).toBeVisible();
+    await expect(page.getByText('Please enter a valid email')).toBeVisible();
+    await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('honeypot field is hidden from people and assistive tech', async ({ page }) => {
+    await page.goto('/contact');
+    const honeypot = page.locator('#website');
+    await expect(honeypot).not.toBeInViewport(); // off-screen for sighted users
+    await expect(page.locator('[aria-hidden="true"]').filter({ has: honeypot })).toHaveCount(1);
+    await expect(honeypot).toHaveAttribute('tabindex', '-1'); // never reached by Tab
+    // It is not exposed in the accessibility tree.
+    await expect(page.getByRole('textbox', { name: 'Website' })).toHaveCount(0);
+  });
+});
+
+test('security headers are set', async ({ request }) => {
+  const res = await request.get('/');
+  const h = res.headers();
+  expect(h['x-content-type-options']).toBe('nosniff');
+  expect(h['x-frame-options']).toBe('DENY');
+  expect(h['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  expect(h['x-powered-by']).toBeUndefined();
+});
+
+test('SEO routes respond', async ({ request }) => {
+  const sitemap = await request.get('/sitemap.xml');
+  expect(sitemap.status()).toBe(200);
+  expect(await sitemap.text()).toContain('/projects/synvora');
+  expect((await request.get('/robots.txt')).status()).toBe(200);
+  const og = await request.get('/opengraph-image');
+  expect(og.status()).toBe(200);
+  expect(og.headers()['content-type']).toBe('image/png');
+});

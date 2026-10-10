@@ -9,7 +9,7 @@ CATALOG := cd services/catalog &&
 ENGINE := cd services/engine &&
 
 .DEFAULT_GOAL := help
-.PHONY: help env up gateway catalog engine stack polyglot migrate seed down logs ps check-infra \
+.PHONY: help env up gateway catalog engine stack polyglot web e2e lighthouse migrate seed down logs ps check-infra \
 	test test-catalog test-engine lint lint-catalog lint-engine \
 	typecheck typecheck-catalog typecheck-engine fmt
 
@@ -36,6 +36,15 @@ stack: env ## Build and start gateway, catalog and engine together
 
 polyglot: ## Check all three services agree on /bench/primes (run `make stack` first)
 	bash scripts/polyglot-check.sh
+
+web: ## Production build of the Next.js site (apps/web)
+	pnpm --filter @jasdev/web build
+
+e2e: ## Playwright smoke tests + screenshots (run `make catalog seed web` first)
+	pnpm --filter @jasdev/web test:e2e
+
+lighthouse: ## Lighthouse CI budgets: performance >= 90, accessibility >= 95 (run `make web` first)
+	pnpm --filter @jasdev/web lhci
 
 migrate: env ## Apply gateway DB migrations locally (as the migrator role)
 	pnpm --filter gateway db:migrate

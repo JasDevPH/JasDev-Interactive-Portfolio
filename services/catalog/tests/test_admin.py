@@ -109,3 +109,69 @@ async def test_patch_unknown_project_404(
 ) -> None:
     res = await client.patch("/projects/ghost", json={"featured": True}, headers=admin_headers)
     assert res.status_code == 404
+
+
+CASE_STUDY = {
+    "problem": "Site teams lost hours to paper reports.",
+    "solution": "Offline-first mobile reports synced to an ERP.",
+    "architecture": [
+        {"layer": "Frontend", "tech": ["Next.js"]},
+        {"layer": "API", "tech": ["FastAPI", "Redis"]},
+        {"layer": "Data", "tech": ["PostgreSQL"]},
+    ],
+}
+
+
+async def test_case_study_fields_round_trip(
+    client: httpx.AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    created = await create(client, admin_headers, slug="with-case", **CASE_STUDY)
+    for key, value in CASE_STUDY.items():
+        assert created[key] == value
+    detail = (await client.get("/projects/with-case")).json()
+    assert detail["architecture"] == CASE_STUDY["architecture"]
+
+
+async def test_case_study_fields_are_omitted_not_null(
+    client: httpx.AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    created = await create(client, admin_headers, slug="no-case")
+    assert not {"problem", "solution", "architecture"} & set(created)
+    listed = (await client.get("/projects")).json()["items"][0]
+    assert "architecture" not in listed
+
+
+async def test_patch_adds_architecture(
+    client: httpx.AsyncClient, admin_headers: dict[str, str]
+) -> None:
+    await create(client, admin_headers, slug="later-case")
+    res = await client.patch(
+        "/projects/later-case",
+        json={"architecture": CASE_STUDY["architecture"]},
+        headers=admin_headers,
+    )
+    assert res.status_code == 200
+    assert res.json()["architecture"][1]["tech"] == ["FastAPI", "Redis"]
+
+
+@pytest.mark.parametrize(
+    ("override", "label"),
+    [
+        ({"architecture": []}, "empty architecture"),
+        ({"architecture": [{"layer": "L", "tech": ["x"]}] * 7}, "too many layers"),
+        ({"architecture": [{"layer": "L", "tech": []}]}, "layer without tech"),
+        ({"architecture": [{"layer": "L", "tech": ["x"], "extra": 1}]}, "unknown layer field"),
+        ({"problem": ""}, "empty problem"),
+        ({"solution": "x" * 1001}, "solution too long"),
+    ],
+)
+async def test_case_study_validation(
+    client: httpx.AsyncClient,
+    admin_headers: dict[str, str],
+    override: dict[str, object],
+    label: str,
+) -> None:
+    res = await client.post(
+        "/projects", json=project("bad-case", **override), headers=admin_headers
+    )
+    assert res.status_code == 400, label

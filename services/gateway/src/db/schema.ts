@@ -83,3 +83,22 @@ export const stripeEvents = pgTable(
   },
   (t) => [index('stripe_events_session_idx').on(t.stripeSessionId, t.receivedAt)],
 );
+
+/**
+ * Contact form submissions. The sender IP is stored only as a salted hash (abuse tracing
+ * without keeping raw IPs). Purged after 90 days.
+ */
+export const contactMessages = pgTable(
+  'contact_messages',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    message: text('message').notNull(),
+    ipHash: text('ip_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('contact_messages_created_idx').on(t.createdAt)],
+);

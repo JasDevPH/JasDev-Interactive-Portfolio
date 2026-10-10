@@ -10,11 +10,36 @@
       "PLACEHOLDER: offline-first daily site reports",
       "PLACEHOLDER: AI summaries of field logs"
     ],
-    "metrics": [{ "label": "Users", "value": "TBD" }],
+    "metrics": [
+      {
+        "label": "Users",
+        "value": "TBD"
+      }
+    ],
     "links": {},
     "images": [],
     "featured": true,
-    "year": 2026
+    "year": 2026,
+    "problem": "PLACEHOLDER: construction teams track site progress on paper and spreadsheets, so reports arrive late and errors are costly.",
+    "solution": "PLACEHOLDER: an ERP with offline-first daily reports and AI summaries for project managers.",
+    "architecture": [
+      {
+        "layer": "Frontend",
+        "tech": ["Next.js", "TypeScript"]
+      },
+      {
+        "layer": "API",
+        "tech": ["Next.js Route Handlers"]
+      },
+      {
+        "layer": "AI",
+        "tech": ["OpenAI"]
+      },
+      {
+        "layer": "Data",
+        "tech": ["PostgreSQL"]
+      }
+    ]
   },
   {
     "title": "Synvora",
@@ -31,7 +56,23 @@
     "links": {},
     "images": [],
     "featured": true,
-    "year": 2026
+    "year": 2026,
+    "problem": "PLACEHOLDER: traders journal inconsistently and miss patterns in their own performance.",
+    "solution": "PLACEHOLDER: a journal that tags trades automatically and generates weekly AI reviews.",
+    "architecture": [
+      {
+        "layer": "Frontend",
+        "tech": ["React", "TypeScript"]
+      },
+      {
+        "layer": "API",
+        "tech": ["FastAPI"]
+      },
+      {
+        "layer": "Data",
+        "tech": ["PostgreSQL"]
+      }
+    ]
   },
   {
     "title": "AuthForge Social",
@@ -45,7 +86,27 @@
     "links": {},
     "images": [],
     "featured": true,
-    "year": 2025
+    "year": 2025,
+    "problem": "PLACEHOLDER: social apps often get authentication and account security wrong.",
+    "solution": "PLACEHOLDER: a social platform on AWS with managed auth and MFA.",
+    "architecture": [
+      {
+        "layer": "Frontend",
+        "tech": ["React"]
+      },
+      {
+        "layer": "API",
+        "tech": ["Node.js", "AWS Lambda"]
+      },
+      {
+        "layer": "Auth",
+        "tech": ["Amazon Cognito"]
+      },
+      {
+        "layer": "Data",
+        "tech": ["DynamoDB"]
+      }
+    ]
   },
   {
     "title": "JAOS Marketing",
@@ -59,7 +120,23 @@
     "links": {},
     "images": [],
     "featured": true,
-    "year": 2025
+    "year": 2025,
+    "problem": "PLACEHOLDER: agencies spend hours planning and drafting campaign content for many clients.",
+    "solution": "PLACEHOLDER: multi-client workspaces with AI-assisted campaign planning and billing.",
+    "architecture": [
+      {
+        "layer": "Frontend",
+        "tech": ["Next.js", "TypeScript"]
+      },
+      {
+        "layer": "AI",
+        "tech": ["OpenAI"]
+      },
+      {
+        "layer": "Payments",
+        "tech": ["Stripe"]
+      }
+    ]
   },
   {
     "title": "Basepoint Engineering Web Platform",

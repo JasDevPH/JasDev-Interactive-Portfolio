@@ -67,6 +67,17 @@ const EnvSchema = z
      * Empty = straight back to this gateway over loopback.
      */
     SIMULATED_WEBHOOK_URL: z.union([z.literal(''), z.url()]).default(''),
+
+    // ---- Contact form (Phase 8) ----
+    CONTACT_RATE_LIMIT_MAX: intFromString(1, 1000).default(5),
+    CONTACT_RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(3600),
+    /**
+     * Shared with the web app's Server Action. Only requests carrying it may pass the
+     * visitor's IP in X-Client-Ip (for per-visitor rate limits). Empty = feature off.
+     */
+    WEB_SERVICE_KEY: z
+      .union([z.literal(''), z.string().min(32, 'must be at least 32 characters')])
+      .default(''),
   })
   .superRefine((e, ctx) => {
     const key = e.STRIPE_SECRET_KEY;
@@ -118,6 +129,7 @@ export type Config = {
     registerRateLimit: { windowSeconds: number; max: number };
   };
   purge: { demoUserTtlHours: number; intervalMinutes: number };
+  contact: { rateLimit: { windowSeconds: number; max: number }; webServiceKey: string | undefined };
   stripe: {
     mode: 'simulated' | 'stripe';
     secretKey: string;
@@ -181,6 +193,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       },
     },
     purge: { demoUserTtlHours: e.DEMO_USER_TTL_HOURS, intervalMinutes: e.PURGE_INTERVAL_MINUTES },
+    contact: {
+      rateLimit: {
+        windowSeconds: e.CONTACT_RATE_LIMIT_WINDOW_SECONDS,
+        max: e.CONTACT_RATE_LIMIT_MAX,
+      },
+      webServiceKey: e.WEB_SERVICE_KEY || undefined,
+    },
     stripe: {
       mode: e.PAYMENTS_MODE,
       secretKey: e.STRIPE_SECRET_KEY,
