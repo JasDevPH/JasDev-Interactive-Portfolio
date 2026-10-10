@@ -1,0 +1,389 @@
+openapi: 3.1.0
+info:
+  title: JasDev Catalog API
+  version: 0.1.0
+  description: >-
+    FastAPI + MongoDB + Redis service for the project catalog. Reads are public and cached
+    (cache-aside, TTL 60s, `X-Cache` header). Writes require the service-to-service API key and are
+    only called by the gateway, never exposed publicly.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8000
+    description: Local (docker compose)
+tags:
+  - name: ops
+    description: Liveness and readiness probes.
+  - name: bench
+    description: Performance demos.
+  - name: projects
+    description: Portfolio projects.
+security: []
+
+paths:
+  /health:
+    get:
+      tags: [ops]
+      operationId: catalogHealth
+      summary: Liveness probe
+      responses:
+        '200':
+          $ref: './common.yaml#/components/responses/Health'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /ready:
+    get:
+      tags: [ops]
+      operationId: catalogReady
+      summary: Readiness probe (checks MongoDB and Redis)
+      responses:
+        '200':
+          $ref: './common.yaml#/components/responses/Ready'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+        '503':
+          $ref: './common.yaml#/components/responses/NotReady'
+
+  /bench/primes:
+    get:
+      tags: [bench]
+      operationId: catalogBenchPrimes
+      summary: Count primes up to n (polyglot benchmark contract)
+      parameters:
+        - $ref: './common.yaml#/components/parameters/BenchN'
+      responses:
+        '200':
+          $ref: './common.yaml#/components/responses/BenchOk'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /projects:
+    get:
+      tags: [projects]
+      operationId: listProjects
+      summary: List projects (filter, text search, cursor pagination)
+      parameters:
+        - name: stack
+          in: query
+          description: Only projects using this technology.
+          schema:
+            type: string
+            maxLength: 40
+        - name: category
+          in: query
+          schema:
+            $ref: '#/components/schemas/ProjectCategory'
+        - name: q
+          in: query
+          description: Full-text search.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: cursor
+          in: query
+          description: Opaque cursor from a previous page's `nextCursor`.
+          schema:
+            type: string
+            maxLength: 200
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 12
+      responses:
+        '200':
+          description: A page of projects.
+          headers:
+            X-Cache:
+              $ref: './common.yaml#/components/headers/X-Cache'
+            X-Request-Id:
+              $ref: './common.yaml#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectList'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+    post:
+      tags: [projects]
+      operationId: createProject
+      summary: Create a project (admin, service key only)
+      security:
+        - serviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectInput'
+      responses:
+        '201':
+          description: Created. Invalidates cached lists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+
+  /projects/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          $ref: '#/components/schemas/Slug'
+    get:
+      tags: [projects]
+      operationId: getProject
+      summary: Get one project by slug
+      responses:
+        '200':
+          description: The project.
+          headers:
+            X-Cache:
+              $ref: './common.yaml#/components/headers/X-Cache'
+            X-Request-Id:
+              $ref: './common.yaml#/components/headers/X-Request-Id'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+    patch:
+      tags: [projects]
+      operationId: updateProject
+      summary: Partially update a project (admin, service key only)
+      security:
+        - serviceKey: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProjectPatch'
+      responses:
+        '200':
+          description: Updated. Invalidates cached detail and lists.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+
+  /stacks:
+    get:
+      tags: [projects]
+      operationId: listStacks
+      summary: Project count per technology
+      responses:
+        '200':
+          description: Counts, highest first.
+          headers:
+            X-Cache:
+              $ref: './common.yaml#/components/headers/X-Cache'
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/StackCount'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+components:
+  securitySchemes:
+    serviceKey:
+      type: apiKey
+      in: header
+      name: X-Service-Key
+      description: Service-to-service key (CATALOG_SERVICE_API_KEY). Held only by the gateway.
+
+  schemas:
+    Slug:
+      type: string
+      minLength: 1
+      maxLength: 80
+      pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$'
+    ProjectCategory:
+      type: string
+      enum: [web, saas, mobile, ai, enterprise, tooling, client]
+    ProjectMetric:
+      type: object
+      additionalProperties: false
+      required: [label, value]
+      properties:
+        label:
+          type: string
+          minLength: 1
+          maxLength: 60
+        value:
+          type: string
+          minLength: 1
+          maxLength: 60
+    ProjectLinks:
+      type: object
+      additionalProperties: false
+      properties:
+        live:
+          type: string
+          format: uri
+        repo:
+          type: string
+          format: uri
+        caseStudy:
+          type: string
+          format: uri
+    ProjectImage:
+      type: object
+      additionalProperties: false
+      required: [src, alt]
+      properties:
+        src:
+          type: string
+          minLength: 1
+          maxLength: 500
+        alt:
+          type: string
+          minLength: 1
+          maxLength: 200
+    ProjectFields:
+      description: Editable fields shared by input, patch and output.
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 120
+        summary:
+          type: string
+          minLength: 1
+          maxLength: 500
+        role:
+          type: string
+          minLength: 1
+          maxLength: 120
+        stack:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
+        category:
+          $ref: '#/components/schemas/ProjectCategory'
+        highlights:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            minLength: 1
+            maxLength: 300
+        metrics:
+          type: array
+          maxItems: 12
+          items:
+            $ref: '#/components/schemas/ProjectMetric'
+        links:
+          $ref: '#/components/schemas/ProjectLinks'
+        images:
+          type: array
+          maxItems: 20
+          items:
+            $ref: '#/components/schemas/ProjectImage'
+        featured:
+          type: boolean
+        year:
+          type: integer
+          minimum: 2000
+          maximum: 2100
+    ProjectInput:
+      allOf:
+        - $ref: '#/components/schemas/ProjectFields'
+        - type: object
+          required: [title, slug, summary, role, stack, category, year]
+          properties:
+            slug:
+              $ref: '#/components/schemas/Slug'
+      unevaluatedProperties: false
+    ProjectPatch:
+      description: Partial update; slug is immutable; at least one field.
+      allOf:
+        - $ref: '#/components/schemas/ProjectFields'
+      minProperties: 1
+      unevaluatedProperties: false
+    Project:
+      allOf:
+        - $ref: '#/components/schemas/ProjectFields'
+        - type: object
+          required:
+            - id
+            - title
+            - slug
+            - summary
+            - role
+            - stack
+            - category
+            - highlights
+            - metrics
+            - links
+            - images
+            - featured
+            - year
+            - createdAt
+            - updatedAt
+          properties:
+            id:
+              type: string
+            slug:
+              $ref: '#/components/schemas/Slug'
+            createdAt:
+              type: string
+              format: date-time
+            updatedAt:
+              type: string
+              format: date-time
+      unevaluatedProperties: false
+    ProjectList:
+      type: object
+      additionalProperties: false
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Project'
+        nextCursor:
+          type: [string, 'null']
+    StackCount:
+      type: object
+      additionalProperties: false
+      required: [stack, count]
+      properties:
+        stack:
+          type: string
+        count:
+          type: integer
+          minimum: 0

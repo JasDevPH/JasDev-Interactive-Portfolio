@@ -1,0 +1,195 @@
+openapi: 3.1.0
+info:
+  title: JasDev Engine API
+  version: 0.1.0
+  description: Go + Postgres + Redis service. Benchmarks, a goroutine worker-pool demo, and visit stats.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:8080
+    description: Local (docker compose)
+tags:
+  - name: ops
+    description: Liveness and readiness probes.
+  - name: bench
+    description: Performance demos.
+  - name: stats
+    description: Site visit statistics.
+security: []
+
+paths:
+  /health:
+    get:
+      tags: [ops]
+      operationId: engineHealth
+      summary: Liveness probe
+      responses:
+        '200':
+          $ref: './common.yaml#/components/responses/Health'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /ready:
+    get:
+      tags: [ops]
+      operationId: engineReady
+      summary: Readiness probe (checks Postgres and Redis)
+      responses:
+        '200':
+          $ref: './common.yaml#/components/responses/Ready'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+        '503':
+          $ref: './common.yaml#/components/responses/NotReady'
+
+  /bench/primes:
+    get:
+      tags: [bench]
+      operationId: engineBenchPrimes
+      summary: Count primes up to n (polyglot benchmark contract)
+      parameters:
+        - $ref: './common.yaml#/components/parameters/BenchN'
+      responses:
+        '200':
+          $ref: './common.yaml#/components/responses/BenchOk'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /bench/concurrency:
+    get:
+      tags: [bench]
+      operationId: engineBenchConcurrency
+      summary: Run jobs through a goroutine worker pool and report throughput
+      parameters:
+        - name: workers
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 64
+        - name: jobs
+          in: query
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 10000
+      responses:
+        '200':
+          description: Worker pool run finished.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConcurrencyResult'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /stats/visit:
+    post:
+      tags: [stats]
+      operationId: engineRecordVisit
+      summary: Record a page visit
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitInput'
+      responses:
+        '202':
+          description: Visit recorded.
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /stats/visits:
+    get:
+      tags: [stats]
+      operationId: engineVisitStats
+      summary: Aggregated visit stats (cached in Redis)
+      responses:
+        '200':
+          description: Aggregated stats.
+          headers:
+            X-Cache:
+              $ref: './common.yaml#/components/headers/X-Cache'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitStats'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+components:
+  schemas:
+    ConcurrencyResult:
+      type: object
+      additionalProperties: false
+      required: [service, workers, jobs, durationMs, throughputPerSec]
+      properties:
+        service:
+          $ref: './common.yaml#/components/schemas/ServiceName'
+        workers:
+          type: integer
+          minimum: 1
+        jobs:
+          type: integer
+          minimum: 1
+        durationMs:
+          type: number
+          minimum: 0
+        throughputPerSec:
+          type: number
+          minimum: 0
+    VisitInput:
+      type: object
+      additionalProperties: false
+      required: [path]
+      properties:
+        path:
+          type: string
+          pattern: '^/[A-Za-z0-9/_\-]*$'
+          maxLength: 200
+    VisitStats:
+      type: object
+      additionalProperties: false
+      required: [total, last24h, byDay, topPaths]
+      properties:
+        total:
+          type: integer
+          minimum: 0
+        last24h:
+          type: integer
+          minimum: 0
+        byDay:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [date, count]
+            properties:
+              date:
+                type: string
+                format: date
+              count:
+                type: integer
+                minimum: 0
+        topPaths:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [path, count]
+            properties:
+              path:
+                type: string
+              count:
+                type: integer
+                minimum: 0

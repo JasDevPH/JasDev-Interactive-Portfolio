@@ -24,6 +24,13 @@ export default tseslint.config(
       sourceType: 'module',
       globals: { ...globals.node },
     },
+    rules: {
+      // Allow intentionally unused names when prefixed with "_" (e.g. omitting a key via destructuring).
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
+      ],
+    },
   },
   eslintConfigPrettier,
 );

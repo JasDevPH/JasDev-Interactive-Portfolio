@@ -1,0 +1,130 @@
+/**
+ * Guards against drift between the OpenAPI specs (openapi/*.yaml) and the zod schemas (src/).
+ * `pnpm test` bundles the specs to dist/*.json first (see package.json "bundle").
+ */
+import { beforeAll, describe, expect, it } from 'vitest';
+
+import {
+  ApiError,
+  BENCH_PRIMES_MAX_N,
+  BenchResult,
+  ERROR_CODES,
+  HealthStatus,
+  PROJECT_CATEGORIES,
+  Project,
+  PublicOrder,
+  ReadyStatus,
+  SERVICE_NAMES,
+  TIER_IDS,
+} from '../src/index.ts';
+
+type Schema = {
+  enum?: string[];
+  required?: string[];
+  properties?: Record<string, Schema>;
+  allOf?: Schema[];
+  maximum?: number;
+  $ref?: string;
+};
+type Spec = {
+  components: { schemas: Record<string, Schema>; parameters?: Record<string, { schema: Schema }> };
+};
+
+const API_NAMES = ['gateway', 'catalog', 'engine'] as const;
+const specs = {} as Record<(typeof API_NAMES)[number], Spec>;
+
+beforeAll(async () => {
+  for (const name of API_NAMES) {
+    const path = `../dist/${name}.json`;
+    const mod = (await import(/* @vite-ignore */ path, { with: { type: 'json' } })) as {
+      default: Spec;
+    };
+    specs[name] = mod.default;
+  }
+});
+
+const sorted = (xs: readonly string[]) => [...xs].sort();
+
+/** Follows a local `#/components/schemas/<Name>` ref within the given spec. */
+function deref(spec: Spec, schema: Schema): Schema {
+  const name = schema.$ref?.match(/^#\/components\/schemas\/(.+)$/)?.[1];
+  if (!name) return schema;
+  const target = spec.components.schemas[name];
+  if (!target) throw new Error(`unresolved $ref ${schema.$ref}`);
+  return deref(spec, target);
+}
+
+/** Required keys of a schema, following $ref and allOf. */
+function requiredKeys(schema: Schema, spec?: Spec): string[] {
+  const s = spec ? deref(spec, schema) : schema;
+  const own = s.required ?? [];
+  const nested = (s.allOf ?? []).flatMap((x) => requiredKeys(x, spec));
+  return sorted([...new Set([...own, ...nested])]);
+}
+
+/** Property names of a schema, following $ref and allOf. */
+function propertyKeys(schema: Schema, spec?: Spec): string[] {
+  const s = spec ? deref(spec, schema) : schema;
+  const own = Object.keys(s.properties ?? {});
+  const nested = (s.allOf ?? []).flatMap((x) => propertyKeys(x, spec));
+  return sorted([...new Set([...own, ...nested])]);
+}
+
+describe.each(API_NAMES)('%s spec matches zod', (name) => {
+  it('ErrorCode enum', () => {
+    expect(sorted(specs[name].components.schemas.ErrorCode?.enum ?? [])).toEqual(
+      sorted(ERROR_CODES),
+    );
+  });
+
+  it('ServiceName enum', () => {
+    expect(sorted(specs[name].components.schemas.ServiceName?.enum ?? [])).toEqual(
+      sorted(SERVICE_NAMES),
+    );
+  });
+
+  it('ApiError fields', () => {
+    const error = specs[name].components.schemas.ApiError?.properties?.error;
+    expect(requiredKeys(error ?? {})).toEqual(sorted(Object.keys(ApiError.shape.error.shape)));
+  });
+
+  it('BenchResult fields and n bound', () => {
+    const s = specs[name].components.schemas.BenchResult ?? {};
+    expect(requiredKeys(s)).toEqual(sorted(Object.keys(BenchResult.shape)));
+    expect(s.properties?.n?.maximum).toBe(BENCH_PRIMES_MAX_N);
+    expect(specs[name].components.parameters?.BenchN?.schema.maximum).toBe(BENCH_PRIMES_MAX_N);
+  });
+
+  it('Health and Ready fields', () => {
+    const { HealthStatus: h, ReadyStatus: r } = specs[name].components.schemas;
+    expect(requiredKeys(h ?? {})).toEqual(sorted(Object.keys(HealthStatus.shape)));
+    expect(requiredKeys(r ?? {})).toEqual(sorted(Object.keys(ReadyStatus.shape)));
+  });
+});
+
+describe('catalog spec matches zod', () => {
+  it('ProjectCategory enum', () => {
+    expect(sorted(specs.catalog.components.schemas.ProjectCategory?.enum ?? [])).toEqual(
+      sorted(PROJECT_CATEGORIES),
+    );
+  });
+
+  it('Project fields (required and allowed)', () => {
+    const s = specs.catalog.components.schemas.Project ?? {};
+    const zodKeys = sorted(Object.keys(Project.shape));
+    expect(requiredKeys(s, specs.catalog)).toEqual(zodKeys);
+    expect(propertyKeys(s, specs.catalog)).toEqual(zodKeys);
+  });
+});
+
+describe('gateway spec matches zod', () => {
+  it('TierId enum', () => {
+    expect(sorted(specs.gateway.components.schemas.TierId?.enum ?? [])).toEqual(sorted(TIER_IDS));
+  });
+
+  it('PublicOrder fields', () => {
+    const s = specs.gateway.components.schemas.PublicOrder ?? {};
+    expect(requiredKeys(s)).toEqual(sorted(Object.keys(PublicOrder.shape)));
+    expect(propertyKeys(s)).toEqual(sorted(Object.keys(PublicOrder.shape)));
+  });
+});

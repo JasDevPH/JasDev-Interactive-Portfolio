@@ -1,0 +1,476 @@
+openapi: 3.1.0
+info:
+  title: JasDev Gateway API
+  version: 0.1.0
+  description: >-
+    Express 5 + TypeScript API gateway: auth (argon2id, short-lived JWT, rotating refresh
+    tokens), Stripe test-mode payments, Redis sliding-window rate limiting, and Lab endpoints
+    that expose data for the interactive demos. Every response carries `X-Request-Id`,
+    `X-Response-Time` and `X-Service: gateway`; rate-limited routes add `RateLimit-*`.
+  license:
+    name: MIT
+    identifier: MIT
+servers:
+  - url: http://localhost:4000
+    description: Local (docker compose)
+tags:
+  - name: ops
+    description: Liveness and readiness probes.
+  - name: bench
+    description: Performance demos.
+  - name: auth
+    description: Registration, login and token rotation.
+  - name: payments
+    description: Stripe Checkout (test mode only).
+  - name: webhooks
+    description: Inbound provider webhooks.
+  - name: lab
+    description: Data for the Lab visualizations.
+security: []
+
+paths:
+  /health:
+    get:
+      tags: [ops]
+      operationId: gatewayHealth
+      summary: Liveness probe
+      responses:
+        '200':
+          $ref: './common.yaml#/components/responses/Health'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /ready:
+    get:
+      tags: [ops]
+      operationId: gatewayReady
+      summary: Readiness probe (checks Postgres and Redis)
+      responses:
+        '200':
+          $ref: './common.yaml#/components/responses/Ready'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+        '503':
+          $ref: './common.yaml#/components/responses/NotReady'
+
+  /bench/primes:
+    get:
+      tags: [bench]
+      operationId: gatewayBenchPrimes
+      summary: Count primes up to n (polyglot benchmark contract)
+      parameters:
+        - $ref: './common.yaml#/components/parameters/BenchN'
+      responses:
+        '200':
+          $ref: './common.yaml#/components/responses/BenchOk'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      summary: Register a demo user (auto-purged after 24h)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '201':
+          $ref: '#/components/responses/Authenticated'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      summary: Log in (generic errors, login-specific rate limit)
+      description: >-
+        Wrong password and unknown email return an identical 401 so accounts cannot be
+        enumerated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Credentials'
+      responses:
+        '200':
+          $ref: '#/components/responses/Authenticated'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refresh
+      summary: Rotate the refresh token and issue a new access token
+      description: >-
+        Reads the refresh cookie, revokes it and sets a new one. Reusing an already-rotated
+        token revokes the whole token family and returns 401.
+      security:
+        - refreshCookie: []
+      responses:
+        '200':
+          $ref: '#/components/responses/Authenticated'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      summary: Revoke the refresh token family and clear the cookie
+      security:
+        - refreshCookie: []
+      responses:
+        '204':
+          description: Logged out. The refresh cookie is cleared.
+          headers:
+            Set-Cookie:
+              $ref: '#/components/headers/ClearRefreshCookie'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+
+  /auth/me:
+    get:
+      tags: [auth]
+      operationId: me
+      summary: Current user
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The authenticated user.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+
+  /lab/security/inspect:
+    get:
+      tags: [lab]
+      operationId: inspectSecurity
+      summary: Decoded token claims, expiry, rotation family and active security headers
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Security inspection data for the Lab UI.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SecurityInspection'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+
+  /payments/checkout-session:
+    post:
+      tags: [payments]
+      operationId: createCheckoutSession
+      summary: Create a Stripe Checkout Session for a server-defined tier
+      description: >-
+        The client sends only a tier id. Prices live on the server; a client-supplied amount
+        is rejected. `Idempotency-Key` is passed through to Stripe.
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            type: string
+            minLength: 8
+            maxLength: 255
+            pattern: '^[A-Za-z0-9_-]+$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutSessionRequest'
+      responses:
+        '201':
+          description: Session created; redirect the browser to `url`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CheckoutSessionResponse'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /payments/orders/recent:
+    get:
+      tags: [payments]
+      operationId: recentOrders
+      summary: Public anonymized feed of recent orders
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 10
+      responses:
+        '200':
+          description: Most recent orders first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PublicOrder'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /lab/payments/timeline/{sessionId}:
+    get:
+      tags: [lab]
+      operationId: paymentTimeline
+      summary: Stripe event timeline for one Checkout Session
+      parameters:
+        - name: sessionId
+          in: path
+          required: true
+          schema:
+            type: string
+            pattern: '^cs_test_[A-Za-z0-9]+$'
+            maxLength: 255
+      responses:
+        '200':
+          description: Events in the order they were received.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentTimeline'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /webhooks/stripe:
+    post:
+      tags: [webhooks]
+      operationId: stripeWebhook
+      summary: Stripe webhook receiver (raw body, signature verified, idempotent)
+      description: >-
+        The body is read raw and verified against `Stripe-Signature`. Handles
+        `checkout.session.completed` and `payment_intent.payment_failed`. Event ids are
+        stored, so duplicate deliveries are acknowledged and ignored.
+      parameters:
+        - name: Stripe-Signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Stripe Event object (verified, not trusted before verification).
+      responses:
+        '200':
+          description: Event accepted (or a duplicate, already processed).
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [received, duplicate]
+                properties:
+                  received:
+                    type: boolean
+                    const: true
+                  duplicate:
+                    type: boolean
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token (15 minutes) from login/register/refresh.
+    refreshCookie:
+      type: apiKey
+      in: cookie
+      name: refresh_token
+      description: Rotating refresh token. httpOnly; Secure; SameSite=Strict.
+
+  headers:
+    SetRefreshCookie:
+      description: '`refresh_token=...; HttpOnly; Secure; SameSite=Strict; Path=/auth`'
+      schema:
+        type: string
+    ClearRefreshCookie:
+      description: Expires the refresh cookie.
+      schema:
+        type: string
+
+  responses:
+    Authenticated:
+      description: Access token issued; a new refresh cookie is set.
+      headers:
+        Set-Cookie:
+          $ref: '#/components/headers/SetRefreshCookie'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/AuthTokens'
+
+  schemas:
+    Credentials:
+      type: object
+      additionalProperties: false
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          type: string
+          minLength: 12
+          maxLength: 128
+          writeOnly: true
+    AuthTokens:
+      type: object
+      additionalProperties: false
+      required: [accessToken, tokenType, expiresIn]
+      properties:
+        accessToken:
+          type: string
+        tokenType:
+          type: string
+          const: Bearer
+        expiresIn:
+          description: Access token lifetime in seconds.
+          type: integer
+          minimum: 1
+    User:
+      type: object
+      additionalProperties: false
+      required: [id, email, role, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        role:
+          type: string
+          enum: [demo, admin]
+        createdAt:
+          type: string
+          format: date-time
+    SecurityInspection:
+      type: object
+      additionalProperties: false
+      required: [claims, expiresAt, secondsRemaining, familyId, securityHeaders]
+      properties:
+        claims:
+          type: object
+          description: Decoded access-token claims (sub, role, iat, exp, jti...).
+          additionalProperties: true
+        expiresAt:
+          type: string
+          format: date-time
+        secondsRemaining:
+          type: integer
+        familyId:
+          type: string
+          format: uuid
+        securityHeaders:
+          type: object
+          description: Header name to whether it is active on this response.
+          additionalProperties:
+            type: boolean
+    TierId:
+      type: string
+      enum: [coffee, lunch, sponsor]
+    CheckoutSessionRequest:
+      type: object
+      additionalProperties: false
+      required: [tier]
+      properties:
+        tier:
+          $ref: '#/components/schemas/TierId'
+    CheckoutSessionResponse:
+      type: object
+      additionalProperties: false
+      required: [sessionId, url]
+      properties:
+        sessionId:
+          type: string
+        url:
+          type: string
+          format: uri
+          pattern: '^https://'
+    PublicOrder:
+      type: object
+      additionalProperties: false
+      required: [tier, amountCents, currency, status, createdAt]
+      properties:
+        tier:
+          $ref: '#/components/schemas/TierId'
+        amountCents:
+          type: integer
+          minimum: 1
+        currency:
+          type: string
+          pattern: '^[a-z]{3}$'
+        status:
+          type: string
+          enum: [pending, paid, failed]
+        createdAt:
+          type: string
+          format: date-time
+    PaymentTimeline:
+      type: object
+      additionalProperties: false
+      required: [sessionId, events]
+      properties:
+        sessionId:
+          type: string
+        events:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [type, stripeEventId, receivedAt]
+            properties:
+              type:
+                type: string
+                examples: [checkout.session.completed]
+              stripeEventId:
+                type: string
+              receivedAt:
+                type: string
+                format: date-time
