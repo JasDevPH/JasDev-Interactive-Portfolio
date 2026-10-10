@@ -15,6 +15,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 ENV_FILE=deploy/.env.production
+# Git Bash on Windows would rewrite container paths like /app/... into C:/Program Files/Git/...
+export MSYS_NO_PATHCONV=1
 rand() { od -An -tx1 -N32 /dev/urandom | tr -d ' \n'; }
 
 cmd_init() {
@@ -32,10 +34,15 @@ cmd_init() {
 
 load() {
   [ -f "$ENV_FILE" ] || { echo "run: scripts/prod.sh init"; exit 1; }
-  set -a
-  # shellcheck disable=SC1090
-  . "$ENV_FILE"
-  set +a
+  # Read KEY=VALUE lines literally (never `source`): connection strings contain & and ?.
+  local line
+  while IFS= read -r line || [ -n "$line" ]; do
+    line=${line%$'\r'}
+    case "$line" in
+      '' | \#*) ;;
+      *=*) export "${line%%=*}=${line#*=}" ;;
+    esac
+  done < "$ENV_FILE"
 }
 
 require() {
@@ -68,7 +75,7 @@ cmd_roles() {
   # 001_roles.sql reads the role names/passwords and the database name via psql \getenv.
   POSTGRES_DB=$NEON_DB docker run --rm -i \
     -e NEON_OWNER_URL -e APP_DB_USER -e APP_DB_PASSWORD -e MIGRATOR_DB_USER -e MIGRATOR_DB_PASSWORD \
-    -e POSTGRES_DB postgres:17-alpine \
+    -e POSTGRES_DB postgres:18-alpine \
     sh -c 'psql "$NEON_OWNER_URL" -v ON_ERROR_STOP=1 -q -f -' < infra/postgres/init/001_roles.sql
   echo "roles ready: $APP_DB_USER (DML only), $MIGRATOR_DB_USER (DDL)"
 }
