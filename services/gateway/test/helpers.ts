@@ -49,6 +49,8 @@ export async function makeTestApp(
     },
     stripe: {
       ...base.stripe,
+      // Never deliver test webhooks to a real relay from the developer's .env.
+      simulatedWebhookUrl: undefined,
       ...overrides.stripe,
       checkoutRateLimit: { ...base.stripe.checkoutRateLimit, max: overrides.checkoutMax ?? 1000 },
     },

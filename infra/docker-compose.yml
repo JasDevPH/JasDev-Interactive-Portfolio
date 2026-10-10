@@ -39,10 +39,15 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?set MONGO_INITDB_ROOT_USERNAME in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?set MONGO_INITDB_ROOT_PASSWORD in .env}
+      # Read by init/001_catalog_user.js (first boot only).
+      MONGO_APP_USER: ${MONGO_APP_USER:?set MONGO_APP_USER in .env}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set MONGO_APP_PASSWORD in .env}
+      MONGO_DB: ${MONGO_DB:-catalog}
     ports:
       - '127.0.0.1:27017:27017'
     volumes:
       - mongo_data:/data/db
+      - ./mongo/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ['CMD', 'mongosh', '--quiet', '--eval', 'db.adminCommand({ ping: 1 }).ok']
       interval: 5s
@@ -161,6 +166,46 @@ services:
       timeout: 3s
       retries: 5
       start_period: 10s
+
+  catalog:
+    <<: *hardening
+    profiles: [catalog, full]
+    image: jasdev/catalog:local
+    build:
+      context: ../services/catalog
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp
+    environment:
+      CATALOG_ENV: production
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      # Least-privilege user (readWrite on the catalog database only).
+      MONGO_URL: mongodb://${MONGO_APP_USER}:${MONGO_APP_PASSWORD}@mongo:27017/${MONGO_DB:-catalog}?authSource=${MONGO_DB:-catalog}
+      MONGO_DB: ${MONGO_DB:-catalog}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      CATALOG_SERVICE_API_KEY: ${CATALOG_SERVICE_API_KEY:?set CATALOG_SERVICE_API_KEY in .env}
+      CACHE_TTL_SECONDS: ${CACHE_TTL_SECONDS:-60}
+      CATALOG_WORKERS: ${CATALOG_WORKERS:-2}
+    ports:
+      - '127.0.0.1:8000:8000'
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
 
   # Webhook Relay agent: receives Stripe test-mode webhooks from the public relay bucket and
   # forwards them to the gateway. In the Webhook Relay dashboard, set the bucket's output to

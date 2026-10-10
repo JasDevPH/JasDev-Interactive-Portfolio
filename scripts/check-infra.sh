@@ -112,6 +112,33 @@ fi
 expect_denied "migrator role CREATE DATABASE" "$migrator_psql" \
   'CREATE DATABASE should_not_exist' 'permission denied to create database'
 
+echo "==> Verifying MongoDB catalog user (least privilege)"
+# Credentials are read inside the container from its own env; nothing secret on this host's argv.
+mongo_app='mongosh --quiet "mongodb://$MONGO_APP_USER:$MONGO_APP_PASSWORD@127.0.0.1:27017/$MONGO_DB?authSource=$MONGO_DB"'
+
+out="$(compose exec -T mongo sh -c "$mongo_app --eval 'db.probe.insertOne({ok:1}); db.probe.drop(); print(\"rw-ok\")'" 2>&1 || true)"
+if printf '%s' "$out" | grep -q 'rw-ok'; then
+  pass "catalog user can read/write its own database"
+else
+  fail "catalog user cannot use its database: $out"
+fi
+
+# Without the listDatabases privilege MongoDB returns only databases the user is authorized for,
+# so the system databases must not be visible.
+out="$(compose exec -T mongo sh -c "$mongo_app --eval 'print(db.adminCommand({listDatabases:1}).databases.map(d => d.name).join(\",\"))'" 2>&1 || true)"
+if printf '%s' "$out" | grep -qE '(^|,)(admin|config|local)(,|$)'; then
+  fail "catalog user can see system databases: $out"
+else
+  pass "catalog user sees no system databases (listDatabases: [${out}])"
+fi
+
+out="$(compose exec -T mongo sh -c "$mongo_app --eval 'db.getSiblingDB(\"admin\").system.users.findOne()'" 2>&1 || true)"
+if printf '%s' "$out" | grep -qiE 'not authorized|Unauthorized'; then
+  pass "catalog user cannot read admin.system.users"
+else
+  fail "catalog user could read admin: $out"
+fi
+
 echo
 if [ "$failures" -eq 0 ]; then
   echo "check-infra: all checks passed"

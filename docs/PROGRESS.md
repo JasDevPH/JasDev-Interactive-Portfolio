@@ -3,15 +3,16 @@
 Checkpoint log maintained by Claude Code. Newest checkpoint at the bottom.
 Format follows section 3 of `docs/BUILD_PLAN.md`.
 
-| Phase | Name                                      | Status                                                    | Branch              |
-| ----- | ----------------------------------------- | --------------------------------------------------------- | ------------------- |
-| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                         | `phase-0-scaffold`  |
-| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                         | `phase-1-infra`     |
-| 2     | Shared contracts                          | ✅ Approved, merged into `master`                         | `phase-2-contracts` |
-| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                         | `phase-3-gateway`   |
-| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                         | `phase-4-auth`      |
-| 5     | Stripe payments showcase (gateway)        | 🟡 Automated + Webhook Relay test pass; awaiting approval | `phase-5-payments`  |
-| 6     | FastAPI catalog service (MongoDB + Redis) | ⏳ Not started                                            | —                   |
+| Phase | Name                                      | Status                                                | Branch              |
+| ----- | ----------------------------------------- | ----------------------------------------------------- | ------------------- |
+| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                     | `phase-0-scaffold`  |
+| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                     | `phase-1-infra`     |
+| 2     | Shared contracts                          | ✅ Approved, merged into `master`                     | `phase-2-contracts` |
+| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                     | `phase-3-gateway`   |
+| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                     | `phase-4-auth`      |
+| 5     | Stripe payments showcase (gateway)        | ✅ Approved, merged into `master`                     | `phase-5-payments`  |
+| 6     | FastAPI catalog service (MongoDB + Redis) | ✅ Checkpoint posted; awaiting approval + seed review | `phase-6-catalog`   |
+| 7     | Go engine service (Postgres + Redis)      | ⏳ Not started                                        | —                   |
 
 ---
 
@@ -238,7 +239,7 @@ Branch: phase-4-auth Commit: 48b7c00 (merged into master as 8d885c6)
 
 ## 🟡 CHECKPOINT 5 — Stripe payments showcase (gateway)
 
-Branch: phase-5-payments Commit: see `git log` (first commit on the branch)
+Branch: phase-5-payments Commits: 1461e6c, 09e3aa2, fe9169b (merged into master as deb652d)
 
 **Status:** automated tests pass, and the Webhook Relay test passed (2026-10-10) on the user's machine with their Relay account (bucket `stripe-portfolio`, `relay forward` agent, simulated mode):
 
@@ -317,3 +318,52 @@ Branch: phase-5-payments Commit: see `git log` (first commit on the branch)
 - A real Checkout session needs a real `sk_test_` key (stripe mode). Simulated mode is the default and needs no Stripe account (ADR 0003).
 - The Relay variables use `${VAR:-}` instead of `:?`, because compose interpolates every service, including inactive profiles. A required variable would have broken `make up`.
 - Webhook Relay publishes only `:latest`, so the image is pinned by digest. A full agent connection is unverified without the user's Relay credentials; it starts as uid 65534 and stops on the missing key.
+
+---
+
+## ✅ CHECKPOINT 6 — FastAPI catalog service (MongoDB + Redis)
+
+Branch: phase-6-catalog Commit: see `git log` (first commit on the branch)
+
+### Built
+
+- `services/catalog`: Python 3.12.15 (uv 0.13.0), FastAPI 0.143, Pydantic v2 settings, **PyMongo 4.18 async** (instead of the deprecated Motor, see ADR 0004), `redis.asyncio`, uvicorn. Dependencies pinned in `uv.lock`.
+- Endpoints:
+  - `/health`, `/ready` (Mongo + Redis).
+  - `/bench/primes`, matching the contract and the gateway.
+  - `GET /projects`: stack and category filters, `$text` search, cursor pagination over (year desc, `_id` desc).
+  - `GET /projects/{slug}`, `GET /stacks`.
+  - `POST /projects` and `PATCH /projects/{slug}`, protected by `X-Service-Key` (constant-time compare).
+- Standard error shape: validation errors return 400 (not FastAPI's default 422); unknown routes and methods return 404; oversized bodies 413; malformed JSON 400.
+- Standard headers: `X-Request-Id`, `X-Response-Time`, `X-Service: catalog`, `X-Cache`. Strict query parsing rejects unknown or repeated parameters.
+- Redis cache-aside (TTL 60 s) on list, detail and stacks, with generation-key invalidation on admin writes. Fails open if Redis is down.
+- Mongo indexes: unique `slug`, a weighted text index, `stack`, and the year/`_id` sort key.
+- **Mongo least privilege:** `infra/mongo/init/001_catalog_user.js` creates `catalog_app` with readWrite on `catalog` (and `catalog_test`). `check-infra.sh` now runs 16 checks, including "sees no system databases" and "cannot read admin".
+- `scripts/seed.py` plus `seed/projects.json`: 10 projects marked **PLACEHOLDER** for review, upserted by slug (idempotent).
+- Dockerfile: `python:3.12.15-slim`, uv build stage, non-root uid 10001, read-only venv, 2 uvicorn workers, healthcheck. Compose service `catalog` under profiles `catalog` and `full`.
+- Makefile: `catalog`, `seed`, `test-catalog`, `lint-catalog`, `typecheck-catalog`, all wired into `test`, `lint`, `typecheck` and `fmt`.
+
+### Tests run
+
+- `pytest`: 88 passed, against the real Mongo and Redis in an isolated `catalog_test` database:
+  - filters, search, pagination (no duplicates, consistent order, with a filter), 9 invalid queries → 400.
+  - detail and 404, stack counts.
+  - cache: MISS then HIT; distinct keys per query; TTL; create and patch invalidate; Redis down → 200 MISS and `/ready` 503.
+  - admin: 401 for missing, wrong or empty key (checked before the body), 409 duplicate, 8 validation cases (strict types), patch rules, 404.
+  - bench: matches the fixtures, rejects the same 10 invalid inputs as the gateway.
+  - headers, request-id sanitising, 404 for unknown routes/methods, 400 and 413 bodies, `/docs` off in production, config fail-fast.
+- `ruff check` and `ruff format --check` clean; `mypy --strict` clean (23 files).
+- Mutation checks:
+  - Disabling invalidation fails 2 tests.
+  - Skipping the key check fails 4.
+  - A cursor off-by-one fails 2.
+- Container: healthy; uid 10001 on a read-only filesystem; 2 workers; `/docs` returns 404; clean SIGTERM shutdown with exit 0; image 214 MB; every smoke check passes.
+- `make lint typecheck test` (catalog 88 + contracts 113 + gateway 130, plus 16 infra checks) and `pnpm fmt:check` → exit 0.
+
+### Issues / decisions / deviations
+
+- Motor was replaced by PyMongo's async API (user approved; ADR 0004).
+- Bug found and fixed: write responses carried microsecond timestamps while MongoDB stores milliseconds. Timestamps are now truncated with `utcnow()`.
+- The local Mongo volume was reset once (it was empty) so the init script could create `catalog_app`.
+- Test isolation fix: the gateway tests no longer use `SIMULATED_WEBHOOK_URL` from `.env`, so they can't deliver to the real Relay.
+- The shared `.env` uses `LOG_LEVEL=info`; the catalog accepts either case.
