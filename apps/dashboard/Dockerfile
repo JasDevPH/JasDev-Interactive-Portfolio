@@ -2,7 +2,7 @@
 # Build context: repository root (see infra/docker-compose.yml).
 # Vite builds a static SPA; an unprivileged nginx serves it with security headers.
 
-FROM node:24.21-alpine AS build
+FROM node:26.10-alpine AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable
@@ -26,7 +26,7 @@ ENV VITE_GATEWAY_URL=$VITE_GATEWAY_URL \
     VITE_WEB_URL=$VITE_WEB_URL
 RUN pnpm --filter dashboard build
 
-FROM nginxinc/nginx-unprivileged:1.30.5-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.31.6-alpine AS runtime
 # Alpine security fixes released after the base image (needs root; dropped again below).
 USER root
 RUN apk upgrade --no-cache

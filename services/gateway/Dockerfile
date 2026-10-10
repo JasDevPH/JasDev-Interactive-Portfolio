@@ -2,7 +2,7 @@
 # Build context: repository root (see infra/docker-compose.yml).
 # Node 24 runs the TypeScript sources directly (type stripping), so there is no build step.
 
-FROM node:24.21-alpine AS deps
+FROM node:26.10-alpine AS deps
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable
@@ -13,7 +13,7 @@ COPY services/gateway/package.json services/gateway/
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --prod --filter @jasdev/gateway...
 
-FROM node:24.21-alpine AS runtime
+FROM node:26.10-alpine AS runtime
 # The runtime never uses npm/corepack: drop them (and their bundled deps) to shrink the attack
 # surface, and pick up Alpine security fixes released after the base image.
 RUN apk upgrade --no-cache \
