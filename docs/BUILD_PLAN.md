@@ -200,12 +200,30 @@ jasdev-portfolio/
 **Tests**
 - Unit: checkout handler with Stripe mocked; rejects a client-supplied amount
 - Webhook: valid signature → 200 + order saved; bad signature → 400; same event twice → processed once (use `stripe.webhooks.generateTestHeaderString`)
-- **Manual checkpoint (I do this):**
-  1. Run `stripe listen --forward-to localhost:4000/webhooks/stripe`
-  2. Pay with card `4242 4242 4242 4242`
-  3. Confirm the order appears
+**Local webhook delivery: Webhook Relay (not Stripe CLI)**
+- Use **Webhook Relay** (https://my.webhookrelay.com) to forward Stripe test-mode webhooks to the local gateway.
+- Forward command: `relay forward -b stripe-portfolio http://localhost:4000/webhooks/stripe`
+- The public input URL it prints (`https://my.webhookrelay.com/v1/webhooks/<id>`) is registered in **Stripe Dashboard → Developers → Webhooks** (test mode) as the endpoint. Subscribe it to `checkout.session.completed` and `payment_intent.payment_failed`.
+- The endpoint's **signing secret** (`whsec_...`) from the Stripe Dashboard goes in `.env` as `STRIPE_WEBHOOK_SECRET`.
+- Webhook Relay preserves method, headers, and body. The gateway must still verify the signature against the **raw body**, so `express.raw()` stays on that route **before** any JSON parser.
+- Optional: add a `webhookrelay` service to `infra/docker-compose.yml` under a `stripe` profile, using `RELAY_KEY` / `RELAY_SECRET` (from an access token created in Webhook Relay). It forwards to `http://gateway:4000/webhooks/stripe`, so no CLI is needed when running the stack in Docker.
+  - Before writing it, check Webhook Relay's docs for the current agent image name and env vars.
+  - Add `RELAY_KEY`, `RELAY_SECRET`, `RELAY_BUCKET` to `.env.example`.
+- Add `docs/STRIPE_LOCAL_WEBHOOKS.md` with these steps.
 
-**✅ Checkpoint 5:** Automated tests pass. Give me exact steps for the manual Stripe CLI test, then wait for my confirmation.
+- **Manual checkpoint (I do this):**
+  1. Log in with `relay login`, or set the `RELAY_KEY` / `RELAY_SECRET` env vars.
+  2. Run `relay forward -b stripe-portfolio http://localhost:4000/webhooks/stripe`.
+  3. Paste the printed URL into Stripe Dashboard → Webhooks (test mode), then copy the endpoint's `whsec_` secret into `.env`.
+  4. Restart the gateway.
+  5. Pay with card `4242 4242 4242 4242` (any future expiry and any CVC).
+  6. Confirm all three:
+     - the request appears in the Webhook Relay logs
+     - the gateway logs `signature verified`
+     - the order appears in `/payments/orders/recent`
+  7. Click **Resend** on the event in the Stripe Dashboard. Confirm the duplicate is ignored (idempotency).
+
+**✅ Checkpoint 5:** Automated tests pass. Give me exact steps for the manual Webhook Relay + Stripe test, then wait for my confirmation.
 
 ---
 
