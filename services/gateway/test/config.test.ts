@@ -7,6 +7,10 @@ const valid = {
   REDIS_URL: 'redis://:p@localhost:6379',
   CORS_ORIGINS: 'http://localhost:3000, http://localhost:5173',
   JWT_SECRET: 'test-secret-that-is-at-least-32-chars-long',
+  STRIPE_SECRET_KEY: 'sk_test_abc',
+  STRIPE_WEBHOOK_SECRET: 'whsec_abc',
+  STRIPE_SUCCESS_URL: 'http://localhost:3000/ok',
+  STRIPE_CANCEL_URL: 'http://localhost:3000/cancel',
 };
 
 describe('loadConfig', () => {

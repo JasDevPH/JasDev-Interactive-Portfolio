@@ -44,6 +44,20 @@ export const CheckoutSessionResponse = z.strictObject({
 });
 export type CheckoutSessionResponse = z.infer<typeof CheckoutSessionResponse>;
 
+/** `GET /lab/payments/timeline/:sessionId`: webhook events received for one Checkout Session. */
+export const PaymentTimeline = z.strictObject({
+  sessionId: z.string().min(1),
+  status: OrderStatus,
+  events: z.array(
+    z.strictObject({
+      type: z.string().min(1),
+      stripeEventId: z.string().min(1),
+      receivedAt: z.iso.datetime(),
+    }),
+  ),
+});
+export type PaymentTimeline = z.infer<typeof PaymentTimeline>;
+
 /** `Idempotency-Key` header value, passed through to Stripe. */
 export const IdempotencyKey = z
   .string()

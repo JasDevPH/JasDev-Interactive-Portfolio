@@ -46,6 +46,23 @@ const EnvSchema = z
     REGISTER_RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(3600),
     DEMO_USER_TTL_HOURS: intFromString(1, 720).default(24),
     PURGE_INTERVAL_MINUTES: intFromString(1, 1440).default(15),
+
+    // ---- Stripe (Phase 5): TEST MODE ONLY ----
+    STRIPE_SECRET_KEY: z
+      .string()
+      .refine(
+        (k) => !/^(sk|rk)_live_/.test(k),
+        'live Stripe keys are refused: this demo runs in test mode only',
+      )
+      .refine(
+        (k) => /^(sk|rk)_live_/.test(k) || /^(sk|rk)_test_/.test(k),
+        'must be a Stripe test key (sk_test_... or rk_test_...)',
+      ),
+    STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_/, 'must start with whsec_'),
+    STRIPE_SUCCESS_URL: z.url(),
+    STRIPE_CANCEL_URL: z.url(),
+    CHECKOUT_RATE_LIMIT_MAX: intFromString(1, 1000).default(10),
+    CHECKOUT_RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(600),
   })
   .superRefine((e, ctx) => {
     if (e.NODE_ENV === 'production' && /^change-me/i.test(e.JWT_SECRET)) {
@@ -76,6 +93,13 @@ export type Config = {
     registerRateLimit: { windowSeconds: number; max: number };
   };
   purge: { demoUserTtlHours: number; intervalMinutes: number };
+  stripe: {
+    secretKey: string;
+    webhookSecret: string;
+    successUrl: string;
+    cancelUrl: string;
+    checkoutRateLimit: { windowSeconds: number; max: number };
+  };
 };
 
 export class ConfigError extends Error {
@@ -129,5 +153,15 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       },
     },
     purge: { demoUserTtlHours: e.DEMO_USER_TTL_HOURS, intervalMinutes: e.PURGE_INTERVAL_MINUTES },
+    stripe: {
+      secretKey: e.STRIPE_SECRET_KEY,
+      webhookSecret: e.STRIPE_WEBHOOK_SECRET,
+      successUrl: e.STRIPE_SUCCESS_URL,
+      cancelUrl: e.STRIPE_CANCEL_URL,
+      checkoutRateLimit: {
+        windowSeconds: e.CHECKOUT_RATE_LIMIT_WINDOW_SECONDS,
+        max: e.CHECKOUT_RATE_LIMIT_MAX,
+      },
+    },
   };
 }

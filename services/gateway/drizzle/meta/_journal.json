@@ -15,6 +15,13 @@
       "when": 1791608873290,
       "tag": "0001_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791610346347,
+      "tag": "0002_payments",
+      "breakpoints": true
     }
   ]
 }

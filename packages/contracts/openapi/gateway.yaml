@@ -455,10 +455,14 @@ components:
     PaymentTimeline:
       type: object
       additionalProperties: false
-      required: [sessionId, events]
+      required: [sessionId, status, events]
       properties:
         sessionId:
           type: string
+        status:
+          type: string
+          enum: [pending, paid, failed]
+          description: Current status of the order behind this session.
         events:
           type: array
           items:
