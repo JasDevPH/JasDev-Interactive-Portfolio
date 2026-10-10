@@ -6,6 +6,7 @@ const valid = {
   DATABASE_URL: 'postgres://u:p@localhost:5432/db',
   REDIS_URL: 'redis://:p@localhost:6379',
   CORS_ORIGINS: 'http://localhost:3000, http://localhost:5173',
+  JWT_SECRET: 'test-secret-that-is-at-least-32-chars-long',
 };
 
 describe('loadConfig', () => {
@@ -45,5 +46,28 @@ describe('loadConfig', () => {
   it('rejects an empty CORS allowlist and non-URL origins', () => {
     expect(() => loadConfig({ ...valid, CORS_ORIGINS: ' , ' })).toThrow(ConfigError);
     expect(() => loadConfig({ ...valid, CORS_ORIGINS: '*' })).toThrow(ConfigError);
+  });
+
+  it('requires a JWT secret of at least 32 characters', () => {
+    expect(() => loadConfig({ ...valid, JWT_SECRET: 'too-short' })).toThrow(/JWT_SECRET/);
+  });
+
+  it('refuses the change-me placeholder secret in production only', () => {
+    const placeholder = { ...valid, JWT_SECRET: 'change-me-at-least-32-random-bytes' };
+    expect(() => loadConfig({ ...placeholder, NODE_ENV: 'development' })).not.toThrow();
+    expect(() => loadConfig({ ...placeholder, NODE_ENV: 'production' })).toThrow(
+      /JWT_SECRET: placeholder secret is not allowed in production/,
+    );
+  });
+
+  it('maps auth settings with defaults (15 min access, 7 day refresh, host-only cookie)', () => {
+    const { auth, purge } = loadConfig(valid);
+    expect(auth).toMatchObject({
+      accessTtlSeconds: 900,
+      refreshTtlDays: 7,
+      cookieDomain: undefined,
+    });
+    expect(auth.loginRateLimit).toEqual({ windowSeconds: 900, max: 5 });
+    expect(purge).toEqual({ demoUserTtlHours: 24, intervalMinutes: 15 });
   });
 });

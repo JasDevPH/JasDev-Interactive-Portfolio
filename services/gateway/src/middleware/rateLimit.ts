@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 
 import { HEADERS } from '@jasdev/contracts';
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import type { Redis, Result } from 'ioredis';
 import type { Logger } from 'pino';
 
@@ -54,6 +54,13 @@ export type RateLimitOptions = {
   windowSeconds: number;
   max: number;
   keyPrefix: string;
+  /** Bucket key for a request (default: client IP). */
+  key?: (req: Request) => string;
+  /**
+   * When Redis is unreachable: false (default) lets traffic through; true answers 503.
+   * Use true where unthrottled access is dangerous (login, register).
+   */
+  failClosed?: boolean;
 };
 
 export function rateLimit({
@@ -62,6 +69,8 @@ export function rateLimit({
   windowSeconds,
   max,
   keyPrefix,
+  key = (req) => req.ip ?? 'unknown',
+  failClosed = false,
 }: RateLimitOptions): RequestHandler {
   if (!registered.has(redis)) {
     redis.defineCommand('slidingWindow', { numberOfKeys: 1, lua: SLIDING_WINDOW_LUA });
@@ -70,13 +79,27 @@ export function rateLimit({
   const windowMs = windowSeconds * 1000;
 
   return async (req, res, next) => {
-    const key = `${keyPrefix}:${req.ip ?? 'unknown'}`;
+    const bucket = `${keyPrefix}:${key(req)}`;
     let result: [number, number, number];
     try {
-      result = await redis.slidingWindow(key, windowMs, max, randomUUID());
+      result = await redis.slidingWindow(bucket, windowMs, max, randomUUID());
     } catch (err) {
-      // Fail open: an outage in the limiter must not take the API down with it.
-      logger.warn({ err, requestId: getRequestId(res) }, 'rate limiter unavailable, allowing');
+      const requestId = getRequestId(res);
+      if (failClosed) {
+        logger.error({ err, requestId, keyPrefix }, 'rate limiter unavailable, failing closed');
+        res
+          .status(503)
+          .json(
+            errorBody(
+              'SERVICE_UNAVAILABLE',
+              'Temporarily unavailable, try again shortly',
+              requestId,
+            ),
+          );
+        return;
+      }
+      // Fail open: an outage in the limiter must not take the whole API down with it.
+      logger.warn({ err, requestId, keyPrefix }, 'rate limiter unavailable, allowing');
       return next();
     }
 

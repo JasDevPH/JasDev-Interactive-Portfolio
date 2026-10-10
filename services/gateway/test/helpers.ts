@@ -20,7 +20,14 @@ export type TestContext = {
 
 /** Real app wired to the compose Postgres/Redis, with an isolated rate-limit key prefix. */
 export async function makeTestApp(
-  overrides: { redis?: Redis; pool?: pg.Pool; rateLimitMax?: number } = {},
+  overrides: {
+    redis?: Redis;
+    pool?: pg.Pool;
+    rateLimitMax?: number;
+    /** Login/register limits default to 1000 in tests so only the limiter tests trip them. */
+    loginMax?: number;
+    registerMax?: number;
+  } = {},
 ): Promise<TestContext> {
   const base = loadConfig();
   const config: Config = {
@@ -29,6 +36,11 @@ export async function makeTestApp(
       ...base.rateLimit,
       max: overrides.rateLimitMax ?? base.rateLimit.max,
       keyPrefix: `rl:test:${randomUUID()}`,
+    },
+    auth: {
+      ...base.auth,
+      loginRateLimit: { ...base.auth.loginRateLimit, max: overrides.loginMax ?? 1000 },
+      registerRateLimit: { ...base.auth.registerRateLimit, max: overrides.registerMax ?? 1000 },
     },
   };
   const pool = overrides.pool ?? createPool(config.databaseUrl);

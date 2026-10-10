@@ -27,9 +27,29 @@ describe('migrations and role separation', () => {
     await runMigrations(migratorUrl);
     await runMigrations(migratorUrl);
     const { rows } = await migrator.query<{ tableowner: string }>(
-      `SELECT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename = '__drizzle_migrations'`,
+      `SELECT tableowner FROM pg_tables WHERE schemaname = 'drizzle' AND tablename = '__drizzle_migrations'`,
     );
     expect(rows[0]?.tableowner).toBe(process.env.MIGRATOR_DB_USER);
+  });
+
+  it('hides the migration journal from the app role', async () => {
+    await expect(app.query('SELECT * FROM drizzle.__drizzle_migrations')).rejects.toThrow(
+      /permission denied for schema drizzle/,
+    );
+  });
+
+  it('gives the app role DML on the auth tables', async () => {
+    const { rows } = await migrator.query<{ table_name: string; privs: string }>(
+      `SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type) AS privs
+         FROM information_schema.role_table_grants
+        WHERE grantee = $1 AND table_name IN ('users', 'refresh_tokens')
+        GROUP BY table_name ORDER BY table_name`,
+      [process.env.APP_DB_USER],
+    );
+    expect(rows).toEqual([
+      { table_name: 'refresh_tokens', privs: 'DELETE,INSERT,SELECT,UPDATE' },
+      { table_name: 'users', privs: 'DELETE,INSERT,SELECT,UPDATE' },
+    ]);
   });
 
   it('refuses migrations as the app role', async () => {
