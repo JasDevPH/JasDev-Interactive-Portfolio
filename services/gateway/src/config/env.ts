@@ -26,7 +26,9 @@ const EnvSchema = z
       .refine((u) => /^rediss?:\/\//.test(u), 'must be a redis:// or rediss:// URL'),
     CORS_ORIGINS: csv,
     RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(60),
-    RATE_LIMIT_MAX: intFromString(1, 100_000).default(20),
+    // Global per-IP ceiling. 120/min leaves room for a visitor exploring the Lab (each page load
+    // makes several calls); strict per-feature limits (login, checkout, Lab demo) sit on top.
+    RATE_LIMIT_MAX: intFromString(1, 100_000).default(120),
     JSON_BODY_LIMIT: z
       .string()
       .regex(/^\d+(b|kb|mb)$/, 'e.g. 100kb')
@@ -78,6 +80,11 @@ const EnvSchema = z
     WEB_SERVICE_KEY: z
       .union([z.literal(''), z.string().min(32, 'must be at least 32 characters')])
       .default(''),
+
+    // ---- Lab (Phase 9) ----
+    /** Internal catalog URL; the gateway forwards privileged Lab actions (cache invalidation). */
+    CATALOG_URL: z.url().default('http://localhost:8000'),
+    CATALOG_SERVICE_API_KEY: z.string().default(''),
   })
   .superRefine((e, ctx) => {
     const key = e.STRIPE_SECRET_KEY;
@@ -130,6 +137,7 @@ export type Config = {
   };
   purge: { demoUserTtlHours: number; intervalMinutes: number };
   contact: { rateLimit: { windowSeconds: number; max: number }; webServiceKey: string | undefined };
+  catalog: { url: string; serviceKey: string | undefined };
   stripe: {
     mode: 'simulated' | 'stripe';
     secretKey: string;
@@ -199,6 +207,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         max: e.CONTACT_RATE_LIMIT_MAX,
       },
       webServiceKey: e.WEB_SERVICE_KEY || undefined,
+    },
+    catalog: {
+      url: e.CATALOG_URL.replace(/\/+$/, ''),
+      serviceKey: e.CATALOG_SERVICE_API_KEY || undefined,
     },
     stripe: {
       mode: e.PAYMENTS_MODE,

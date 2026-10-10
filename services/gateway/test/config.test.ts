@@ -18,7 +18,7 @@ describe('loadConfig', () => {
     const c = loadConfig(valid);
     expect(c.port).toBe(4000);
     expect(c.corsOrigins).toEqual(['http://localhost:3000', 'http://localhost:5173']);
-    expect(c.rateLimit).toMatchObject({ windowSeconds: 60, max: 20 });
+    expect(c.rateLimit).toMatchObject({ windowSeconds: 60, max: 120 });
     expect(c.trustProxy).toBe(0);
   });
 

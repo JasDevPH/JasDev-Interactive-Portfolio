@@ -143,3 +143,36 @@ func JSONNotFound(mux *http.ServeMux) http.Handler {
 		mux.ServeHTTP(w, r)
 	})
 }
+
+// CORS allows the listed browser origins (the web Lab) to call the engine directly.
+// Disallowed origins get no CORS headers, so browsers block the response. Preflights from
+// allowed origins are answered here (204) without reaching the routes.
+func CORS(next http.Handler, allowedOrigins []string) http.Handler {
+	allowed := map[string]bool{}
+	for _, o := range allowedOrigins {
+		allowed[o] = true
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		origin := r.Header.Get("Origin")
+		ok := origin != "" && allowed[origin]
+		if origin != "" {
+			w.Header().Add("Vary", "Origin")
+		}
+		if ok {
+			h := w.Header()
+			h.Set("Access-Control-Allow-Origin", origin)
+			h.Set("Access-Control-Expose-Headers", "X-Request-Id, X-Response-Time, X-Service, X-Cache")
+		}
+		if r.Method == http.MethodOptions && r.Header.Get("Access-Control-Request-Method") != "" {
+			if ok {
+				h := w.Header()
+				h.Set("Access-Control-Allow-Methods", "GET, POST")
+				h.Set("Access-Control-Allow-Headers", "Content-Type, X-Request-Id")
+				h.Set("Access-Control-Max-Age", "600")
+			}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}

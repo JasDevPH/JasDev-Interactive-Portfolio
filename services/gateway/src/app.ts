@@ -20,6 +20,7 @@ import { createSimulatedProvider, simulatedCheckoutRouter } from './payments/sim
 import { authRouter, loginLimitKey } from './routes/auth.ts';
 import { benchRouter } from './routes/bench.ts';
 import { clientIp, contactRouter } from './routes/contact.ts';
+import { labDemosRouter, labRateLimitRouter } from './routes/labDemos.ts';
 import { healthRouter } from './routes/health.ts';
 import { labRouter } from './routes/lab.ts';
 import { paymentsRouter, stripeWebhookRouter } from './routes/payments.ts';
@@ -91,6 +92,19 @@ export function createApp({
   // Probes are exempt from rate limiting (orchestrators poll them constantly).
   app.use(healthRouter({ pool, redis }));
 
+  // Lab rate-limit demo: own 20/min bucket, mounted before the global limiter on purpose.
+  app.use(
+    labRateLimitRouter({
+      limiter: rateLimit({
+        redis,
+        logger,
+        windowSeconds: 60,
+        max: 20,
+        keyPrefix: `${config.rateLimit.keyPrefix}:lab-demo`,
+      }),
+    }),
+  );
+
   app.use(rateLimit({ redis, logger, ...config.rateLimit }));
   app.use(benchRouter());
   app.use(
@@ -107,6 +121,14 @@ export function createApp({
         key: loginLimitKey,
         failClosed: true,
       }),
+      theftLimiter: rateLimit({
+        redis,
+        logger,
+        windowSeconds: 600,
+        max: 10,
+        keyPrefix: `${config.rateLimit.keyPrefix}:lab-theft`,
+        failClosed: true,
+      }),
       registerLimiter: rateLimit({
         redis,
         logger,
@@ -119,6 +141,22 @@ export function createApp({
     }),
   );
   app.use(labRouter({ requireAuth: authenticate }));
+  app.use(
+    labDemosRouter({
+      pool,
+      redis,
+      logger,
+      catalogUrl: config.catalog.url,
+      catalogServiceKey: config.catalog.serviceKey,
+      invalidateLimiter: rateLimit({
+        redis,
+        logger,
+        windowSeconds: 60,
+        max: 10,
+        keyPrefix: `${config.rateLimit.keyPrefix}:lab-invalidate`,
+      }),
+    }),
+  );
   app.use(
     contactRouter({
       db,

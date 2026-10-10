@@ -18,6 +18,7 @@ type Config struct {
 	StatsCacheTTL   time.Duration
 	HandlerTimeout  time.Duration
 	ShutdownTimeout time.Duration
+	CORSOrigins     []string // browser origins allowed to call the engine (the Lab)
 }
 
 // Load reads configuration from getenv (os.Getenv in production; a map in tests).
@@ -48,6 +49,15 @@ func Load(getenv func(string) string) (Config, error) {
 		StatsCacheTTL:   time.Duration(integer("STATS_CACHE_TTL_SECONDS", 30, 1, 3600)) * time.Second,
 		HandlerTimeout:  10 * time.Second,
 		ShutdownTimeout: 10 * time.Second,
+	}
+	for _, o := range strings.Split(str("CORS_ORIGINS", ""), ",") {
+		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {
+			if !strings.HasPrefix(o, "http://") && !strings.HasPrefix(o, "https://") {
+				problems = append(problems, "CORS_ORIGINS: each origin must start with http:// or https://")
+				break
+			}
+			cfg.CORSOrigins = append(cfg.CORSOrigins, o)
+		}
 	}
 
 	if !strings.HasPrefix(cfg.DatabaseURL, "postgres://") && !strings.HasPrefix(cfg.DatabaseURL, "postgresql://") {

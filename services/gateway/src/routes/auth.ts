@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 
-import { Credentials, type AuthTokens } from '@jasdev/contracts';
+import {
+  Credentials,
+  type AuthTokens,
+  type TheftSimulation,
+  type TheftStep,
+} from '@jasdev/contracts';
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 
 import type { AuthService, Session } from '../auth/service.ts';
@@ -15,6 +20,7 @@ export type AuthRouterDeps = {
   requireAuth: RequestHandler;
   loginLimiter: RequestHandler;
   registerLimiter: RequestHandler;
+  theftLimiter: RequestHandler;
   cookieDomain: string | undefined;
   refreshTtlDays: number;
 };
@@ -78,6 +84,59 @@ export function authRouter(deps: AuthRouterDeps): Router {
       clearRefreshCookie(res);
       throw err;
     }
+  });
+
+  /**
+   * Lab: demonstrates reuse detection with the caller's own session and the real rotation
+   * code. Lives under /auth because the refresh cookie is scoped to that path.
+   */
+  router.post('/auth/lab/simulate-theft', deps.theftLimiter, async (req, res) => {
+    const stolen = readCookie(req.get('cookie'), REFRESH_COOKIE);
+    if (!stolen) throw new HttpError('UNAUTHORIZED', 'Log in first: no refresh token to steal');
+
+    // 1. The legitimate user refreshes: token #1 is rotated into token #2.
+    const userSession = await deps.auth.refresh(stolen); // 401s here if the session is gone
+    const steps: TheftStep[] = [
+      {
+        actor: 'user',
+        action: 'Refreshes with token #1',
+        status: 200,
+        result: 'Rotated: token #1 revoked, token #2 issued',
+      },
+    ];
+
+    const attempt = async (raw: string): Promise<{ status: number; message: string }> => {
+      try {
+        await deps.auth.refresh(raw);
+        return { status: 200, message: 'Accepted (this should never happen)' };
+      } catch (err) {
+        if (err instanceof HttpError) return { status: err.status, message: err.message };
+        throw err;
+      }
+    };
+
+    // 2. The attacker replays the stolen token #1, which was already rotated.
+    const attacker = await attempt(stolen);
+    steps.push({
+      actor: 'attacker',
+      action: 'Replays stolen token #1',
+      status: attacker.status,
+      result: attacker.message,
+    });
+
+    // 3. The legitimate user's token #2 is now dead too: the whole family was revoked.
+    const victim = await attempt(userSession.refreshToken);
+    steps.push({
+      actor: 'user',
+      action: 'Refreshes with token #2',
+      status: victim.status,
+      result: victim.message,
+    });
+
+    clearRefreshCookie(res);
+    res.setHeader('Cache-Control', 'no-store');
+    const body: TheftSimulation = { familyId: userSession.familyId, steps };
+    res.json(body);
   });
 
   router.post('/auth/logout', async (req, res) => {

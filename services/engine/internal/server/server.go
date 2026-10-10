@@ -30,11 +30,12 @@ type StatsStore interface {
 
 // Deps are the server's injected dependencies.
 type Deps struct {
-	Logger    *slog.Logger
-	Stats     StatsStore
-	PingDB    func(context.Context) error
-	PingRedis func(context.Context) error
-	Timeout   time.Duration
+	Logger      *slog.Logger
+	Stats       StatsStore
+	PingDB      func(context.Context) error
+	PingRedis   func(context.Context) error
+	Timeout     time.Duration
+	CORSOrigins []string
 }
 
 const (
@@ -61,7 +62,8 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /bench/concurrency", s.benchConcurrency)
 	mux.HandleFunc("POST /stats/visit", s.recordVisit)
 	mux.HandleFunc("GET /stats/visits", s.visits)
-	return httpx.Middleware(httpx.JSONNotFound(mux), d.Logger, d.Timeout)
+	// CORS is outermost so preflights never hit routing and every response carries the headers.
+	return httpx.CORS(httpx.Middleware(httpx.JSONNotFound(mux), d.Logger, d.Timeout), d.CORSOrigins)
 }
 
 type handlers struct{ Deps }

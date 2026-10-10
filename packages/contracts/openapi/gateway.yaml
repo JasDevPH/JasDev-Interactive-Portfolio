@@ -183,6 +183,83 @@ paths:
         '401':
           $ref: './common.yaml#/components/responses/Unauthorized'
 
+  /lab/rate-limit/ping:
+    get:
+      tags: [lab]
+      operationId: labRateLimitPing
+      summary: Rate-limiter demo target (own 20/min bucket, separate from the global limiter)
+      responses:
+        '200':
+          description: Allowed. RateLimit-* headers show the remaining quota.
+          headers:
+            RateLimit-Limit:
+              $ref: './common.yaml#/components/headers/RateLimit-Limit'
+            RateLimit-Remaining:
+              $ref: './common.yaml#/components/headers/RateLimit-Remaining'
+            RateLimit-Reset:
+              $ref: './common.yaml#/components/headers/RateLimit-Reset'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateLimitPing'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /lab/cache/invalidate:
+    post:
+      tags: [lab]
+      operationId: labCacheInvalidate
+      summary: Invalidate the catalog cache (gateway calls the catalog with its service key)
+      responses:
+        '200':
+          description: Cache invalidated.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CacheInvalidation'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+        '503':
+          $ref: './common.yaml#/components/responses/NotReady'
+
+  /lab/data/counts:
+    get:
+      tags: [lab]
+      operationId: labDataCounts
+      summary: Live row/document/key counts for the data-stores panel
+      responses:
+        '200':
+          description: Counts per store (null when a store is unreachable).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LabDataCounts'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /auth/lab/simulate-theft:
+    post:
+      tags: [lab]
+      operationId: labSimulateTheft
+      summary: Demonstrate refresh-token reuse detection with the caller's own session
+      description: >-
+        Uses the real rotation code: rotates the refresh cookie once (user), replays the old
+        token (attacker, 401 reuse detected, family revoked), then tries the user's new token
+        (401). The session ends; the cookie is cleared.
+      security:
+        - refreshCookie: []
+      responses:
+        '200':
+          description: The three steps and their real outcomes.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TheftSimulation'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
   /contact:
     post:
       tags: [contact]
@@ -453,6 +530,89 @@ components:
             $ref: '#/components/schemas/AuthTokens'
 
   schemas:
+    RateLimitPing:
+      type: object
+      additionalProperties: false
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+          const: true
+    CacheInvalidation:
+      type: object
+      additionalProperties: false
+      required: [invalidated]
+      properties:
+        invalidated:
+          type: boolean
+          const: true
+    LabDataCounts:
+      type: object
+      additionalProperties: false
+      required: [postgres, mongo, redis]
+      properties:
+        postgres:
+          type: object
+          additionalProperties: false
+          required: [users, orders, stripeEvents, visits, contactMessages]
+          properties:
+            users:
+              type: integer
+              minimum: 0
+            orders:
+              type: integer
+              minimum: 0
+            stripeEvents:
+              type: integer
+              minimum: 0
+            visits:
+              type: [integer, 'null']
+              minimum: 0
+            contactMessages:
+              type: integer
+              minimum: 0
+        mongo:
+          type: object
+          additionalProperties: false
+          required: [projects]
+          properties:
+            projects:
+              type: [integer, 'null']
+              minimum: 0
+        redis:
+          type: object
+          additionalProperties: false
+          required: [keys]
+          properties:
+            keys:
+              type: [integer, 'null']
+              minimum: 0
+    TheftSimulation:
+      type: object
+      additionalProperties: false
+      required: [familyId, steps]
+      properties:
+        familyId:
+          type: string
+          format: uuid
+        steps:
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            type: object
+            additionalProperties: false
+            required: [actor, action, status, result]
+            properties:
+              actor:
+                type: string
+                enum: [user, attacker]
+              action:
+                type: string
+              status:
+                type: integer
+              result:
+                type: string
     ContactRequest:
       type: object
       additionalProperties: false
@@ -561,7 +721,7 @@ components:
         url:
           type: string
           format: uri
-          pattern: '^https://'
+          pattern: '^https?://'
     PublicOrder:
       type: object
       additionalProperties: false

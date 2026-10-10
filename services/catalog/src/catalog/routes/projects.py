@@ -131,3 +131,18 @@ async def update_project(request: Request, slug: SlugParam, patch: ProjectPatch)
         raise ApiError("NOT_FOUND", f"Project '{slug}' not found")
     await state.cache.invalidate()
     return JSONResponse(content=Project.from_doc(doc).model_dump(mode="json", by_alias=True))
+
+
+@router.get("/meta")
+async def meta(request: Request) -> JSONResponse:
+    """Live counts for the Lab's data-stores panel."""
+    state = get_state(request)
+    count = await projects(state.db).count_documents({})
+    return JSONResponse(content={"projects": count})
+
+
+@router.post("/cache/invalidate", dependencies=[Depends(require_service_key)])
+async def invalidate_cache(request: Request) -> JSONResponse:
+    """Drop every cached list/detail/stacks entry (generation bump). Service key only."""
+    await get_state(request).cache.invalidate()
+    return JSONResponse(content={"invalidated": True})

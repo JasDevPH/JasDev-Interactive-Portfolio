@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = 3100;
+// Port 3000 = the origin the services allow via CORS_ORIGINS (the Lab calls them directly).
+const PORT = 3000;
 
 /**
  * Smoke tests against the production build (`pnpm build` first), served by `next start`.
@@ -8,6 +9,7 @@ const PORT = 3100;
  */
 export default defineConfig({
   testDir: './e2e',
+  globalSetup: './e2e/global-setup.ts',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

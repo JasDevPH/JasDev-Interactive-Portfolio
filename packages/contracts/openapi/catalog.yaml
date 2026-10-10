@@ -192,6 +192,50 @@ paths:
         '404':
           $ref: './common.yaml#/components/responses/NotFound'
 
+  /meta:
+    get:
+      tags: [projects]
+      operationId: catalogMeta
+      summary: Live counts (Lab data-stores panel)
+      responses:
+        '200':
+          description: Counts.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [projects]
+                properties:
+                  projects:
+                    type: integer
+                    minimum: 0
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /cache/invalidate:
+    post:
+      tags: [projects]
+      operationId: catalogCacheInvalidate
+      summary: Invalidate all cached reads (service key only; called by the gateway)
+      security:
+        - serviceKey: []
+      responses:
+        '200':
+          description: Invalidated.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [invalidated]
+                properties:
+                  invalidated:
+                    type: boolean
+                    const: true
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+
   /stacks:
     get:
       tags: [projects]

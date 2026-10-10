@@ -13,8 +13,9 @@ Format follows section 3 of `docs/BUILD_PLAN.md`.
 | 5     | Stripe payments showcase (gateway)        | ✅ Approved, merged into `master`                               | `phase-5-payments`  |
 | 6     | FastAPI catalog service (MongoDB + Redis) | ✅ Approved, merged into `master` (seed text still placeholder) | `phase-6-catalog`   |
 | 7     | Go engine service (Postgres + Redis)      | ✅ Approved, merged into `master`                               | `phase-7-engine`    |
-| 8     | Next.js portfolio site (core pages)       | ✅ Checkpoint posted, awaiting approval                         | `phase-8-web`       |
-| 9     | The Lab (interactive skill demos)         | ⏳ Not started                                                  | —                   |
+| 8     | Next.js portfolio site (core pages)       | ✅ Approved, merged into `master`                               | `phase-8-web`       |
+| 9     | The Lab (interactive skill demos)         | ✅ Checkpoint posted, awaiting approval                         | `phase-9-lab`       |
+| 10    | Vite + React + TanStack dashboard         | ⏳ Not started                                                  | —                   |
 
 ---
 
@@ -427,7 +428,7 @@ Branch: phase-7-engine Commit: 816a289 (merged into master as e687b2d)
 
 ## ✅ CHECKPOINT 8 — Next.js portfolio site (core pages)
 
-Branch: phase-8-web Commit: see `git log` (first commit on the branch)
+Branch: phase-8-web Commit: da89b76 (merged into master as 3892cd7)
 
 ### Built
 
@@ -474,3 +475,56 @@ Branch: phase-8-web Commit: see `git log` (first commit on the branch)
 - `eslint-config-next` declares ESLint ≤ 9. Under ESLint 10 its parser override crashed typescript-eslint rules, so the override is stripped. The rules themselves work.
 - The shared `.env` is loaded by `next.config.ts`; server-only secrets (`WEB_SERVICE_KEY`) are never exposed as `NEXT_PUBLIC_`.
 - Placeholders to replace: about bio and achievements, `resume.pdf`, profile links in `lib/site.ts`, and the seed project and case-study text.
+
+---
+
+## ✅ CHECKPOINT 9 — The Lab (interactive skill demos)
+
+Branch: phase-9-lab Commit: see `git log` (first commit on the branch)
+
+### Built
+
+- **Shared Lab plumbing** (`apps/web/components/lab`, `lib/lab`):
+  - `labFetch` and `useRequestLog` record method, URL, status, client latency, the key headers (`X-Request-Id`, `X-Response-Time`, `X-Service`, `X-Cache`, `RateLimit-*`, `Retry-After`) and the parsed body.
+  - `<RequestConsole/>`: newest first, rows expand from the keyboard into headers and pretty JSON.
+  - SVG `RateChart` and an animated `BarRace`.
+- **Panels:**
+  1. **Payments:** server tiers with a mode badge, Idempotency-Key checkout, then the simulated checkout, then `/lab/payments/success`, which polls the webhook timeline until paid. Animated events, recent orders, test-card hint.
+  2. **Auth & security:** register a random demo user; JWT claims with a live expiry countdown; security-headers checklist; rotate refresh token; simulate theft (shows 200 / 401 / 401 and proves the old access token is revoked).
+  3. **Rate limiter:** fires 30 requests at a separate 20/min bucket; live per-request chart (bar height = `RateLimit-Remaining`).
+  4. **Cache:** invalidate (gateway → catalog with the service key), then MISS vs HIT with server and round-trip timings.
+  5. **Polyglot race:** pick `n`, call Express, FastAPI and Go in parallel, animated bars, agreement check; Go worker-pool slider calling `/bench/concurrency`.
+  6. **Data stores:** what lives where, with live counts from Postgres, Mongo and Redis.
+- **Backend additions:**
+  - Gateway:
+    - `GET /lab/rate-limit/ping` (own bucket, mounted before the global limiter).
+    - `POST /lab/cache/invalidate` (needs `CATALOG_URL` and `CATALOG_SERVICE_API_KEY`).
+    - `GET /lab/data/counts`.
+    - `POST /auth/lab/simulate-theft` (real rotation code; rate-limited and fails closed).
+  - Catalog: CORS allowlist (GET only), `GET /meta`, `POST /cache/invalidate` (service key).
+  - Engine: CORS middleware (allowlist, preflight).
+  - Contracts: zod and OpenAPI for all of these, sync-tested.
+- New env: `NEXT_PUBLIC_CATALOG_URL`, `NEXT_PUBLIC_ENGINE_URL`; `CORS_ORIGINS` passed to the catalog and engine; gateway `CATALOG_URL` and `CATALOG_SERVICE_API_KEY`.
+
+### Tests run
+
+- Web unit tests (Vitest + Testing Library, jsdom): 17/17 for RequestConsole (rendering, keyboard expand, errors, clear), RateChart and BarRace (bars, colours, heights, accessible summary, fastest marker), and `labFetch` (headers allowlist, latency, non-JSON, network errors).
+- Playwright: 23/23 (7 Lab + 16 smoke).
+  - Payments complete through the real Webhook Relay bucket to "paid" on the timeline page.
+  - Auth: rotate and theft.
+  - Rate limiter: 20 → 200 then 429.
+  - Cache: MISS → HIT.
+  - Polyglot: all three agree on 5,133 primes, and the worker pool reports throughput.
+  - Data: live counts.
+  - **Keyboard-only:** every panel reached with Tab and operated with Enter, Space or arrow keys; console rows expand.
+- Gateway 149 (8 new Lab tests, 2 simulator regressions), catalog 101 (5 new), engine CORS and config tests, contracts 125.
+- `make lint typecheck test` and `pnpm fmt:check` → exit 0.
+- Screenshots: `docs/screenshots/phase-9/*.png` (8 panel shots). Playwright HTML report in `apps/web/playwright-report/` (git-ignored, regenerate with `make e2e`).
+
+### Issues / decisions / deviations
+
+- **Bug found and fixed (browser-only):** helmet's `Referrer-Policy: no-referrer` makes browsers send `Origin: null` on form POSTs, so the gateway's CORS rejected the simulated checkout's Pay button. The simulated pages now send `Referrer-Policy: same-origin`, with regression tests.
+- **Bug found and fixed:** with asynchronous delivery (Webhook Relay), the simulator's return link sent paid orders to the cancel page. It now always returns to the success page, which polls.
+- **Contract:** `CheckoutSessionResponse.url` now accepts http as well as https (the local simulated checkout is http; the URL always comes from our own gateway).
+- **Tuning:** the global per-IP limit went from 20 to **120/min**. A visitor exploring the Lab would hit 20 within a minute. Strict per-feature limits are unchanged, and the Phase 3 "21st → 429" test still pins 20 explicitly.
+- e2e: Playwright now serves on :3000 (the origin `CORS_ORIGINS` allows), and a global setup resets local `rl:gateway:*` buckets before each run.
