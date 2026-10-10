@@ -273,6 +273,9 @@ services:
   catalog-seed:
     profiles: [full]
     image: jasdev/catalog:local
+    # Same image as `catalog`; the build section lets compose build it instead of pulling it.
+    build:
+      context: ../services/catalog
     read_only: true
     cap_drop: [ALL]
     security_opt:

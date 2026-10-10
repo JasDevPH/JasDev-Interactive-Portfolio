@@ -18,8 +18,8 @@ ENGINE := cd services/engine &&
 help: ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
 
-env: ## Create .env from .env.example if missing (placeholder dev secrets)
-	@[ -f .env ] || { cp .env.example .env && echo "created .env from .env.example (edit secrets as needed)"; }
+env: ## Create .env from .env.example if missing, with random secrets
+	@bash scripts/gen-env.sh
 
 up: env ## Start local infrastructure (Postgres, Mongo, Redis) and wait until healthy
 	$(COMPOSE) up -d --wait

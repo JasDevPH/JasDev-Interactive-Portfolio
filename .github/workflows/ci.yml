@@ -169,8 +169,13 @@ jobs:
         run: pnpm audit --audit-level=high || echo "::warning::dev-only advisories, see the log above"
       - name: pip-audit (catalog, locked and hashed)
         working-directory: services/catalog
+        env:
+          # FORCE_COLOR would put ANSI codes into the exported file.
+          FORCE_COLOR: ''
+          NO_COLOR: '1'
         run: |
-          uv export --frozen --no-dev --no-emit-project --format requirements-txt > "$RUNNER_TEMP/requirements.txt"
+          uv export --frozen --no-dev --no-emit-project --no-header --format requirements-txt \
+            > "$RUNNER_TEMP/requirements.txt"
           uvx pip-audit==2.10.1 --require-hashes --disable-pip -r "$RUNNER_TEMP/requirements.txt"
       - name: govulncheck (engine)
         working-directory: services/engine
