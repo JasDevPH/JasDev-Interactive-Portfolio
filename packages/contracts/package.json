@@ -1,0 +1,26 @@
+{
+  "name": "@jasdev/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Shared API contracts: OpenAPI 3.1 specs, zod schemas and TS types",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fixtures/primes.json": "./fixtures/primes.json",
+    "./openapi/*": "./openapi/*"
+  },
+  "scripts": {
+    "lint": "pnpm run lint:openapi",
+    "lint:openapi": "redocly lint --format=stylish",
+    "bundle": "redocly bundle gateway catalog engine --output dist --ext json",
+    "test": "pnpm run bundle && vitest run",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "4.6.5"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.62.1",
+    "vitest": "5.0.3"
+  }
+}

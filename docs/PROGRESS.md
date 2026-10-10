@@ -3,11 +3,12 @@
 Checkpoint log maintained by Claude Code. Newest checkpoint at the bottom.
 Format follows section 3 of `docs/BUILD_PLAN.md`.
 
-| Phase | Name                          | Status                                  | Branch             |
-| ----- | ----------------------------- | --------------------------------------- | ------------------ |
-| 0     | Repo scaffold & conventions   | ✅ Approved, merged into `master`       | `phase-0-scaffold` |
-| 1     | Local infrastructure (Docker) | ✅ Checkpoint posted, awaiting approval | `phase-1-infra`    |
-| 2     | Shared contracts              | ⏳ Not started                          | —                  |
+| Phase | Name                                   | Status                                  | Branch              |
+| ----- | -------------------------------------- | --------------------------------------- | ------------------- |
+| 0     | Repo scaffold & conventions            | ✅ Approved, merged into `master`       | `phase-0-scaffold`  |
+| 1     | Local infrastructure (Docker)          | ✅ Approved, merged into `master`       | `phase-1-infra`     |
+| 2     | Shared contracts                       | ✅ Checkpoint posted, awaiting approval | `phase-2-contracts` |
+| 3     | Express gateway: foundation & security | ⏳ Not started                          | —                   |
 
 ---
 
@@ -43,7 +44,7 @@ Branch: phase-0-scaffold Commit: d5b835e (merged into master as 23d8bfe)
 
 ## ✅ CHECKPOINT 1 — Local infrastructure (Docker)
 
-Branch: phase-1-infra Commit: see `git log` (first commit on the branch)
+Branch: phase-1-infra Commit: db17c87 (merged into master as 0cc2a0f)
 
 ### Built
 
@@ -67,3 +68,49 @@ Branch: phase-1-infra Commit: see `git log` (first commit on the branch)
 - Fixed during testing: Redis ran as root because an `sh -c` wrapper bypassed the entrypoint's privilege drop. It now runs `redis-server` directly.
 - Fixed during testing: on Windows, make calls the script as `bash scripts/check-infra.sh`. The shebang path broke on the spaces in the repo path.
 - The init SQL runs only on first boot of the `pg_data` volume. If you change the app role credentials, run `docker compose ... down -v` first.
+
+---
+
+## ✅ CHECKPOINT 2 — Shared contracts
+
+Branch: phase-2-contracts Commit: see `git log` (first commit on the branch)
+
+### Built
+
+- `packages/contracts` (`@jasdev/contracts`), with zod 4.6.5, vitest 5.0.3 and @redocly/cli 2.62.1, all exact-pinned.
+- OpenAPI 3.1: `openapi/common.yaml` holds the shared components:
+  - Error shape, ErrorCode, ServiceName, Health and Ready, BenchResult, the `n` parameter.
+  - Standard headers: X-Request-Id, X-Response-Time, X-Service, X-Cache, RateLimit-\*, Retry-After.
+  - Shared responses: 400, 401, 403, 404, 409, 429, 500, 503.
+- Per-service specs:
+  - `gateway.yaml` (13 ops: auth, payments, webhooks, lab, ops, bench).
+  - `catalog.yaml` (8 ops, service-key security on writes).
+  - `engine.yaml` (6 ops).
+- zod schemas and inferred types in `src/`:
+  - ApiError and ERROR_STATUS.
+  - HEADERS, ServiceName, CacheStatus.
+  - HealthStatus and ReadyStatus.
+  - BenchPrimesQuery and BenchResult.
+  - Project, ProjectInput, ProjectPatch, ProjectList, ProjectListQuery, StackCount.
+  - Order, PublicOrder, CheckoutSessionRequest and Response, IdempotencyKey.
+- `fixtures/primes.json`: π(n) reference values shared by all three services' tests.
+- `test/openapi-sync.test.ts`: bundles the specs and checks that their enums and fields match zod.
+
+### Tests run
+
+- `pnpm --filter contracts lint:openapi` → gateway, catalog and engine valid, 0 warnings.
+- `pnpm --filter contracts test` → 6 files, 98/98 passed.
+- Negative checks:
+  - A dangling `$ref` → Redocly reports 3 errors and exits 1.
+  - Adding a zod-only category → the sync test fails.
+- `pnpm lint` (16 files, 0 problems, plus OpenAPI), `pnpm typecheck`, `pnpm fmt:check`, `make test` → exit 0.
+
+### Issues / decisions / deviations
+
+- No build step. `exports` points at `src/index.ts`, and the code uses only erasable TS syntax with `.ts` imports, so Node 24 can run it natively and bundlers can consume it directly.
+- Added Health/Ready schemas, which weren't in the phase list, so every service's probes share one shape. `/ready` returns 503 with a `ReadyStatus` body (per-dependency checks) instead of `ApiError`.
+- The root ESLint config now allows `_`-prefixed unused variables.
+- Deferred to their phases:
+  - Contact form endpoint (Phase 8).
+  - Admin proxy routes gateway → catalog (Phase 10).
+  - zod schemas for auth (Phase 4).

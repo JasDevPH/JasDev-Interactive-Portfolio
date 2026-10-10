@@ -1,0 +1,14 @@
+{
+  "description": "Known prime-counting values pi(n) for the polyglot /bench/primes contract. Shared by every service's tests.",
+  "cases": [
+    { "n": 0, "count": 0 },
+    { "n": 1, "count": 0 },
+    { "n": 2, "count": 1 },
+    { "n": 10, "count": 4 },
+    { "n": 100, "count": 25 },
+    { "n": 1000, "count": 168 },
+    { "n": 10000, "count": 1229 },
+    { "n": 100000, "count": 9592 },
+    { "n": 200000, "count": 17984 }
+  ]
+}

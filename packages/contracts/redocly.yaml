@@ -1,0 +1,17 @@
+extends:
+  - recommended
+
+apis:
+  gateway:
+    root: ./openapi/gateway.yaml
+  catalog:
+    root: ./openapi/catalog.yaml
+  engine:
+    root: ./openapi/engine.yaml
+
+rules:
+  operation-4xx-response: error
+  no-unused-components: warn
+  security-defined: error
+  # Only local servers exist until Phase 12 (production deploy) adds real URLs.
+  no-server-example.com: off

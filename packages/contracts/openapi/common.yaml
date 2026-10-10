@@ -1,0 +1,271 @@
+# Shared OpenAPI 3.1 components referenced by gateway.yaml, catalog.yaml and engine.yaml.
+# Mirrors the zod schemas in ../src (keep both in sync).
+openapi: 3.1.0
+info:
+  title: JasDev shared components
+  version: 0.1.0
+paths: {}
+components:
+  schemas:
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_ERROR
+        - BAD_REQUEST
+        - UNAUTHORIZED
+        - FORBIDDEN
+        - NOT_FOUND
+        - CONFLICT
+        - PAYLOAD_TOO_LARGE
+        - RATE_LIMITED
+        - INTERNAL_ERROR
+        - SERVICE_UNAVAILABLE
+    ApiError:
+      description: Standard error body returned by every service.
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, requestId]
+          properties:
+            code:
+              $ref: '#/components/schemas/ErrorCode'
+            message:
+              type: string
+              minLength: 1
+              maxLength: 500
+            requestId:
+              type: string
+              minLength: 1
+              maxLength: 128
+      example:
+        error:
+          code: VALIDATION_ERROR
+          message: n must be a non-negative integer
+          requestId: 01J9Z6K3W4X5Y6Z7A8B9C0D1E2
+    ServiceName:
+      type: string
+      enum: [gateway, catalog, engine]
+    HealthStatus:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status:
+          type: string
+          const: ok
+        service:
+          $ref: '#/components/schemas/ServiceName'
+    ReadyStatus:
+      type: object
+      additionalProperties: false
+      required: [status, service, checks]
+      properties:
+        status:
+          type: string
+          enum: [ok, unavailable]
+        service:
+          $ref: '#/components/schemas/ServiceName'
+        checks:
+          type: object
+          additionalProperties:
+            type: string
+            enum: [ok, fail]
+      example:
+        status: ok
+        service: gateway
+        checks:
+          postgres: ok
+          redis: ok
+    BenchResult:
+      description: Polyglot benchmark contract, identical in every service.
+      type: object
+      additionalProperties: false
+      required: [service, n, count, durationMs]
+      properties:
+        service:
+          $ref: '#/components/schemas/ServiceName'
+        n:
+          type: integer
+          minimum: 0
+          maximum: 200000
+        count:
+          description: Number of primes less than or equal to n.
+          type: integer
+          minimum: 0
+        durationMs:
+          type: number
+          minimum: 0
+      example:
+        service: engine
+        n: 100000
+        count: 9592
+        durationMs: 0.84
+
+  parameters:
+    BenchN:
+      name: n
+      in: query
+      required: true
+      description: Upper bound (inclusive). Plain base-10 integer.
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 200000
+
+  headers:
+    X-Request-Id:
+      description: Request correlation id (echoed if supplied by the client, else generated).
+      schema:
+        type: string
+    X-Response-Time:
+      description: Server processing time, e.g. "3.2ms".
+      schema:
+        type: string
+    X-Service:
+      description: Which service produced the response.
+      schema:
+        $ref: '#/components/schemas/ServiceName'
+    X-Cache:
+      description: Whether the response was served from Redis.
+      schema:
+        type: string
+        enum: [HIT, MISS]
+    RateLimit-Limit:
+      description: Requests allowed in the current window.
+      schema:
+        type: integer
+    RateLimit-Remaining:
+      description: Requests left in the current window.
+      schema:
+        type: integer
+    RateLimit-Reset:
+      description: Seconds until the window resets.
+      schema:
+        type: integer
+    Retry-After:
+      description: Seconds to wait before retrying.
+      schema:
+        type: integer
+
+  responses:
+    Health:
+      description: Service is alive.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+        X-Service:
+          $ref: '#/components/headers/X-Service'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/HealthStatus'
+    Ready:
+      description: All dependencies are reachable.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+        X-Service:
+          $ref: '#/components/headers/X-Service'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ReadyStatus'
+    NotReady:
+      description: At least one dependency check failed.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+        X-Service:
+          $ref: '#/components/headers/X-Service'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ReadyStatus'
+    BenchOk:
+      description: Prime count computed.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+        X-Response-Time:
+          $ref: '#/components/headers/X-Response-Time'
+        X-Service:
+          $ref: '#/components/headers/X-Service'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/BenchResult'
+    BadRequest:
+      description: Invalid input (code VALIDATION_ERROR or BAD_REQUEST).
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Unauthorized:
+      description: Missing or invalid credentials (code UNAUTHORIZED).
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Forbidden:
+      description: Authenticated but not allowed (code FORBIDDEN).
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    NotFound:
+      description: Resource not found (code NOT_FOUND).
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    Conflict:
+      description: Conflicts with existing state (code CONFLICT).
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    TooManyRequests:
+      description: Rate limit exceeded (code RATE_LIMITED).
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+        RateLimit-Limit:
+          $ref: '#/components/headers/RateLimit-Limit'
+        RateLimit-Remaining:
+          $ref: '#/components/headers/RateLimit-Remaining'
+        RateLimit-Reset:
+          $ref: '#/components/headers/RateLimit-Reset'
+        Retry-After:
+          $ref: '#/components/headers/Retry-After'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
+    InternalError:
+      description: Unexpected server error (code INTERNAL_ERROR). No internals are leaked.
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'

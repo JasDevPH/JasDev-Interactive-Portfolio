@@ -1,0 +1,52 @@
+import { z } from 'zod';
+
+/** Price tiers are defined server-side. The client sends only a tier id, never an amount. */
+export const TIER_IDS = ['coffee', 'lunch', 'sponsor'] as const;
+export const TierId = z.enum(TIER_IDS);
+export type TierId = z.infer<typeof TierId>;
+
+export const OrderStatus = z.enum(['pending', 'paid', 'failed']);
+export type OrderStatus = z.infer<typeof OrderStatus>;
+
+export const Currency = z.string().regex(/^[a-z]{3}$/, 'currency must be ISO 4217 lowercase');
+
+export const Order = z.strictObject({
+  id: z.uuid(),
+  tier: TierId,
+  amountCents: z.number().int().positive(),
+  currency: Currency,
+  status: OrderStatus,
+  stripeSessionId: z.string().min(1),
+  createdAt: z.iso.datetime(),
+  updatedAt: z.iso.datetime(),
+});
+export type Order = z.infer<typeof Order>;
+
+/** Anonymized item for the public `GET /payments/orders/recent` feed. */
+export const PublicOrder = Order.pick({
+  tier: true,
+  amountCents: true,
+  currency: true,
+  status: true,
+  createdAt: true,
+});
+export type PublicOrder = z.infer<typeof PublicOrder>;
+
+/** Body of `POST /payments/checkout-session`. Strict, so a client-supplied `amount` is rejected. */
+export const CheckoutSessionRequest = z.strictObject({
+  tier: TierId,
+});
+export type CheckoutSessionRequest = z.infer<typeof CheckoutSessionRequest>;
+
+export const CheckoutSessionResponse = z.strictObject({
+  sessionId: z.string().min(1),
+  url: z.url({ protocol: /^https$/ }),
+});
+export type CheckoutSessionResponse = z.infer<typeof CheckoutSessionResponse>;
+
+/** `Idempotency-Key` header value, passed through to Stripe. */
+export const IdempotencyKey = z
+  .string()
+  .min(8)
+  .max(255)
+  .regex(/^[A-Za-z0-9_-]+$/, 'idempotency key must be URL-safe');
