@@ -1,0 +1,69 @@
+// Package config loads and validates the environment once at startup (fail fast).
+package config
+
+import (
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Config is the validated runtime configuration.
+type Config struct {
+	Port            int
+	LogLevel        string
+	DatabaseURL     string // runtime: DML-only app role
+	RedisURL        string
+	StatsCacheTTL   time.Duration
+	HandlerTimeout  time.Duration
+	ShutdownTimeout time.Duration
+}
+
+// Load reads configuration from getenv (os.Getenv in production; a map in tests).
+// Errors name the offending keys but never echo their values (they may be secrets).
+func Load(getenv func(string) string) (Config, error) {
+	var problems []string
+	str := func(key, def string) string {
+		if v := strings.TrimSpace(getenv(key)); v != "" {
+			return v
+		}
+		return def
+	}
+	integer := func(key string, def, lo, hi int) int {
+		raw := str(key, strconv.Itoa(def))
+		v, err := strconv.Atoi(raw)
+		if err != nil || v < lo || v > hi {
+			problems = append(problems, fmt.Sprintf("%s: must be an integer from %d to %d", key, lo, hi))
+			return def
+		}
+		return v
+	}
+
+	cfg := Config{
+		Port:            integer("ENGINE_PORT", 8080, 1, 65535),
+		LogLevel:        strings.ToLower(str("LOG_LEVEL", "info")),
+		DatabaseURL:     str("DATABASE_URL", ""),
+		RedisURL:        str("REDIS_URL", ""),
+		StatsCacheTTL:   time.Duration(integer("STATS_CACHE_TTL_SECONDS", 30, 1, 3600)) * time.Second,
+		HandlerTimeout:  10 * time.Second,
+		ShutdownTimeout: 10 * time.Second,
+	}
+
+	if !strings.HasPrefix(cfg.DatabaseURL, "postgres://") && !strings.HasPrefix(cfg.DatabaseURL, "postgresql://") {
+		problems = append(problems, "DATABASE_URL: must be a postgres:// URL")
+	}
+	if !strings.HasPrefix(cfg.RedisURL, "redis://") && !strings.HasPrefix(cfg.RedisURL, "rediss://") {
+		problems = append(problems, "REDIS_URL: must be a redis:// or rediss:// URL")
+	}
+	switch cfg.LogLevel {
+	case "debug", "info", "warn", "error":
+	default:
+		problems = append(problems, "LOG_LEVEL: must be one of debug, info, warn, error")
+	}
+
+	if len(problems) > 0 {
+		return Config{}, errors.New("invalid environment configuration:\n  - " + strings.Join(problems, "\n  - "))
+	}
+	return cfg, nil
+}

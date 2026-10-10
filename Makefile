@@ -6,10 +6,12 @@ COMPOSE_FILE := infra/docker-compose.yml
 COMPOSE := docker compose -f $(COMPOSE_FILE) --env-file .env
 UV ?= uv
 CATALOG := cd services/catalog &&
+ENGINE := cd services/engine &&
 
 .DEFAULT_GOAL := help
-.PHONY: help env up gateway catalog migrate seed down logs ps check-infra \
-	test test-catalog lint lint-catalog typecheck typecheck-catalog fmt
+.PHONY: help env up gateway catalog engine stack polyglot migrate seed down logs ps check-infra \
+	test test-catalog test-engine lint lint-catalog lint-engine \
+	typecheck typecheck-catalog typecheck-engine fmt
 
 help: ## Show available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
@@ -26,6 +28,15 @@ gateway: env ## Build and start the gateway container (runs migrations first)
 catalog: env ## Build and start the catalog container
 	$(COMPOSE) --profile catalog up -d --build --wait catalog
 
+engine: env ## Build and start the engine container (runs migrations first)
+	$(COMPOSE) --profile engine up -d --build --wait engine
+
+stack: env ## Build and start gateway, catalog and engine together
+	$(COMPOSE) --profile full up -d --build --wait gateway catalog engine
+
+polyglot: ## Check all three services agree on /bench/primes (run `make stack` first)
+	bash scripts/polyglot-check.sh
+
 migrate: env ## Apply gateway DB migrations locally (as the migrator role)
 	pnpm --filter gateway db:migrate
 
@@ -33,7 +44,7 @@ seed: env ## Load seed projects into MongoDB (upsert by slug)
 	$(CATALOG) $(UV) run --env-file ../../.env python scripts/seed.py
 
 down: env ## Stop everything, incl. app services (data volumes are kept)
-	$(COMPOSE) --profile full down
+	$(COMPOSE) --profile full --profile test down
 
 logs: env ## Tail infrastructure logs
 	$(COMPOSE) logs -f --tail=100
@@ -44,25 +55,36 @@ ps: env ## Show container status (infra + app services)
 check-infra: ## Verify infra is healthy, reachable, and least-privilege
 	bash scripts/check-infra.sh
 
-test: test-catalog ## Run all tests (JS workspaces, catalog), then infra checks (run `make up` first)
+test: test-catalog test-engine ## Run all tests (JS, catalog, engine), then infra checks (run `make up` first)
 	pnpm test
 	bash scripts/check-infra.sh
 
 test-catalog: ## Catalog (FastAPI) tests against the compose Mongo/Redis
 	$(CATALOG) $(UV) run --env-file ../../.env pytest -q
 
-lint: lint-catalog ## Lint everything
+test-engine: env ## Engine: go test -race ./... in a Linux container (race needs cgo) against compose PG/Redis
+	$(COMPOSE) --profile test run --rm -T engine-test
+
+lint: lint-catalog lint-engine ## Lint everything
 	pnpm lint
 
 lint-catalog: ## Ruff lint + format check for the catalog
 	$(CATALOG) $(UV) run ruff check . && $(UV) run ruff format --check .
 
-typecheck: typecheck-catalog ## Type-check everything
+lint-engine: ## gofmt check + go vet + staticcheck for the engine
+	$(ENGINE) test -z "$$(gofmt -l .)" || { gofmt -l .; echo "gofmt: files need formatting"; exit 1; }
+	$(ENGINE) go vet ./... && go tool staticcheck ./...
+
+typecheck: typecheck-catalog typecheck-engine ## Type-check everything
 	pnpm typecheck
 
 typecheck-catalog: ## mypy --strict for the catalog
 	$(CATALOG) $(UV) run mypy
 
-fmt: ## Format everything (Prettier + ruff)
+typecheck-engine: ## go build (type-checks) the engine
+	$(ENGINE) go build ./...
+
+fmt: ## Format everything (Prettier + ruff + gofmt)
 	pnpm fmt
 	$(CATALOG) $(UV) run ruff format .
+	$(ENGINE) gofmt -w .
