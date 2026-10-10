@@ -14,11 +14,13 @@
   },
   "dependencies": {
     "@jasdev/contracts": "workspace:*",
+    "argon2": "0.45.1",
     "cors": "2.8.6",
     "drizzle-orm": "0.45.4",
     "express": "5.3.0",
     "helmet": "8.3.0",
     "ioredis": "6.0.0",
+    "jose": "6.2.12",
     "pg": "8.23.1",
     "pino": "10.4.0",
     "pino-http": "11.0.0",

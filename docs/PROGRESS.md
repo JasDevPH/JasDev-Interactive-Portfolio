@@ -8,8 +8,9 @@ Format follows section 3 of `docs/BUILD_PLAN.md`.
 | 0     | Repo scaffold & conventions            | ✅ Approved, merged into `master`       | `phase-0-scaffold`  |
 | 1     | Local infrastructure (Docker)          | ✅ Approved, merged into `master`       | `phase-1-infra`     |
 | 2     | Shared contracts                       | ✅ Approved, merged into `master`       | `phase-2-contracts` |
-| 3     | Express gateway: foundation & security | ✅ Checkpoint posted, awaiting approval | `phase-3-gateway`   |
-| 4     | Auth & security showcase (gateway)     | ⏳ Not started                          | —                   |
+| 3     | Express gateway: foundation & security | ✅ Approved, merged into `master`       | `phase-3-gateway`   |
+| 4     | Auth & security showcase (gateway)     | ✅ Checkpoint posted, awaiting approval | `phase-4-auth`      |
+| 5     | Stripe payments showcase (gateway)     | ⏳ Not started                          | —                   |
 
 ---
 
@@ -120,7 +121,7 @@ Branch: phase-2-contracts Commit: e0d0f34 (plus a4c4c68 docs; merged into master
 
 ## ✅ CHECKPOINT 3 — Express gateway: foundation & security
 
-Branch: phase-3-gateway Commit: see `git log` (first commit on the branch)
+Branch: phase-3-gateway Commit: 14f5f45 (merged into master as e86f2ce)
 
 ### Built
 
@@ -176,3 +177,58 @@ Branch: phase-3-gateway Commit: see `git log` (first commit on the branch)
 - The rate limiter fails open: if Redis is unreachable, traffic is allowed and a warning is logged. The Phase 4 login limiter may need to fail closed instead.
 - Compose builds the database URLs from `${APP_DB_PASSWORD}` and friends, so passwords containing URL-special characters must be percent-encoded.
 - Approved dependencies not named in the phase: ioredis, cors, pino, drizzle-kit, and the `@types/*` packages.
+
+---
+
+## ✅ CHECKPOINT 4 — Auth & security showcase (gateway)
+
+Branch: phase-4-auth Commit: see `git log` (first commit on the branch)
+
+### Built
+
+- Migration `0001_auth`: `users` (unique email, `user_role` enum) and `refresh_tokens` (hash only, family, parent, replaced_by, revoked_at and reason; tokens are deleted along with their user). The journal moved to the `drizzle` schema, which the app role can't access.
+- `lib/password.ts`: argon2id with m=19 MiB, t=2, p=1, plus a dummy verify for unknown emails.
+- `lib/tokens.ts`: HS256 access JWT (15 min) with strict claim validation, and 256-bit refresh tokens stored as SHA-256 hashes.
+- `lib/cookies.ts`: refresh cookie `HttpOnly; Secure; SameSite=Strict; Path=/auth`.
+- `auth/service.ts`:
+  - register and login.
+  - Rotation inside a transaction with `SELECT … FOR UPDATE`; reusing a revoked token revokes the family.
+  - logout and the active-family check.
+- `middleware/requireAuth.ts`: Bearer JWT plus a check that the token's family is still active, so revocation takes effect immediately.
+- Rate limiter gained a custom key and a fail-closed mode:
+  - Login: 5 per 15 min per IP + email.
+  - Register: 10 per hour per IP.
+  - Both return 503 while Redis is down.
+- Routes:
+  - `POST /auth/register`, `/auth/login`, `/auth/refresh`, `/auth/logout`, `GET /auth/me`.
+  - `GET /lab/security/inspect`.
+- `auth/purge.ts`: purges demo users older than 24 h every 15 min, guarded by a Redis lock.
+- Contracts: zod `Credentials`, `AuthTokens`, `User`, `SecurityInspection`, plus OpenAPI sync tests.
+- `docs/adr/0002-auth.md` with a mermaid sequence diagram of token rotation and reuse detection.
+
+### Tests run
+
+- `pnpm --filter gateway test` → 8 files, 89/89 passed:
+  - Happy path: register → login → me → refresh → logout.
+  - Reuse: 401, family revoked, sibling sessions unaffected, concurrent replay detected.
+  - Identical responses for wrong password vs unknown email.
+  - Expired token, foreign key, `alg=none` and wrong audience all get 401.
+  - The 6th login attempt gets 429; with Redis down, login gets 503.
+  - Purge removes only old demo users; its first round waits for Redis; only one instance runs it.
+- `pnpm --filter contracts test` → 7 files, 111/111.
+- Mutation checks:
+  - Removing the family revocation fails 2 tests.
+  - Removing the active-family check fails 3 tests.
+  - Reverting the purge fix fails its regression test.
+- Container end to end:
+  - argon2 works on Alpine and the startup purge completes.
+  - A stolen-cookie replay gets 401 and revokes the real session.
+  - Brute force gets 429.
+- `make test`, `pnpm lint` (55 files, 0 problems), `pnpm typecheck`, `pnpm fmt:check` → exit 0.
+
+### Issues / decisions / deviations
+
+- **Bug found and fixed:** the purge's first run fired before Redis connected, and failed because the client has no offline queue. It now waits for `ready`, and a regression test covers it.
+- The gateway container refused to boot with the `change-me` JWT secret, as designed. A random 64-character secret was generated into the local `.env`, which is git-ignored.
+- A duplicate registration returns a generic 409. The status code still reveals that the email exists. That's a documented trade-off in ADR 0002.
+- Concurrent refreshes with the same token count as reuse, so clients must serialize refresh calls.

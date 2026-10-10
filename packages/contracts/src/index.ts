@@ -1,3 +1,4 @@
+export * from './auth.ts';
 export * from './bench.ts';
 export * from './errors.ts';
 export * from './headers.ts';

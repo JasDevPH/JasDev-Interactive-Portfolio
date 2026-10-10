@@ -12,7 +12,7 @@ export async function runMigrations(databaseUrl: string): Promise<void> {
   try {
     await migrate(createDb(pool), {
       migrationsFolder: MIGRATIONS_FOLDER,
-      migrationsSchema: 'public',
+      migrationsSchema: 'drizzle',
       migrationsTable: '__drizzle_migrations',
     });
   } finally {

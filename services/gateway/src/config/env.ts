@@ -13,22 +13,49 @@ const csv = z
 const intFromString = (min: number, max: number) =>
   z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(min).max(max));
 
-const EnvSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  GATEWAY_PORT: intFromString(1, 65535).default(4000),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
-  DATABASE_URL: z.url().refine((u) => /^postgres(ql)?:\/\//.test(u), 'must be a postgres:// URL'),
-  REDIS_URL: z.url().refine((u) => /^rediss?:\/\//.test(u), 'must be a redis:// or rediss:// URL'),
-  CORS_ORIGINS: csv,
-  RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(60),
-  RATE_LIMIT_MAX: intFromString(1, 100_000).default(20),
-  JSON_BODY_LIMIT: z
-    .string()
-    .regex(/^\d+(b|kb|mb)$/, 'e.g. 100kb')
-    .default('100kb'),
-  /** Express "trust proxy" hops; 0 locally, 1 behind a single load balancer in prod. */
-  TRUST_PROXY: intFromString(0, 10).default(0),
-});
+const EnvSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    GATEWAY_PORT: intFromString(1, 65535).default(4000),
+    LOG_LEVEL: z
+      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
+      .default('info'),
+    DATABASE_URL: z.url().refine((u) => /^postgres(ql)?:\/\//.test(u), 'must be a postgres:// URL'),
+    REDIS_URL: z
+      .url()
+      .refine((u) => /^rediss?:\/\//.test(u), 'must be a redis:// or rediss:// URL'),
+    CORS_ORIGINS: csv,
+    RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(60),
+    RATE_LIMIT_MAX: intFromString(1, 100_000).default(20),
+    JSON_BODY_LIMIT: z
+      .string()
+      .regex(/^\d+(b|kb|mb)$/, 'e.g. 100kb')
+      .default('100kb'),
+    /** Express "trust proxy" hops; 0 locally, 1 behind a single load balancer in prod. */
+    TRUST_PROXY: intFromString(0, 10).default(0),
+
+    // ---- Auth (Phase 4) ----
+    JWT_SECRET: z.string().min(32, 'must be at least 32 characters'),
+    JWT_ACCESS_TTL_SECONDS: intFromString(60, 3600).default(900),
+    REFRESH_TOKEN_TTL_DAYS: intFromString(1, 30).default(7),
+    /** Optional cookie Domain for cross-subdomain auth in prod; empty = host-only cookie. */
+    COOKIE_DOMAIN: z.string().trim().default(''),
+    LOGIN_RATE_LIMIT_MAX: intFromString(1, 1000).default(5),
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(900),
+    REGISTER_RATE_LIMIT_MAX: intFromString(1, 1000).default(10),
+    REGISTER_RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(3600),
+    DEMO_USER_TTL_HOURS: intFromString(1, 720).default(24),
+    PURGE_INTERVAL_MINUTES: intFromString(1, 1440).default(15),
+  })
+  .superRefine((e, ctx) => {
+    if (e.NODE_ENV === 'production' && /^change-me/i.test(e.JWT_SECRET)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'placeholder secret is not allowed in production',
+      });
+    }
+  });
 
 export type Config = {
   nodeEnv: 'development' | 'test' | 'production';
@@ -40,6 +67,15 @@ export type Config = {
   rateLimit: { windowSeconds: number; max: number; keyPrefix: string };
   jsonBodyLimit: string;
   trustProxy: number;
+  auth: {
+    jwtSecret: string;
+    accessTtlSeconds: number;
+    refreshTtlDays: number;
+    cookieDomain: string | undefined;
+    loginRateLimit: { windowSeconds: number; max: number };
+    registerRateLimit: { windowSeconds: number; max: number };
+  };
+  purge: { demoUserTtlHours: number; intervalMinutes: number };
 };
 
 export class ConfigError extends Error {
@@ -78,5 +114,20 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     jsonBodyLimit: e.JSON_BODY_LIMIT,
     trustProxy: e.TRUST_PROXY,
+    auth: {
+      jwtSecret: e.JWT_SECRET,
+      accessTtlSeconds: e.JWT_ACCESS_TTL_SECONDS,
+      refreshTtlDays: e.REFRESH_TOKEN_TTL_DAYS,
+      cookieDomain: e.COOKIE_DOMAIN || undefined,
+      loginRateLimit: {
+        windowSeconds: e.LOGIN_RATE_LIMIT_WINDOW_SECONDS,
+        max: e.LOGIN_RATE_LIMIT_MAX,
+      },
+      registerRateLimit: {
+        windowSeconds: e.REGISTER_RATE_LIMIT_WINDOW_SECONDS,
+        max: e.REGISTER_RATE_LIMIT_MAX,
+      },
+    },
+    purge: { demoUserTtlHours: e.DEMO_USER_TTL_HOURS, intervalMinutes: e.PURGE_INTERVAL_MINUTES },
   };
 }

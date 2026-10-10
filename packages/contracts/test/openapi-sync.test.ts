@@ -6,6 +6,11 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   ApiError,
+  AuthTokens,
+  Credentials,
+  SecurityInspection,
+  User,
+  UserRole,
   BENCH_PRIMES_MAX_N,
   BenchResult,
   ERROR_CODES,
@@ -120,6 +125,22 @@ describe('catalog spec matches zod', () => {
 describe('gateway spec matches zod', () => {
   it('TierId enum', () => {
     expect(sorted(specs.gateway.components.schemas.TierId?.enum ?? [])).toEqual(sorted(TIER_IDS));
+  });
+
+  it.each([
+    ['Credentials', Credentials.shape],
+    ['AuthTokens', AuthTokens.shape],
+    ['User', User.shape],
+    ['SecurityInspection', SecurityInspection.shape],
+  ] as const)('%s fields', (name, shape) => {
+    const s = specs.gateway.components.schemas[name] ?? {};
+    expect(requiredKeys(s)).toEqual(sorted(Object.keys(shape)));
+    expect(propertyKeys(s)).toEqual(sorted(Object.keys(shape)));
+  });
+
+  it('User role enum', () => {
+    const role = specs.gateway.components.schemas.User?.properties?.role;
+    expect(sorted(role?.enum ?? [])).toEqual(sorted(UserRole.options));
   });
 
   it('PublicOrder fields', () => {
