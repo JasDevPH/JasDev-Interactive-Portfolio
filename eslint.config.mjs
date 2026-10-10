@@ -19,7 +19,7 @@ function dashboardReactRules() {
   const pick = (prefix) =>
     Object.fromEntries(Object.entries(rules).filter(([k]) => k.startsWith(prefix)));
   return {
-    files: ['apps/dashboard/**/*.{ts,tsx}'],
+    files: ['apps/dashboard/**/*.{ts,tsx,js}'],
     plugins: { 'react-hooks': hooks, 'jsx-a11y': a11y },
     languageOptions: { globals: { ...globals.browser } },
     rules: { ...pick('react-hooks/'), ...pick('jsx-a11y/') },

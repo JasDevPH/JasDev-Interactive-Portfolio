@@ -269,6 +269,85 @@ services:
       start_period: 5s
 
   # Race-detector test run (needs cgo/gcc, which the Windows host lacks): Linux Go toolchain
+  # One-shot job: loads the seed projects (upsert by slug) so a fresh stack has content.
+  catalog-seed:
+    profiles: [full]
+    image: jasdev/catalog:local
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    restart: 'no'
+    command: ['python', '/app/scripts/seed.py']
+    environment:
+      CATALOG_ENV: production
+      MONGO_URL: mongodb://${MONGO_APP_USER}:${MONGO_APP_PASSWORD}@mongo:27017/${MONGO_DB:-catalog}?authSource=${MONGO_DB:-catalog}
+      MONGO_DB: ${MONGO_DB:-catalog}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      CATALOG_SERVICE_API_KEY: ${CATALOG_SERVICE_API_KEY:?set CATALOG_SERVICE_API_KEY in .env}
+    depends_on:
+      catalog:
+        condition: service_healthy
+
+  # ---------- Frontends (profile: full) ----------
+
+  web:
+    <<: *hardening
+    profiles: [full]
+    image: jasdev/web:local
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_GATEWAY_URL: ${NEXT_PUBLIC_GATEWAY_URL:-http://localhost:4000}
+        NEXT_PUBLIC_CATALOG_URL: ${NEXT_PUBLIC_CATALOG_URL:-http://localhost:8000}
+        NEXT_PUBLIC_ENGINE_URL: ${NEXT_PUBLIC_ENGINE_URL:-http://localhost:8080}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+        NEXT_PUBLIC_DASHBOARD_URL: ${NEXT_PUBLIC_DASHBOARD_URL:-http://localhost:5173}
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp
+      # ISR / data cache (rebuilt from the catalog on demand).
+      - /app/apps/web/.next/cache:uid=1000,gid=1000
+    environment:
+      # Server-side calls stay on the compose network.
+      WEB_CATALOG_URL: http://catalog:8000
+      WEB_GATEWAY_URL: http://gateway:4000
+      WEB_SERVICE_KEY: ${WEB_SERVICE_KEY:-}
+    ports:
+      - '127.0.0.1:3000:3000'
+    depends_on:
+      catalog-seed:
+        condition: service_completed_successfully
+      catalog:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+
+  dashboard:
+    <<: *hardening
+    profiles: [full]
+    image: jasdev/dashboard:local
+    build:
+      context: ..
+      dockerfile: apps/dashboard/Dockerfile
+      args:
+        VITE_GATEWAY_URL: ${VITE_GATEWAY_URL:-http://localhost:4000}
+        VITE_CATALOG_URL: ${VITE_CATALOG_URL:-http://localhost:8000}
+        VITE_ENGINE_URL: ${VITE_ENGINE_URL:-http://localhost:8080}
+        VITE_WEB_URL: ${VITE_WEB_URL:-http://localhost:3000}
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp
+      # nginx writes the rendered config template here at startup.
+      - /etc/nginx/conf.d:uid=101,gid=101
+    environment:
+      CSP_CONNECT_SRC: ${VITE_GATEWAY_URL:-http://localhost:4000} ${VITE_CATALOG_URL:-http://localhost:8000} ${VITE_ENGINE_URL:-http://localhost:8080}
+    ports:
+      - '127.0.0.1:5173:5173'
+
   # on the compose network. Run with: make test-engine
   engine-test:
     profiles: [test]

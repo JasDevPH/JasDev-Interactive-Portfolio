@@ -3,13 +3,15 @@
 
 SHELL := /bin/sh
 COMPOSE_FILE := infra/docker-compose.yml
-COMPOSE := docker compose -f $(COMPOSE_FILE) --env-file .env
+# Compose project name (override to run an isolated copy, e.g. `make full PROJECT=jasdev-fresh`).
+PROJECT ?= jasdev
+COMPOSE := docker compose -p $(PROJECT) -f $(COMPOSE_FILE) --env-file .env
 UV ?= uv
 CATALOG := cd services/catalog &&
 ENGINE := cd services/engine &&
 
 .DEFAULT_GOAL := help
-.PHONY: help env up gateway catalog engine stack polyglot web e2e dashboard e2e-dashboard lighthouse migrate seed seed-admin down logs ps check-infra \
+.PHONY: help env up gateway catalog engine stack polyglot full web e2e dashboard e2e-dashboard lighthouse migrate seed seed-admin down logs ps check-infra \
 	test test-catalog test-engine lint lint-catalog lint-engine \
 	typecheck typecheck-catalog typecheck-engine fmt
 
@@ -30,6 +32,9 @@ catalog: env ## Build and start the catalog container
 
 engine: env ## Build and start the engine container (runs migrations first)
 	$(COMPOSE) --profile engine up -d --build --wait engine
+
+full: env ## Build and start EVERYTHING: databases, 3 services, web (:3000) and dashboard (:5173)
+	WEB_REVALIDATE_URL_DOCKER=http://web:3000/api/revalidate $(COMPOSE) --profile full up -d --build --wait --wait-timeout 300
 
 stack: env ## Build and start gateway, catalog and engine together
 	$(COMPOSE) --profile full up -d --build --wait gateway catalog engine
