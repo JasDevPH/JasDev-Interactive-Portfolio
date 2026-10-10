@@ -3,28 +3,35 @@
 
 SHELL := /bin/sh
 COMPOSE_FILE := infra/docker-compose.yml
-COMPOSE := docker compose -f $(COMPOSE_FILE) $(if $(wildcard .env),--env-file .env,)
+COMPOSE := docker compose -f $(COMPOSE_FILE) --env-file .env
 
 .DEFAULT_GOAL := help
-.PHONY: help up down logs test lint typecheck fmt
+.PHONY: help env up down logs ps check-infra test lint typecheck fmt
 
 help: ## Show available targets
-	@grep -E '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
-up: ## Start local infrastructure (Docker)
-	@if [ -f $(COMPOSE_FILE) ]; then $(COMPOSE) up -d --wait; \
-	else echo "no infra yet ($(COMPOSE_FILE) arrives in Phase 1)"; fi
+env: ## Create .env from .env.example if missing (placeholder dev secrets)
+	@[ -f .env ] || { cp .env.example .env && echo "created .env from .env.example (edit secrets as needed)"; }
 
-down: ## Stop local infrastructure
-	@if [ -f $(COMPOSE_FILE) ]; then $(COMPOSE) down; \
-	else echo "no infra yet ($(COMPOSE_FILE) arrives in Phase 1)"; fi
+up: env ## Start local infrastructure (Postgres, Mongo, Redis) and wait until healthy
+	$(COMPOSE) up -d --wait
 
-logs: ## Tail infrastructure logs
-	@if [ -f $(COMPOSE_FILE) ]; then $(COMPOSE) logs -f --tail=100; \
-	else echo "no infra yet ($(COMPOSE_FILE) arrives in Phase 1)"; fi
+down: env ## Stop local infrastructure (data volumes are kept)
+	$(COMPOSE) down
 
-test: ## Run all workspace tests
+logs: env ## Tail infrastructure logs
+	$(COMPOSE) logs -f --tail=100
+
+ps: env ## Show infrastructure container status
+	$(COMPOSE) ps
+
+check-infra: ## Verify infra is healthy, reachable, and least-privilege
+	bash scripts/check-infra.sh
+
+test: ## Run all workspace tests, then infra checks (run `make up` first)
 	pnpm test
+	bash scripts/check-infra.sh
 
 lint: ## Lint everything
 	pnpm lint
