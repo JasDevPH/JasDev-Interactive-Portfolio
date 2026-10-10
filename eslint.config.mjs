@@ -32,5 +32,10 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    // MongoDB init scripts run inside mongosh, which provides these globals.
+    files: ['infra/mongo/**/*.js'],
+    languageOptions: { sourceType: 'script', globals: { db: 'readonly', print: 'readonly' } },
+  },
   eslintConfigPrettier,
 );

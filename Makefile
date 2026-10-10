@@ -4,12 +4,15 @@
 SHELL := /bin/sh
 COMPOSE_FILE := infra/docker-compose.yml
 COMPOSE := docker compose -f $(COMPOSE_FILE) --env-file .env
+UV ?= uv
+CATALOG := cd services/catalog &&
 
 .DEFAULT_GOAL := help
-.PHONY: help env up gateway migrate down logs ps check-infra test lint typecheck fmt
+.PHONY: help env up gateway catalog migrate seed down logs ps check-infra \
+	test test-catalog lint lint-catalog typecheck typecheck-catalog fmt
 
 help: ## Show available targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
 
 env: ## Create .env from .env.example if missing (placeholder dev secrets)
 	@[ -f .env ] || { cp .env.example .env && echo "created .env from .env.example (edit secrets as needed)"; }
@@ -20,8 +23,14 @@ up: env ## Start local infrastructure (Postgres, Mongo, Redis) and wait until he
 gateway: env ## Build and start the gateway container (runs migrations first)
 	$(COMPOSE) --profile gateway up -d --build --wait gateway
 
+catalog: env ## Build and start the catalog container
+	$(COMPOSE) --profile catalog up -d --build --wait catalog
+
 migrate: env ## Apply gateway DB migrations locally (as the migrator role)
 	pnpm --filter gateway db:migrate
+
+seed: env ## Load seed projects into MongoDB (upsert by slug)
+	$(CATALOG) $(UV) run --env-file ../../.env python scripts/seed.py
 
 down: env ## Stop everything, incl. app services (data volumes are kept)
 	$(COMPOSE) --profile full down
@@ -35,15 +44,25 @@ ps: env ## Show container status (infra + app services)
 check-infra: ## Verify infra is healthy, reachable, and least-privilege
 	bash scripts/check-infra.sh
 
-test: ## Run all workspace tests, then infra checks (run `make up` first)
+test: test-catalog ## Run all tests (JS workspaces, catalog), then infra checks (run `make up` first)
 	pnpm test
 	bash scripts/check-infra.sh
 
-lint: ## Lint everything
+test-catalog: ## Catalog (FastAPI) tests against the compose Mongo/Redis
+	$(CATALOG) $(UV) run --env-file ../../.env pytest -q
+
+lint: lint-catalog ## Lint everything
 	pnpm lint
 
-typecheck: ## Type-check everything
+lint-catalog: ## Ruff lint + format check for the catalog
+	$(CATALOG) $(UV) run ruff check . && $(UV) run ruff format --check .
+
+typecheck: typecheck-catalog ## Type-check everything
 	pnpm typecheck
 
-fmt: ## Format everything with Prettier
+typecheck-catalog: ## mypy --strict for the catalog
+	$(CATALOG) $(UV) run mypy
+
+fmt: ## Format everything (Prettier + ruff)
 	pnpm fmt
+	$(CATALOG) $(UV) run ruff format .
