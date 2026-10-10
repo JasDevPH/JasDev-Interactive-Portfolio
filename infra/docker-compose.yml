@@ -18,6 +18,8 @@ services:
       # Read by init/001_roles.sql via psql \getenv (first boot only).
       APP_DB_USER: ${APP_DB_USER:?set APP_DB_USER in .env}
       APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      MIGRATOR_DB_USER: ${MIGRATOR_DB_USER:?set MIGRATOR_DB_USER in .env}
+      MIGRATOR_DB_PASSWORD: ${MIGRATOR_DB_PASSWORD:?set MIGRATOR_DB_PASSWORD in .env}
       POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
     ports:
       - '127.0.0.1:5432:5432'
@@ -74,6 +76,71 @@ services:
       timeout: 3s
       retries: 10
       start_period: 5s
+
+  # ---------- Application services (profiles: not started by `make up`) ----------
+
+  # One-shot job: applies gateway migrations as the migrator role, then exits.
+  gateway-migrate:
+    profiles: [gateway, full]
+    image: jasdev/gateway:local
+    build:
+      context: ..
+      dockerfile: services/gateway/Dockerfile
+    command: ['node', 'src/db/migrate.ts']
+    restart: 'no'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      MIGRATOR_DATABASE_URL: postgres://${MIGRATOR_DB_USER}:${MIGRATOR_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  gateway:
+    <<: *hardening
+    profiles: [gateway, full]
+    image: jasdev/gateway:local
+    build:
+      context: ..
+      dockerfile: services/gateway/Dockerfile
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs:
+      - /tmp
+    environment:
+      NODE_ENV: production
+      GATEWAY_PORT: 4000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      DATABASE_URL: postgres://${APP_DB_USER}:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379
+      CORS_ORIGINS: ${CORS_ORIGINS:?set CORS_ORIGINS in .env}
+      RATE_LIMIT_WINDOW_SECONDS: ${RATE_LIMIT_WINDOW_SECONDS:-60}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-20}
+      JSON_BODY_LIMIT: ${JSON_BODY_LIMIT:-100kb}
+      TRUST_PROXY: ${TRUST_PROXY:-0}
+    ports:
+      - '127.0.0.1:4000:4000'
+    depends_on:
+      gateway-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://127.0.0.1:4000/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
 
 volumes:
   pg_data:

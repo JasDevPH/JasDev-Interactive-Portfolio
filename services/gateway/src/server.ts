@@ -1,0 +1,60 @@
+import { createApp } from './app.ts';
+import { ConfigError, loadConfig } from './config/env.ts';
+import { createPool } from './db/client.ts';
+import { createLogger } from './lib/logger.ts';
+import { createRedis } from './lib/redis.ts';
+
+const SHUTDOWN_TIMEOUT_MS = 10_000;
+
+function main(): void {
+  let config;
+  try {
+    config = loadConfig();
+  } catch (err) {
+    if (err instanceof ConfigError) {
+      console.error(err.message);
+      process.exit(1);
+    }
+    throw err;
+  }
+
+  const logger = createLogger(config.logLevel);
+  const pool = createPool(config.databaseUrl);
+  const redis = createRedis(config.redisUrl);
+
+  pool.on('error', (err) => logger.error({ err }, 'postgres pool error'));
+  redis.on('error', (err) => logger.warn({ err: err.message }, 'redis error'));
+
+  const app = createApp({ config, logger, pool, redis });
+  const server = app.listen(config.port, () => {
+    logger.info({ port: config.port, env: config.nodeEnv }, 'gateway listening');
+  });
+
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    logger.info({ signal }, 'shutting down');
+
+    const force = setTimeout(() => {
+      logger.error('graceful shutdown timed out, forcing exit');
+      process.exit(1);
+    }, SHUTDOWN_TIMEOUT_MS);
+    force.unref();
+
+    // Stop accepting connections, let in-flight requests finish, then close dependencies.
+    server.close(async (err) => {
+      if (err) logger.error({ err }, 'error closing http server');
+      server.closeIdleConnections();
+      await Promise.allSettled([pool.end(), redis.quit()]);
+      logger.info('shutdown complete');
+      process.exit(err ? 1 : 0);
+    });
+    server.closeIdleConnections();
+  };
+
+  process.on('SIGTERM', () => shutdown('SIGTERM'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
+}
+
+main();

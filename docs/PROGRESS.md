@@ -7,8 +7,9 @@ Format follows section 3 of `docs/BUILD_PLAN.md`.
 | ----- | -------------------------------------- | --------------------------------------- | ------------------- |
 | 0     | Repo scaffold & conventions            | ✅ Approved, merged into `master`       | `phase-0-scaffold`  |
 | 1     | Local infrastructure (Docker)          | ✅ Approved, merged into `master`       | `phase-1-infra`     |
-| 2     | Shared contracts                       | ✅ Checkpoint posted, awaiting approval | `phase-2-contracts` |
-| 3     | Express gateway: foundation & security | ⏳ Not started                          | —                   |
+| 2     | Shared contracts                       | ✅ Approved, merged into `master`       | `phase-2-contracts` |
+| 3     | Express gateway: foundation & security | ✅ Checkpoint posted, awaiting approval | `phase-3-gateway`   |
+| 4     | Auth & security showcase (gateway)     | ⏳ Not started                          | —                   |
 
 ---
 
@@ -73,7 +74,7 @@ Branch: phase-1-infra Commit: db17c87 (merged into master as 0cc2a0f)
 
 ## ✅ CHECKPOINT 2 — Shared contracts
 
-Branch: phase-2-contracts Commit: see `git log` (first commit on the branch)
+Branch: phase-2-contracts Commit: e0d0f34 (plus a4c4c68 docs; merged into master as 529162c)
 
 ### Built
 
@@ -114,3 +115,64 @@ Branch: phase-2-contracts Commit: see `git log` (first commit on the branch)
   - Contact form endpoint (Phase 8).
   - Admin proxy routes gateway → catalog (Phase 10).
   - zod schemas for auth (Phase 4).
+
+---
+
+## ✅ CHECKPOINT 3 — Express gateway: foundation & security
+
+Branch: phase-3-gateway Commit: see `git log` (first commit on the branch)
+
+### Built
+
+- `services/gateway` (`@jasdev/gateway`): Express 5.3, run directly by Node 24 (TypeScript type stripping, no build step).
+- `src/config/env.ts`: zod-validated env. Fails fast and lists the bad keys without printing their values.
+- Middleware:
+  - `requestContext`: X-Request-Id, X-Service, X-Response-Time.
+  - helmet.
+  - `cors`: allowlist; a disallowed origin gets a 403 in the standard error shape.
+  - JSON limit (413 when exceeded, 400 for malformed JSON).
+  - pino-http with redaction.
+  - `rateLimit`: Redis sliding window (sorted set, atomic Lua, Redis server clock). Sets RateLimit-\*, returns 429 with Retry-After, fails open if Redis is down.
+  - `notFound` and `errorHandler`.
+- Routes:
+  - `/health`.
+  - `/ready` (Postgres and Redis, 1s timeout each, 503 with per-check results).
+  - `/bench/primes` (validated with the contracts' `BenchPrimesQuery`).
+- Database:
+  - Drizzle (`src/db/`) and a `pg` pool with a statement timeout.
+  - `drizzle.config.ts` and `drizzle/0000_baseline.sql`.
+  - `src/db/migrate.ts` runs as the migrator role.
+- `src/server.ts`: graceful shutdown on SIGTERM/SIGINT. Closes the server, then the pool, then Redis, and forces exit after 10s.
+- `Dockerfile`: multi-stage, `node:24.21-alpine`, production dependencies only, root-owned code, `USER node`, HEALTHCHECK.
+- Compose services, under profiles `gateway` and `full`:
+  - `gateway-migrate`: one-shot job.
+  - `gateway`: read-only filesystem, `cap_drop: ALL`, 127.0.0.1:4000.
+- **Postgres role split:** `001_roles.sql` now creates `jasdev_migrator` (owns `public`, runs DDL) and makes `jasdev_app` DML-only through default privileges. `check-infra.sh` now runs 13 checks.
+- Makefile: new `gateway` and `migrate` targets. `down` and `ps` now cover every profile. Also added `.dockerignore`, plus `MIGRATOR_*`, `JSON_BODY_LIMIT` and `TRUST_PROXY` in `.env.example`.
+
+### Tests run
+
+- `pnpm --filter gateway test` → 6 files, 55/55 passed (real compose Postgres and Redis):
+  - health and ready, including 503 with Redis stopped and with Postgres unreachable.
+  - The 21st request gets 429 with headers.
+  - Rejected requests aren't recorded.
+  - Probes are exempt from the limit, and the limiter fails open.
+  - bench results match the fixtures, and 8 kinds of invalid input get 400.
+  - helmet headers, CORS allow/preflight/deny, request-id echo and sanitizing.
+  - 404, 400 and 413 in the standard shape.
+  - config fail-fast without leaking values.
+  - role separation: DML yes, DDL no, migrations only as the migrator.
+- Mutation check: an off-by-one in the Lua script makes 2 rate-limit tests fail.
+- `docker compose up gateway` → migrate exited with 0, gateway **healthy**. In the container:
+  - Runs as uid 1000 on a read-only filesystem.
+  - A real Redis stop gives 503, and a restart gives 200.
+  - `docker stop` produces a clean SIGTERM shutdown with exit 0.
+  - Logs show `authorization` and `cookie` as `[REDACTED]`.
+- `make test` (98 + 55 tests, 13 infra checks), `pnpm lint` (42 files, 0 problems, plus OpenAPI), `pnpm typecheck`, `pnpm fmt:check` → exit 0.
+
+### Issues / decisions / deviations
+
+- Drizzle's migrator needs `CREATE` on the database, so the user chose a separate migrator role over widening the app role. This changed Phase 1's `001_roles.sql`, and local Postgres had to be recreated once with `down -v`.
+- The rate limiter fails open: if Redis is unreachable, traffic is allowed and a warning is logged. The Phase 4 login limiter may need to fail closed instead.
+- Compose builds the database URLs from `${APP_DB_PASSWORD}` and friends, so passwords containing URL-special characters must be percent-encoded.
+- Approved dependencies not named in the phase: ioredis, cors, pino, drizzle-kit, and the `@types/*` packages.

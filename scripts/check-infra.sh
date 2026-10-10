@@ -82,15 +82,35 @@ else
   fail "unexpected app role flags: $out"
 fi
 
-if out="$(compose exec -T postgres sh -c "$app_psql -c 'CREATE DATABASE should_not_exist'" 2>&1)"; then
-  fail "app role was able to CREATE DATABASE (output: $out)"
-else
-  if printf '%s' "$out" | grep -q 'permission denied to create database'; then
-    pass "app role CREATE DATABASE denied: $(printf '%s' "$out" | grep -o 'permission denied to create database')"
+# expect_denied <label> <psql-command> <sql> <expected error substring>
+expect_denied() {
+  local label="$1" psql_cmd="$2" sql="$3" expected="$4" out
+  if out="$(compose exec -T postgres sh -c "$psql_cmd -c '$sql'" 2>&1)"; then
+    fail "$label was allowed (output: $out)"
+  elif printf '%s' "$out" | grep -q "$expected"; then
+    pass "$label denied: $expected"
   else
-    fail "CREATE DATABASE failed for an unexpected reason: $out"
+    fail "$label failed for an unexpected reason: $out"
   fi
+}
+
+expect_denied "app role CREATE DATABASE" "$app_psql" \
+  'CREATE DATABASE should_not_exist' 'permission denied to create database'
+expect_denied "app role CREATE TABLE (DML only)" "$app_psql" \
+  'CREATE TABLE should_not_exist (id int)' 'permission denied for schema public'
+
+echo "==> Verifying Postgres migrator role"
+migrator_psql='PGPASSWORD="$MIGRATOR_DB_PASSWORD" psql -h 127.0.0.1 -U "$MIGRATOR_DB_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -tA'
+
+out="$(compose exec -T postgres sh -c "$migrator_psql -c 'select rolsuper, rolcreatedb, rolcreaterole from pg_roles where rolname = current_user'" 2>&1 || true)"
+if [ "$(printf '%s' "$out" | tr -d '[:space:]')" = "f|f|f" ]; then
+  pass "migrator role connects; flags: superuser=f createdb=f createrole=f"
+else
+  fail "migrator role cannot connect or has unexpected flags: $out"
 fi
+
+expect_denied "migrator role CREATE DATABASE" "$migrator_psql" \
+  'CREATE DATABASE should_not_exist' 'permission denied to create database'
 
 echo
 if [ "$failures" -eq 0 ]; then

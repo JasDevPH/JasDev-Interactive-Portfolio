@@ -1,0 +1,14 @@
+# Keep secrets, VCS data and host-built artifacts out of every image build context.
+.git
+.env
+.env.*
+!.env.example
+**/node_modules
+**/dist
+**/coverage
+**/.next
+**/.venv
+**/test-results
+**/playwright-report
+docs
+*.log
