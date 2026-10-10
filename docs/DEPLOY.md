@@ -46,21 +46,26 @@ Prerequisites: Docker running, and the images built locally (`make full` once). 
      then run `scripts/prod.sh seed`.
 4. **Upstash.** Create a Redis database (TLS on) and put its `rediss://` URL in `REDIS_URL`.
 5. **Railway.**
-   - `railway login`, then create the project and link it: `railway init` (or link an existing one).
-   - Add three services from the GitHub repo, named exactly `gateway`, `catalog`, `engine`. For each, set
-     Settings > Source > Root Directory and Config-as-code path:
-     - gateway: root `/`, config `/services/gateway/railway.toml`
-     - catalog: root `/services/catalog`, config `/services/catalog/railway.toml`
-     - engine: root `/services/engine`, config `/services/engine/railway.toml`
-   - Generate a public domain for each (Settings > Networking), and put them in
-     `GATEWAY_URL`, `CATALOG_URL` and `ENGINE_URL`.
+   - `railway login`, then `railway init --name jasdev-portfolio` (creates and links the project).
+   - Add the services from the GitHub repo, named exactly as the script expects:
+     `railway add --service gateway --repo <owner>/<repo>`, then the same for `catalog` and `engine`.
+   - `node scripts/railway-setup.mjs` sets root directory, Dockerfile path, the `/ready` health
+     check, restart policy and region (Singapore) through Railway's API. Railway deprecated
+     `railway.toml`, and its CLI cannot set these fields, so this script is the source of truth.
+   - Public domains: `railway domain --service gateway --port 4000`, then catalog `8000` and engine `8080`.
+     Put them in `GATEWAY_URL`, `CATALOG_URL` and `ENGINE_URL`.
 6. **Vercel.**
-   - Import the repo twice: project `jasdev-web` with root `apps/web`, and project `jasdev-dashboard` with root
-     `apps/dashboard`. Put their URLs in `WEB_URL` and `DASHBOARD_URL`.
-   - Link both locally: `vercel link --cwd apps/web` and `vercel link --cwd apps/dashboard`.
-7. **Webhook Relay.** Create a bucket (e.g. `stripe-portfolio-prod`) with an output to
-   `https://<gateway>/webhooks/stripe` (public destination, no agent needed). Put the bucket's
-   input URL in `SIMULATED_WEBHOOK_URL`.
+   - `vercel project add jasdev-web` and `vercel project add jasdev-dashboard`.
+   - In each project's settings: root `apps/web` / `apps/dashboard`, framework Next.js / Vite, Node 24.x,
+     "Include files outside the root directory" on, function region `sin1`. Then connect the GitHub repo
+     (production branch `master`).
+   - Put their URLs in `WEB_URL` and `DASHBOARD_URL`, and link both locally:
+     `vercel link --project jasdev-web --cwd apps/web` (same for the dashboard).
+   - `apps/dashboard/vercel.json` lists the three API origins in the CSP `connect-src`; update it if they change.
+7. **Webhook Relay.**
+   - `relay bucket create stripe-portfolio-prod`
+   - `relay output create gateway-prod -b stripe-portfolio-prod -t public -d https://<gateway>/webhooks/stripe`
+   - Put the bucket's input URL (from `relay input ls`) in `SIMULATED_WEBHOOK_URL`.
 8. **Variables and deploy.**
    - `scripts/prod.sh railway-vars` and `scripts/prod.sh vercel-vars`.
    - Then redeploy all five.
