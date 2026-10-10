@@ -45,3 +45,8 @@ test-results/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Vercel CLI project links (contain project/org IDs)
+.vercel/
+
+.vercel
