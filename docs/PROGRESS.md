@@ -3,19 +3,19 @@
 Checkpoint log maintained by Claude Code. Newest checkpoint at the bottom.
 Format follows section 3 of `docs/BUILD_PLAN.md`.
 
-| Phase | Name                                      | Status                                                          | Branch              |
-| ----- | ----------------------------------------- | --------------------------------------------------------------- | ------------------- |
-| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                               | `phase-0-scaffold`  |
-| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                               | `phase-1-infra`     |
-| 2     | Shared contracts                          | ✅ Approved, merged into `master`                               | `phase-2-contracts` |
-| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                               | `phase-3-gateway`   |
-| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                               | `phase-4-auth`      |
-| 5     | Stripe payments showcase (gateway)        | ✅ Approved, merged into `master`                               | `phase-5-payments`  |
-| 6     | FastAPI catalog service (MongoDB + Redis) | ✅ Approved, merged into `master` (seed text still placeholder) | `phase-6-catalog`   |
-| 7     | Go engine service (Postgres + Redis)      | ✅ Approved, merged into `master`                               | `phase-7-engine`    |
-| 8     | Next.js portfolio site (core pages)       | ✅ Approved, merged into `master`                               | `phase-8-web`       |
-| 9     | The Lab (interactive skill demos)         | ✅ Checkpoint posted, awaiting approval                         | `phase-9-lab`       |
-| 10    | Vite + React + TanStack dashboard         | ⏳ Not started                                                  | —                   |
+| Phase | Name                                      | Status                                                          | Branch               |
+| ----- | ----------------------------------------- | --------------------------------------------------------------- | -------------------- |
+| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                               | `phase-0-scaffold`   |
+| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                               | `phase-1-infra`      |
+| 2     | Shared contracts                          | ✅ Approved, merged into `master`                               | `phase-2-contracts`  |
+| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                               | `phase-3-gateway`    |
+| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                               | `phase-4-auth`       |
+| 5     | Stripe payments showcase (gateway)        | ✅ Approved, merged into `master`                               | `phase-5-payments`   |
+| 6     | FastAPI catalog service (MongoDB + Redis) | ✅ Approved, merged into `master` (seed text still placeholder) | `phase-6-catalog`    |
+| 7     | Go engine service (Postgres + Redis)      | ✅ Approved, merged into `master`                               | `phase-7-engine`     |
+| 8     | Next.js portfolio site (core pages)       | ✅ Approved, merged into `master`                               | `phase-8-web`        |
+| 9     | The Lab (interactive skill demos)         | ✅ Approved, merged into `master`                               | `phase-9-lab`        |
+| 10    | Vite + React + TanStack dashboard         | ✅ Checkpoint posted, awaiting approval                         | `phase-10-dashboard` |
 
 ---
 
@@ -480,7 +480,7 @@ Branch: phase-8-web Commit: da89b76 (merged into master as 3892cd7)
 
 ## ✅ CHECKPOINT 9 — The Lab (interactive skill demos)
 
-Branch: phase-9-lab Commit: see `git log` (first commit on the branch)
+Branch: phase-9-lab Commit: 2a6ac6e (merged into master as db0d8ff)
 
 ### Built
 
@@ -528,3 +528,45 @@ Branch: phase-9-lab Commit: see `git log` (first commit on the branch)
 - **Contract:** `CheckoutSessionResponse.url` now accepts http as well as https (the local simulated checkout is http; the URL always comes from our own gateway).
 - **Tuning:** the global per-IP limit went from 20 to **120/min**. A visitor exploring the Lab would hit 20 within a minute. Strict per-feature limits are unchanged, and the Phase 3 "21st → 429" test still pins 20 explicitly.
 - e2e: Playwright now serves on :3000 (the origin `CORS_ORIGINS` allows), and a global setup resets local `rl:gateway:*` buckets before each run.
+
+---
+
+## ✅ CHECKPOINT 10 — Vite + React + TanStack dashboard
+
+Branch: phase-10-dashboard Commit: see `git log` (first commit on the branch)
+
+### Built
+
+- **`apps/dashboard`** (Vite 8, React 19, TypeScript, Tailwind 4, same tokens as the site):
+  - TanStack **Router**: file-based routes (`src/routes`), typed zod search params with safe fallbacks (`/orders?status=&sort=&dir=&page=`, `/projects?q=&category=`, `/login?redirect=` same-origin only), and an auth guard on a pathless `_app` layout.
+  - TanStack **Query**: per-mode cache keys, 5s health polling, optimistic project edit and delete with rollback, refetch on settle.
+  - TanStack **Table**: orders sorting, free-text and status filters, pagination; all state lives in the URL.
+  - Views: Overview (health board for gateway/catalog/engine `/ready`, order and revenue tiles, SVG visit charts from the engine), Orders, Projects list/new/edit/delete.
+  - Auth client: access token only in memory, refresh through the httpOnly cookie on reload, **single-flight refresh** (rotation + reuse detection would otherwise revoke the family), admin-only (other roles are signed out again).
+  - **Demo mode** (`/demo`, linked from a new "Admin dashboard" section in the Lab): public endpoints only (anonymized order feed, public catalog), every write disabled in the UI and refused in the API layer.
+- **Gateway:** `requireRole`, `/admin/orders`, `/admin/projects` (GET/POST/PATCH/DELETE forwarded to the catalog with the service key, validated first), fire-and-forget website revalidation after writes, `seed:admin` script (`make seed-admin`, from `ADMIN_EMAIL`/`ADMIN_PASSWORD`).
+- **Catalog:** `DELETE /projects/{slug}` (service key, invalidates the cache).
+- **Web:** `POST /api/revalidate` (constant-time `X-Web-Key` check, `revalidateTag('catalog', { expire: 0 })`).
+- **Contracts:** OpenAPI for the admin paths (bearer), catalog delete, shared `ServiceUnavailable` response; zod `VisitStats`; sync tests.
+- **Compose:** gateway gets `WEB_REVALIDATE_URL` (host.docker.internal) and `extra_hosts`. Makefile: `dashboard`, `e2e-dashboard`, `seed-admin`.
+
+### Tests run
+
+- Dashboard unit (Vitest + Testing Library + MSW 3): 30/30. Table sorting, filtering, search, pagination, junk URL values; optimistic edit kept on success and rolled back on 503; optimistic delete rollback; demo writes refused without a request; health polling, 503 = "unavailable", network error = down; single-flight refresh on parallel 401s; non-admin refused; session restore; form validation and minimal patches.
+- Playwright (dashboard + site production builds): 4/4.
+  - Signed-out deep link goes to login and back to the same page with search params.
+  - Admin edits a project; the warmed website `/projects` shows the edit after revalidation; reverted the same way.
+  - A non-admin account is refused, and its session is gone after reload.
+  - Lab → demo: badge, all services ok, orders and projects read-only.
+- Gateway 160 (11 new admin tests), catalog 102, contracts 134, web 22 (5 new), engine race tests.
+- `make up lint typecheck test`, `pnpm fmt:check`, `pnpm --filter dashboard build` → exit 0.
+- Screenshots: `docs/screenshots/phase-10/` (orders table, projects list, project edit, demo overview).
+
+### Issues / decisions / deviations
+
+- **Bug found and fixed (Phase 5 test):** `simulated.test.ts` deleted every `cs_test_sim%` order, wiping real Lab checkouts in the shared dev DB. It now only deletes rows created since it started (using the DB clock).
+- **MSW 3** renamed `onUnhandledRequest` to `onUnhandledFrame`; the old option was silently ignored until the typecheck caught it. Vitest declares an optional `msw@^2` peer for browser mode; we only use `msw/node`, so the warning is harmless.
+- `react-hooks/incompatible-library` is disabled on the single `useReactTable` call (no React Compiler in this app).
+- Makefile `help` skipped targets with digits (`e2e`); fixed.
+- The dashboard edits the main project fields; case-study extras (metrics, images, problem/solution, architecture) are kept as-is.
+- Seeded 10 orders through the real simulated checkout for the screenshots.

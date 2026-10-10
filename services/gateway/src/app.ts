@@ -18,6 +18,8 @@ import { createStripeProvider, type PaymentsProvider } from './payments/provider
 import { createPaymentsService } from './payments/service.ts';
 import { createSimulatedProvider, simulatedCheckoutRouter } from './payments/simulated.ts';
 import { authRouter, loginLimitKey } from './routes/auth.ts';
+import { requireRole } from './middleware/requireRole.ts';
+import { adminRouter } from './routes/admin.ts';
 import { benchRouter } from './routes/bench.ts';
 import { clientIp, contactRouter } from './routes/contact.ts';
 import { labDemosRouter, labRateLimitRouter } from './routes/labDemos.ts';
@@ -141,6 +143,17 @@ export function createApp({
     }),
   );
   app.use(labRouter({ requireAuth: authenticate }));
+  app.use(
+    adminRouter({
+      db,
+      logger,
+      adminOnly: [authenticate, requireRole('admin')],
+      catalogUrl: config.catalog.url,
+      catalogServiceKey: config.catalog.serviceKey,
+      webRevalidateUrl: config.webRevalidateUrl,
+      webServiceKey: config.contact.webServiceKey,
+    }),
+  );
   app.use(
     labDemosRouter({
       pool,

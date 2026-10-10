@@ -191,6 +191,19 @@ paths:
           $ref: './common.yaml#/components/responses/Unauthorized'
         '404':
           $ref: './common.yaml#/components/responses/NotFound'
+    delete:
+      tags: [projects]
+      operationId: deleteProject
+      summary: Delete a project (admin, service key only)
+      security:
+        - serviceKey: []
+      responses:
+        '204':
+          description: Deleted. Invalidates cached detail and lists.
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
 
   /meta:
     get:

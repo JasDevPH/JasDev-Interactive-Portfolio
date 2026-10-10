@@ -1,7 +1,7 @@
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Path, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pymongo import DESCENDING, ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
@@ -146,3 +146,14 @@ async def invalidate_cache(request: Request) -> JSONResponse:
     """Drop every cached list/detail/stacks entry (generation bump). Service key only."""
     await get_state(request).cache.invalidate()
     return JSONResponse(content={"invalidated": True})
+
+
+@router.delete("/projects/{slug}", dependencies=[Depends(require_service_key)])
+async def delete_project(request: Request, slug: SlugParam) -> Response:
+    """Delete a project (service key only) and invalidate every cached read."""
+    state = get_state(request)
+    result = await projects(state.db).delete_one({"slug": slug})
+    if result.deleted_count == 0:
+        raise ApiError("NOT_FOUND", f"Project '{slug}' not found")
+    await state.cache.invalidate()
+    return Response(status_code=204)

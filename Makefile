@@ -9,12 +9,12 @@ CATALOG := cd services/catalog &&
 ENGINE := cd services/engine &&
 
 .DEFAULT_GOAL := help
-.PHONY: help env up gateway catalog engine stack polyglot web e2e lighthouse migrate seed down logs ps check-infra \
+.PHONY: help env up gateway catalog engine stack polyglot web e2e dashboard e2e-dashboard lighthouse migrate seed seed-admin down logs ps check-infra \
 	test test-catalog test-engine lint lint-catalog lint-engine \
 	typecheck typecheck-catalog typecheck-engine fmt
 
 help: ## Show available targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
+	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
 
 env: ## Create .env from .env.example if missing (placeholder dev secrets)
 	@[ -f .env ] || { cp .env.example .env && echo "created .env from .env.example (edit secrets as needed)"; }
@@ -43,6 +43,12 @@ web: ## Production build of the Next.js site (apps/web)
 e2e: ## Playwright smoke tests + screenshots (run `make catalog seed web` first)
 	pnpm --filter @jasdev/web test:e2e
 
+dashboard: ## Production build of the admin dashboard (apps/dashboard)
+	pnpm --filter dashboard build
+
+e2e-dashboard: ## Dashboard Playwright tests (run `make stack seed seed-admin web dashboard` first)
+	pnpm --filter dashboard test:e2e
+
 lighthouse: ## Lighthouse CI budgets: performance >= 90, accessibility >= 95 (run `make web` first)
 	pnpm --filter @jasdev/web lhci
 
@@ -51,6 +57,9 @@ migrate: env ## Apply gateway DB migrations locally (as the migrator role)
 
 seed: env ## Load seed projects into MongoDB (upsert by slug)
 	$(CATALOG) $(UV) run --env-file ../../.env python scripts/seed.py
+
+seed-admin: env ## Create/update the dashboard admin from ADMIN_EMAIL / ADMIN_PASSWORD in .env
+	pnpm --filter gateway seed:admin
 
 down: env ## Stop everything, incl. app services (data volumes are kept)
 	$(COMPOSE) --profile full --profile test down

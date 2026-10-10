@@ -7,3 +7,4 @@ export * from './health.ts';
 export * from './lab.ts';
 export * from './order.ts';
 export * from './project.ts';
+export * from './stats.ts';

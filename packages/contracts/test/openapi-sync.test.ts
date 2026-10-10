@@ -24,11 +24,13 @@ import {
   PaymentsConfig,
   PROJECT_CATEGORIES,
   PROJECT_OPTIONAL_KEYS,
+  Order,
   Project,
   PublicOrder,
   ReadyStatus,
   SERVICE_NAMES,
   TIER_IDS,
+  VisitStats,
 } from '../src/index.ts';
 
 type Schema = {
@@ -148,6 +150,7 @@ describe('gateway spec matches zod', () => {
     ['TheftSimulation', TheftSimulation.shape],
     ['RateLimitPing', RateLimitPing.shape],
     ['CacheInvalidation', CacheInvalidation.shape],
+    ['Order', Order.shape],
   ] as const)('%s fields', (name, shape) => {
     const s = specs.gateway.components.schemas[name] ?? {};
     // Optional zod fields (e.g. the contact honeypot) are not required in OpenAPI.
@@ -171,5 +174,47 @@ describe('gateway spec matches zod', () => {
     const s = specs.gateway.components.schemas.PublicOrder ?? {};
     expect(requiredKeys(s)).toEqual(sorted(Object.keys(PublicOrder.shape)));
     expect(propertyKeys(s)).toEqual(sorted(Object.keys(PublicOrder.shape)));
+  });
+});
+
+describe('engine spec matches zod', () => {
+  it('VisitStats fields', () => {
+    const s = specs.engine.components.schemas.VisitStats ?? {};
+    expect(requiredKeys(s)).toEqual(sorted(Object.keys(VisitStats.shape)));
+    expect(propertyKeys(s)).toEqual(sorted(Object.keys(VisitStats.shape)));
+  });
+
+  it('parses a live-shaped payload', () => {
+    expect(
+      VisitStats.parse({
+        total: 2,
+        last24h: 1,
+        byDay: [{ date: '2026-10-10', count: 1 }],
+        topPaths: [{ path: '/', count: 2 }],
+      }).total,
+    ).toBe(2);
+  });
+});
+
+describe('admin endpoints', () => {
+  type Op = { security?: Record<string, string[]>[] };
+  const paths = (name: (typeof API_NAMES)[number]) =>
+    (specs[name] as unknown as { paths: Record<string, Record<string, Op>> }).paths;
+
+  it.each([
+    ['get', '/admin/orders'],
+    ['get', '/admin/projects'],
+    ['post', '/admin/projects'],
+    ['patch', '/admin/projects/{slug}'],
+    ['delete', '/admin/projects/{slug}'],
+  ])('gateway %s %s requires a bearer token', (method, path) => {
+    expect(paths('gateway')[path]?.[method]?.security).toEqual([{ bearerAuth: [] }]);
+  });
+
+  it('catalog writes (including DELETE) require the service key', () => {
+    const item = paths('catalog')['/projects/{slug}'];
+    for (const method of ['patch', 'delete']) {
+      expect(item?.[method]?.security).toEqual([{ serviceKey: [] }]);
+    }
   });
 });

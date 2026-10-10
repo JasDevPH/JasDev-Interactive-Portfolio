@@ -8,6 +8,7 @@ import { PaymentsPanel } from '@/components/lab/payments-panel';
 import { PolyglotPanel } from '@/components/lab/polyglot-panel';
 import { RateLimitPanel } from '@/components/lab/rate-limit-panel';
 import { Container } from '@/components/section';
+import { endpoints } from '@/lib/lab/endpoints';
 
 export const metadata: Metadata = {
   title: 'Lab',
@@ -23,6 +24,7 @@ const toc = [
   ['cache', 'Cache'],
   ['polyglot', 'Polyglot race'],
   ['data', 'Data stores'],
+  ['dashboard', 'Admin dashboard'],
   ['frontend', 'This site'],
 ] as const;
 
@@ -61,6 +63,33 @@ export default function LabPage() {
         <CachePanel />
         <PolyglotPanel />
         <DataPanel />
+        <section
+          id="dashboard"
+          aria-labelledby="dashboard-title"
+          className="scroll-mt-24 rounded-2xl border bg-card p-5 sm:p-7"
+        >
+          <p className="text-xs font-medium uppercase tracking-wide text-primary">
+            Vite · React · TanStack Router, Query &amp; Table
+          </p>
+          <h2
+            id="dashboard-title"
+            className="mt-1 text-xl font-semibold tracking-tight sm:text-2xl"
+          >
+            Admin dashboard
+          </h2>
+          <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+            The single-page app I use to run this site: a live health board for every service, visit
+            charts, a sortable and filterable orders table, and project editing with optimistic
+            updates. Try it in read-only demo mode, with sample admin views over public data and
+            every write disabled.
+          </p>
+          <a
+            href={`${endpoints.dashboard}/demo`}
+            className="mt-4 inline-flex h-9 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-[3px] focus-visible:ring-ring/50"
+          >
+            Open the dashboard demo
+          </a>
+        </section>
         <section
           id="frontend"
           aria-labelledby="frontend-title"

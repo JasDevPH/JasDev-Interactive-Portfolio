@@ -175,3 +175,18 @@ async def test_case_study_validation(
         "/projects", json=project("bad-case", **override), headers=admin_headers
     )
     assert res.status_code == 400, label
+
+
+async def test_delete_project(client: httpx.AsyncClient, admin_headers: dict[str, str]) -> None:
+    await create(client, admin_headers, slug="doomed")
+    await client.get("/projects")  # warm the list cache
+
+    assert (await client.delete("/projects/doomed")).status_code == 401
+    res = await client.delete("/projects/doomed", headers=admin_headers)
+    assert res.status_code == 204
+    assert (await client.get("/projects/doomed")).status_code == 404
+    listed = await client.get("/projects")
+    assert listed.headers["x-cache"] == "MISS"
+    assert "doomed" not in {p["slug"] for p in listed.json()["items"]}
+    again = await client.delete("/projects/doomed", headers=admin_headers)
+    assert again.status_code == 404
