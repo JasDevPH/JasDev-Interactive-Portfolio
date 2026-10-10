@@ -625,11 +625,11 @@ Branch: phase-12-deploy (b1c3cf9 … 98e9791). Runbook: `docs/DEPLOY.md`.
 
 | Piece     | URL                                                 | Where                                      |
 | --------- | --------------------------------------------------- | ------------------------------------------ |
-| Website   | https://jasdev-web.vercel.app                       | Vercel (functions in `sin1`)               |
-| Dashboard | https://jasdev-dashboard.vercel.app                 | Vercel                                     |
-| Gateway   | https://gateway-production-cb65.up.railway.app      | Railway, Singapore                         |
-| Catalog   | https://catalog-production-a357.up.railway.app      | Railway, Singapore                         |
-| Engine    | https://engine-production-d652.up.railway.app       | Railway, Singapore                         |
+| Website   | https://jayarnonsinahunon.site (www. redirects)     | Vercel (functions in `sin1`)               |
+| Dashboard | https://dash.jayarnonsinahunon.site                 | Vercel                                     |
+| Gateway   | https://api.jayarnonsinahunon.site                  | Railway, Singapore                         |
+| Catalog   | https://catalog.jayarnonsinahunon.site              | Railway, Singapore                         |
+| Engine    | https://engine.jayarnonsinahunon.site               | Railway, Singapore                         |
 | Postgres  | Neon `jasdev-portfolio` (PG 18, aws-ap-southeast-1) | app role pooled + `verify-full`            |
 | MongoDB   | Atlas M0 `jasdev` (AWS ap-southeast-1)              | `catalog_app`: readWrite on `catalog` only |
 | Redis     | Upstash `jasdev` (TLS, primary ap-southeast-1)      | shared, prefixed keys                      |
@@ -651,16 +651,16 @@ Branch: phase-12-deploy (b1c3cf9 … 98e9791). Runbook: `docs/DEPLOY.md`.
 
 ### Tests run
 
-- `scripts/smoke-prod.sh` against production: **19 passed, 0 failed**
+- `scripts/smoke-prod.sh` against production: **19 passed, 0 failed**, on the platform domains and again on the custom domain
   - health and ready for all 3 services (Postgres/Mongo/Redis ok)
   - `/bench/primes?n=100000` on all 3, all returning 9592
   - catalog `/projects`: 10 projects, cache HIT
   - CORS allows the website and refuses others (403); HSTS
   - website `/`, `/projects` (shows the catalog) and `/lab`
   - dashboard deep link, with its CSP
-- **Payment end to end on production:** checkout 201, then the simulated page, then Pay, then the signed webhook via Webhook Relay; the order was **paid in 1.6 s**.
+- **Payment end to end on production:** checkout 201, then the simulated page, then Pay, then the signed webhook via Webhook Relay; the order was **paid in 1.6 s** (platform domains) and **1.5 s** (custom domain).
 - **Real browser (Chromium) on production:**
-  - dashboard admin login, then a full reload keeps the session (cross-site partitioned cookie works)
+  - dashboard admin login, then a full reload keeps the session. Done first with the cross-site partitioned cookie, then on the custom domain with `refresh_token` host-only on `api.`, `SameSite=Strict; Secure; HttpOnly; Path=/auth`
   - Lab: register, refresh rotation, theft simulation (200, 401, 401: reuse detected, family revoked)
   - Lab payment through the UI shows "paid"
   - screenshots in `docs/screenshots/phase-12/`
@@ -669,7 +669,11 @@ Branch: phase-12-deploy (b1c3cf9 … 98e9791). Runbook: `docs/DEPLOY.md`.
 ### Issues / decisions / deviations
 
 - **Payments:** simulated mode plus Webhook Relay (no Stripe account, as agreed). The "Stripe test-mode webhook" item is covered by the relay bucket forwarding signed events to the production gateway.
-- **No custom domain:** platform domains, so the cookie is `SameSite=None; Partitioned`. With a domain later, set `COOKIE_SAMESITE=strict` and point the subdomains at Vercel and Railway.
+- **Custom domain `jayarnonsinahunon.site`:** added after the first deploy, with DNS hosted on Vercel (nameservers set at Namecheap).
+  - Root and `www.` serve the website; `dash.`, `api.`, `catalog.` and `engine.` the rest (CNAMEs and verification TXT records to Railway).
+  - The website and API now share a site, so `prod.sh` derives `SameSite=Strict` (not partitioned). Platform domains would still get `None` + `Partitioned`.
+  - The Webhook Relay output and the dashboard CSP point at the new hosts.
+  - The old `*.vercel.app` / `*.up.railway.app` addresses still answer, but CORS only allows the new origins.
 - **Railway deprecated `railway.toml`**, and its CLI `--service-config` silently did nothing, so service settings go through Railway's API (`scripts/railway-setup.mjs`).
 - **Railway rejects generic BuildKit cache mounts** (it needs its own id prefix), so they were removed from the three Railway-built Dockerfiles; layer caching remains.
 - **Found and fixed while deploying:**

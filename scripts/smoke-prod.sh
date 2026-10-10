@@ -18,6 +18,9 @@ for v in GATEWAY_URL CATALOG_URL ENGINE_URL WEB_URL DASHBOARD_URL; do
   [ -n "${!v:-}" ] || { echo "missing $v (see the header of this script)"; exit 2; }
   [ -n "${SMOKE_ALLOW_HTTP:-}" ] || [ "${!v#https://}" != "${!v}" ] || { echo "$v must be https:// in production: ${!v}"; exit 2; }
 done
+# Extra curl options, e.g. SMOKE_CURL_OPTS="--doh-url https://dns.google/dns-query" to test
+# through public DNS while the local resolver still caches an old answer.
+read -r -a CURL_EXTRA <<<"${SMOKE_CURL_OPTS:-}"
 N=100000
 EXPECTED_PRIMES=9592
 
@@ -34,7 +37,7 @@ fetch() {
   local hdr body
   hdr=$(mktemp) body=$(mktemp)
   local out
-  out=$(curl -sS -o "$body" -D "$hdr" -w '%{http_code} %{time_total}' --max-time 30 "$@" "$url" 2>/dev/null) || true
+  out=$(curl -sS -o "$body" -D "$hdr" -w '%{http_code} %{time_total}' --max-time 30 "${CURL_EXTRA[@]}" "$@" "$url" 2>/dev/null) || true
   STATUS=${out%% *}
   TIME_MS=$(awk -v t="${out##* }" 'BEGIN { printf "%d", t * 1000 }' 2>/dev/null || echo "?")
   BODY=$(cat "$body")
@@ -93,7 +96,7 @@ echo "Frontends"
 fetch "${WEB_URL%/}/"
 [ "$STATUS" = 200 ] && report ok "website /" "200 ${TIME_MS}ms" || report fail "website /" "HTTP $STATUS"
 fetch "${WEB_URL%/}/projects"
-title=$(json 'items.0.title' <<<"$(curl -s --max-time 30 "${CATALOG_URL%/}/projects?limit=1")")
+title=$(json 'items.0.title' <<<"$(curl -s --max-time 30 "${CURL_EXTRA[@]}" "${CATALOG_URL%/}/projects?limit=1")")
 [ "$STATUS" = 200 ] && grep -qF "$title" <<<"$BODY" \
   && report ok "website /projects shows the catalog" "found \"$title\"" \
   || report fail "website /projects shows the catalog" "HTTP $STATUS, \"$title\" not found"
