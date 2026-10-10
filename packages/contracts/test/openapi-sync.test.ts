@@ -6,6 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import {
   ApiError,
+  ContactRequest,
   AuthTokens,
   Credentials,
   SecurityInspection,
@@ -18,6 +19,7 @@ import {
   PaymentTimeline,
   PaymentsConfig,
   PROJECT_CATEGORIES,
+  PROJECT_OPTIONAL_KEYS,
   Project,
   PublicOrder,
   ReadyStatus,
@@ -119,7 +121,8 @@ describe('catalog spec matches zod', () => {
   it('Project fields (required and allowed)', () => {
     const s = specs.catalog.components.schemas.Project ?? {};
     const zodKeys = sorted(Object.keys(Project.shape));
-    expect(requiredKeys(s, specs.catalog)).toEqual(zodKeys);
+    const optional = new Set<string>(PROJECT_OPTIONAL_KEYS);
+    expect(requiredKeys(s, specs.catalog)).toEqual(zodKeys.filter((k) => !optional.has(k)));
     expect(propertyKeys(s, specs.catalog)).toEqual(zodKeys);
   });
 });
@@ -136,9 +139,18 @@ describe('gateway spec matches zod', () => {
     ['SecurityInspection', SecurityInspection.shape],
     ['PaymentTimeline', PaymentTimeline.shape],
     ['PaymentsConfig', PaymentsConfig.shape],
+    ['ContactRequest', ContactRequest.shape],
   ] as const)('%s fields', (name, shape) => {
     const s = specs.gateway.components.schemas[name] ?? {};
-    expect(requiredKeys(s)).toEqual(sorted(Object.keys(shape)));
+    // Optional zod fields (e.g. the contact honeypot) are not required in OpenAPI.
+    const required = Object.entries(shape)
+      .filter(
+        ([, field]) =>
+          !(field as { safeParse: (v: unknown) => { success: boolean } }).safeParse(undefined)
+            .success,
+      )
+      .map(([k]) => k);
+    expect(requiredKeys(s)).toEqual(sorted(required));
     expect(propertyKeys(s)).toEqual(sorted(Object.keys(shape)));
   });
 

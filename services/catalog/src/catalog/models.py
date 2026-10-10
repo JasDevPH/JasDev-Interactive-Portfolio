@@ -63,6 +63,18 @@ Role = Annotated[str, StringConstraints(min_length=1, max_length=120)]
 StackItem = Annotated[str, StringConstraints(min_length=1, max_length=40)]
 Highlight = Annotated[str, StringConstraints(min_length=1, max_length=300)]
 Year = Annotated[int, Field(ge=2000, le=2100)]
+CaseText = Annotated[str, StringConstraints(min_length=1, max_length=1000)]
+
+
+class ArchitectureLayer(StrictInput):
+    """One layer of a case-study architecture diagram."""
+
+    layer: Annotated[str, StringConstraints(min_length=1, max_length=40)]
+    tech: Annotated[list[StackItem], Field(min_length=1, max_length=10)]
+
+
+Architecture = Annotated[list[ArchitectureLayer], Field(min_length=1, max_length=6)]
+OPTIONAL_PROJECT_KEYS = ("problem", "solution", "architecture")
 
 
 class ProjectInput(StrictInput):
@@ -78,6 +90,9 @@ class ProjectInput(StrictInput):
     images: Annotated[list[ProjectImage], Field(max_length=20)] = []
     featured: bool = False
     year: Year
+    problem: CaseText | None = None
+    solution: CaseText | None = None
+    architecture: Architecture | None = None
 
 
 class ProjectPatch(StrictInput):
@@ -94,6 +109,9 @@ class ProjectPatch(StrictInput):
     images: Annotated[list[ProjectImage], Field(max_length=20)] | None = None
     featured: bool | None = None
     year: Year | None = None
+    problem: CaseText | None = None
+    solution: CaseText | None = None
+    architecture: Architecture | None = None
 
     @model_validator(mode="after")
     def _non_empty_no_nulls(self) -> Self:
@@ -124,6 +142,18 @@ class Project(ApiModel):
     year: int
     created_at: datetime
     updated_at: datetime
+    problem: str | None = None
+    solution: str | None = None
+    architecture: list[ArchitectureLayer] | None = None
+
+    @model_serializer(mode="wrap")
+    def _omit_missing_case_study(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        # Case-study fields are optional in the contract: omitted (never null) when absent.
+        data: dict[str, Any] = handler(self)
+        for key in OPTIONAL_PROJECT_KEYS:
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
 
     @classmethod
     def from_doc(cls, doc: dict[str, Any]) -> "Project":

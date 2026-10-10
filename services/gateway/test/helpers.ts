@@ -29,6 +29,8 @@ export async function makeTestApp(
     loginMax?: number;
     registerMax?: number;
     checkoutMax?: number;
+    contactMax?: number;
+    webServiceKey?: string;
     /** Override payment settings (mode, simulatedWebhookUrl, ...). */
     stripe?: Partial<Config['stripe']>;
     paymentsProvider?: PaymentsProvider;
@@ -46,6 +48,10 @@ export async function makeTestApp(
       ...base.auth,
       loginRateLimit: { ...base.auth.loginRateLimit, max: overrides.loginMax ?? 1000 },
       registerRateLimit: { ...base.auth.registerRateLimit, max: overrides.registerMax ?? 1000 },
+    },
+    contact: {
+      rateLimit: { ...base.contact.rateLimit, max: overrides.contactMax ?? 1000 },
+      webServiceKey: overrides.webServiceKey,
     },
     stripe: {
       ...base.stripe,

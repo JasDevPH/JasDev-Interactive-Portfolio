@@ -3,7 +3,7 @@ import type { Redis } from 'ioredis';
 import type { Logger } from 'pino';
 
 import type { Db } from '../db/client.ts';
-import { refreshTokens, users } from '../db/schema.ts';
+import { contactMessages, refreshTokens, users } from '../db/schema.ts';
 
 export const PURGE_LOCK_KEY = 'lock:gateway:purge-demo-users';
 
@@ -14,7 +14,7 @@ export const PURGE_LOCK_KEY = 'lock:gateway:purge-demo-users';
 export async function purgeDemoUsers(
   db: Db,
   ttlHours: number,
-): Promise<{ users: number; tokens: number }> {
+): Promise<{ users: number; tokens: number; contactMessages: number }> {
   const deletedUsers = await db
     .delete(users)
     .where(
@@ -28,7 +28,15 @@ export async function purgeDemoUsers(
     .delete(refreshTokens)
     .where(lt(refreshTokens.expiresAt, sql`now() - interval '1 day'`))
     .returning({ id: refreshTokens.id });
-  return { users: deletedUsers.length, tokens: deletedTokens.length };
+  const deletedMessages = await db
+    .delete(contactMessages)
+    .where(lt(contactMessages.createdAt, sql`now() - interval '90 days'`))
+    .returning({ id: contactMessages.id });
+  return {
+    users: deletedUsers.length,
+    tokens: deletedTokens.length,
+    contactMessages: deletedMessages.length,
+  };
 }
 
 /**

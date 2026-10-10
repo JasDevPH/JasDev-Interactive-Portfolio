@@ -19,6 +19,7 @@ import { createPaymentsService } from './payments/service.ts';
 import { createSimulatedProvider, simulatedCheckoutRouter } from './payments/simulated.ts';
 import { authRouter, loginLimitKey } from './routes/auth.ts';
 import { benchRouter } from './routes/bench.ts';
+import { clientIp, contactRouter } from './routes/contact.ts';
 import { healthRouter } from './routes/health.ts';
 import { labRouter } from './routes/lab.ts';
 import { paymentsRouter, stripeWebhookRouter } from './routes/payments.ts';
@@ -118,6 +119,23 @@ export function createApp({
     }),
   );
   app.use(labRouter({ requireAuth: authenticate }));
+  app.use(
+    contactRouter({
+      db,
+      logger,
+      // Fails closed: an outage must not unthrottle the form.
+      limiter: rateLimit({
+        redis,
+        logger,
+        ...config.contact.rateLimit,
+        keyPrefix: `${config.rateLimit.keyPrefix}:contact`,
+        key: (req) => clientIp(req, config.contact.webServiceKey),
+        failClosed: true,
+      }),
+      webServiceKey: config.contact.webServiceKey,
+      ipHashSecret: config.auth.jwtSecret,
+    }),
+  );
   app.use(
     paymentsRouter({
       payments,

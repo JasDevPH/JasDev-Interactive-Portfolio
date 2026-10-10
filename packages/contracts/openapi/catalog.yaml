@@ -319,6 +319,40 @@ components:
           type: integer
           minimum: 2000
           maximum: 2100
+        problem:
+          description: Case study - the problem the project solves (optional).
+          type: string
+          minLength: 1
+          maxLength: 1000
+        solution:
+          description: Case study - how it was solved (optional).
+          type: string
+          minLength: 1
+          maxLength: 1000
+        architecture:
+          description: Case study - layers for the architecture diagram (optional).
+          type: array
+          minItems: 1
+          maxItems: 6
+          items:
+            $ref: '#/components/schemas/ArchitectureLayer'
+    ArchitectureLayer:
+      type: object
+      additionalProperties: false
+      required: [layer, tech]
+      properties:
+        layer:
+          type: string
+          minLength: 1
+          maxLength: 40
+        tech:
+          type: array
+          minItems: 1
+          maxItems: 10
+          items:
+            type: string
+            minLength: 1
+            maxLength: 40
     ProjectInput:
       allOf:
         - $ref: '#/components/schemas/ProjectFields'
