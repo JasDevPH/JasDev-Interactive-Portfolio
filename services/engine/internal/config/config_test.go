@@ -67,3 +67,16 @@ func merge(base map[string]string, k, v string) map[string]string {
 	}
 	return out
 }
+
+func TestCORSOrigins(t *testing.T) {
+	cfg, err := Load(env(merge(valid, "CORS_ORIGINS", " http://localhost:3000 , https://lab.example.dev/ ")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.CORSOrigins) != 2 || cfg.CORSOrigins[1] != "https://lab.example.dev" {
+		t.Errorf("origins = %v", cfg.CORSOrigins)
+	}
+	if _, err := Load(env(merge(valid, "CORS_ORIGINS", "*"))); err == nil {
+		t.Error("wildcard origin accepted")
+	}
+}

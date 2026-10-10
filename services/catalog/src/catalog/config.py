@@ -22,6 +22,12 @@ class Settings(BaseSettings):
     cache_ttl_seconds: int = Field(default=60, ge=1, le=3600)
     # Namespace for Redis keys; tests use a random prefix to stay isolated.
     cache_prefix: str = Field(default="catalog", pattern=r"^[A-Za-z0-9:_-]{1,64}$")
+    # Browser origins allowed to call read endpoints directly (the Lab). Comma-separated.
+    cors_origins: str = ""
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]
 
     @field_validator("log_level", mode="before")
     @classmethod

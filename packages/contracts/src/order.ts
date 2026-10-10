@@ -40,7 +40,8 @@ export type CheckoutSessionRequest = z.infer<typeof CheckoutSessionRequest>;
 
 export const CheckoutSessionResponse = z.strictObject({
   sessionId: z.string().min(1),
-  url: z.url({ protocol: /^https$/ }),
+  // https for Stripe; http allowed for the local simulated checkout (always our own server).
+  url: z.url({ protocol: /^https?$/ }),
 });
 export type CheckoutSessionResponse = z.infer<typeof CheckoutSessionResponse>;
 

@@ -8,6 +8,10 @@ import {
   ApiError,
   ContactRequest,
   AuthTokens,
+  CacheInvalidation,
+  LabDataCounts,
+  RateLimitPing,
+  TheftSimulation,
   Credentials,
   SecurityInspection,
   User,
@@ -140,6 +144,10 @@ describe('gateway spec matches zod', () => {
     ['PaymentTimeline', PaymentTimeline.shape],
     ['PaymentsConfig', PaymentsConfig.shape],
     ['ContactRequest', ContactRequest.shape],
+    ['LabDataCounts', LabDataCounts.shape],
+    ['TheftSimulation', TheftSimulation.shape],
+    ['RateLimitPing', RateLimitPing.shape],
+    ['CacheInvalidation', CacheInvalidation.shape],
   ] as const)('%s fields', (name, shape) => {
     const s = specs.gateway.components.schemas[name] ?? {};
     // Optional zod fields (e.g. the contact honeypot) are not required in OpenAPI.

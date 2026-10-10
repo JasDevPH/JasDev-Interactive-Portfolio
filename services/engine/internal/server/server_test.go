@@ -279,3 +279,52 @@ func (panicStats) RecordVisit(context.Context, string) error { panic("boom") }
 func (panicStats) Visits(context.Context) (stats.Visits, bool, error) {
 	panic("boom")
 }
+
+func TestCORS(t *testing.T) {
+	h := New(Deps{
+		Logger: slog.New(slog.NewJSONHandler(io.Discard, nil)), Stats: &fakeStats{},
+		PingDB: ok, PingRedis: ok, CORSOrigins: []string{"http://localhost:3000"},
+	})
+	send := func(method, origin, reqMethod string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(method, "/bench/primes?n=10", nil)
+		if origin != "" {
+			req.Header.Set("Origin", origin)
+		}
+		if reqMethod != "" {
+			req.Header.Set("Access-Control-Request-Method", reqMethod)
+		}
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+
+	allowed := send("GET", "http://localhost:3000", "")
+	if allowed.Header().Get("Access-Control-Allow-Origin") != "http://localhost:3000" {
+		t.Errorf("allowed origin not echoed: %v", allowed.Header())
+	}
+	if !strings.Contains(allowed.Header().Get("Access-Control-Expose-Headers"), "X-Response-Time") {
+		t.Errorf("timing header not exposed")
+	}
+	if allowed.Code != 200 {
+		t.Errorf("status %d", allowed.Code)
+	}
+
+	pre := send("OPTIONS", "http://localhost:3000", "GET")
+	if pre.Code != 204 || !strings.Contains(pre.Header().Get("Access-Control-Allow-Methods"), "GET") {
+		t.Errorf("preflight: %d %v", pre.Code, pre.Header())
+	}
+
+	evil := send("GET", "https://evil.example", "")
+	if evil.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("disallowed origin got CORS headers")
+	}
+	evilPre := send("OPTIONS", "https://evil.example", "GET")
+	if evilPre.Header().Get("Access-Control-Allow-Methods") != "" || evilPre.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("disallowed preflight got CORS headers")
+	}
+
+	none := send("GET", "", "")
+	if none.Code != 200 || none.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Errorf("no-origin request: %d %v", none.Code, none.Header())
+	}
+}

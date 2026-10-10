@@ -100,11 +100,12 @@ func serve() error {
 	defer func() { _ = rdb.Close() }()
 
 	handler := server.New(server.Deps{
-		Logger:    logger,
-		Stats:     stats.NewStore(pool, rdb, cfg.StatsCacheTTL, "engine", logger),
-		PingDB:    pool.Ping,
-		PingRedis: func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
-		Timeout:   cfg.HandlerTimeout,
+		Logger:      logger,
+		Stats:       stats.NewStore(pool, rdb, cfg.StatsCacheTTL, "engine", logger),
+		PingDB:      pool.Ping,
+		PingRedis:   func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
+		Timeout:     cfg.HandlerTimeout,
+		CORSOrigins: cfg.CORSOrigins,
 	})
 	srv := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Port),

@@ -188,6 +188,10 @@ export function simulatedCheckoutRouter({
     const amount = `$${(order.amountCents / 100).toFixed(2)}`;
     const action = `/payments/simulated-checkout/${order.stripeSessionId}/complete`;
     res.setHeader('Cache-Control', 'no-store');
+    // helmet's Referrer-Policy: no-referrer makes browsers send `Origin: null` on form POSTs,
+    // which the CORS allowlist rejects. same-origin keeps the real Origin on our own forms
+    // and still sends nothing cross-site.
+    res.setHeader('Referrer-Policy', 'same-origin');
     res.type('html').send(
       page(
         'Simulated checkout',
@@ -229,12 +233,13 @@ export function simulatedCheckoutRouter({
 
       const after = (await payments.orderForSession(order.stripeSessionId)) ?? order;
       const action = `/payments/simulated-checkout/${order.stripeSessionId}/complete`;
-      const back = after.status === 'paid' ? successUrl : cancelUrl;
-      const backUrl =
-        after.status === 'paid'
-          ? `${back}${back.includes('?') ? '&' : '?'}session_id=${encodeURIComponent(order.stripeSessionId)}`
-          : back;
+      // Always return to the success page: it polls the timeline and shows paid/failed/pending.
+      // (Through Webhook Relay delivery is asynchronous, so the order may still be pending
+      // at this instant; deciding the destination here would send paid orders to "cancel".)
+      const backUrl = `${successUrl}${successUrl.includes('?') ? '&' : '?'}session_id=${encodeURIComponent(order.stripeSessionId)}`;
       res.setHeader('Cache-Control', 'no-store');
+      // Same reason as the checkout page: the Resend form must carry the real Origin.
+      res.setHeader('Referrer-Policy', 'same-origin');
       res.type('html').send(
         page(
           'Simulated webhook sent',
@@ -242,7 +247,7 @@ export function simulatedCheckoutRouter({
 <h1>Webhook sent</h1>
 <p class="muted">Event <code>${escapeHtml(event.type)}</code><br><code>${escapeHtml(event.id)}</code></p>
 <p class="muted">Delivered to ${escapeHtml(delivery.target)}: <strong>${escapeHtml(String(delivery.status))}</strong>${delivery.duplicate ? ' (duplicate, ignored by the gateway)' : ''}<br>
-Order status now: <strong>${after.status}</strong></p>
+Order status when sent: <strong>${after.status}</strong> <span class="muted">(asynchronous delivery may still be in flight)</span></p>
 <form method="post" action="${action}"><input type="hidden" name="outcome" value="resend">
 <button type="submit">Resend the same event (idempotency test)</button></form>
 <p class="muted" style="margin-top:16px"><a href="${escapeHtml(backUrl)}">Return to the site</a></p>`,

@@ -73,6 +73,8 @@ describe('simulated Stripe mode', () => {
     expect(page.text).toContain('NO REAL PAYMENT');
     expect(page.text).toContain('$15.00');
     expect(page.headers['content-security-policy']).toContain("default-src 'self'");
+    // Regression: helmet's no-referrer made browsers send Origin: null on the Pay form POST.
+    expect(page.headers['referrer-policy']).toBe('same-origin');
   });
 
   it('Pay sends a Stripe-signed webhook that the real webhook handler verifies and applies', async () => {
@@ -81,7 +83,8 @@ describe('simulated Stripe mode', () => {
     expect(res.status).toBe(200);
     expect(res.text).toContain('checkout.session.completed');
     expect(res.text).toMatch(/gateway \(loopback\): <strong>200<\/strong>/);
-    expect(res.text).toContain('Order status now: <strong>paid</strong>');
+    expect(res.text).toContain('Order status when sent: <strong>paid</strong>');
+    expect(res.text).toContain(`session_id=${sessionId}`); // return link -> success page
     expect(await orderStatus(sessionId)).toBe('paid');
 
     const timeline = await request(ctx.app).get(`/lab/payments/timeline/${sessionId}`);
@@ -110,6 +113,8 @@ describe('simulated Stripe mode', () => {
     const res = await complete(path, 'declined');
     expect(res.status).toBe(200);
     expect(res.text).toContain('payment_intent.payment_failed');
+    // Declined orders also return to the success page (it shows "failed"), not to cancel.
+    expect(res.text).toContain(`/lab/payments/success?session_id=${sessionId}`);
     expect(await orderStatus(sessionId)).toBe('failed');
   });
 
@@ -124,6 +129,23 @@ describe('simulated Stripe mode', () => {
       .set('Idempotency-Key', key)
       .send({ tier: 'sponsor' });
     expect(conflict.status).toBe(409);
+  });
+
+  it('the Pay form POST is accepted with its own Origin and refused with Origin: null', async () => {
+    const { path, sessionId } = await startCheckout();
+    const own = await request(ctx.app)
+      .post(`${path}/complete`)
+      .set('Origin', ctx.config.stripe.gatewayPublicUrl)
+      .type('form')
+      .send({ outcome: 'declined' });
+    expect(own.status).toBe(200);
+    expect(await orderStatus(sessionId)).toBe('failed');
+    const nullOrigin = await request(ctx.app)
+      .post(`${path}/complete`)
+      .set('Origin', 'null')
+      .type('form')
+      .send({ outcome: 'resend' });
+    expect(nullOrigin.status).toBe(403);
   });
 
   it('rejects unknown sessions, bad ids, bad outcomes and resend before any event', async () => {

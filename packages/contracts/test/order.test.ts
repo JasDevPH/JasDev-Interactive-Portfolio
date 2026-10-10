@@ -60,12 +60,14 @@ describe('CheckoutSessionRequest', () => {
 });
 
 describe('CheckoutSessionResponse', () => {
-  it('requires an https Checkout URL', () => {
+  it('requires a web (http/https) Checkout URL', () => {
     const ok = { sessionId: 'cs_test_1', url: 'https://checkout.stripe.com/c/pay/cs_test_1' };
     expect(CheckoutSessionResponse.parse(ok)).toEqual(ok);
-    expect(
-      CheckoutSessionResponse.safeParse({ ...ok, url: 'http://checkout.stripe.com/x' }).success,
-    ).toBe(false);
+    const local = 'http://localhost:4000/payments/simulated-checkout/cs_test_sim0123';
+    expect(CheckoutSessionResponse.safeParse({ ...ok, url: local }).success).toBe(true);
+    for (const bad of ['javascript:alert(1)', 'ftp://x.example/a', 'not a url']) {
+      expect(CheckoutSessionResponse.safeParse({ ...ok, url: bad }).success).toBe(false);
+    }
   });
 });
 

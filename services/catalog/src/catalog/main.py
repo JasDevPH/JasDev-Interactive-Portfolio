@@ -5,6 +5,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from redis.asyncio import Redis
 
 from catalog.cache import Cache
@@ -57,6 +58,17 @@ def create_app(settings: Settings | None = None, state: AppState | None = None) 
     )
     app.state.catalog = state or build_state(settings)
     install_middleware(app)
+    if settings.cors_origin_list:
+        # Added last = outermost, so error responses carry CORS headers too.
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origin_list,
+            allow_methods=["GET"],
+            allow_headers=["Content-Type", "X-Request-Id"],
+            expose_headers=["X-Request-Id", "X-Response-Time", "X-Service", "X-Cache"],
+            allow_credentials=False,
+            max_age=600,
+        )
     install_error_handlers(app)
     app.include_router(health.router)
     app.include_router(bench.router)
