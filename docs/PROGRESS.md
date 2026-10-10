@@ -15,7 +15,8 @@ Format follows section 3 of `docs/BUILD_PLAN.md`.
 | 7     | Go engine service (Postgres + Redis)      | ✅ Approved, merged into `master`                               | `phase-7-engine`     |
 | 8     | Next.js portfolio site (core pages)       | ✅ Approved, merged into `master`                               | `phase-8-web`        |
 | 9     | The Lab (interactive skill demos)         | ✅ Approved, merged into `master`                               | `phase-9-lab`        |
-| 10    | Vite + React + TanStack dashboard         | ✅ Checkpoint posted, awaiting approval                         | `phase-10-dashboard` |
+| 10    | Vite + React + TanStack dashboard         | ✅ Approved, merged into `master`                               | `phase-10-dashboard` |
+| 11    | Full Docker stack & CI                    | ✅ Checkpoint posted, awaiting approval                         | `phase-11-ci`        |
 
 ---
 
@@ -533,7 +534,7 @@ Branch: phase-9-lab Commit: 2a6ac6e (merged into master as db0d8ff)
 
 ## ✅ CHECKPOINT 10 — Vite + React + TanStack dashboard
 
-Branch: phase-10-dashboard Commit: see `git log` (first commit on the branch)
+Branch: phase-10-dashboard Commit: daace40 (merged into master as b99249c)
 
 ### Built
 
@@ -570,3 +571,45 @@ Branch: phase-10-dashboard Commit: see `git log` (first commit on the branch)
 - Makefile `help` skipped targets with digits (`e2e`); fixed.
 - The dashboard edits the main project fields; case-study extras (metrics, images, problem/solution, architecture) are kept as-is.
 - Seeded 10 orders through the real simulated checkout for the screenshots.
+
+---
+
+## ✅ CHECKPOINT 11 — Full Docker stack & CI
+
+Branch: phase-11-ci Commits: ad0e008, cb370bb — PR #1: https://github.com/JasDevPH/JasDev-Interactive-Portfolio/pull/1
+
+### Built
+
+- **One-command stack:** `make full` (= `docker compose --profile full up --build --wait`) runs Postgres, Mongo, Redis, gateway, catalog, engine (with their migrate jobs), a one-shot `catalog-seed`, the **website** (:3000) and the **dashboard** (:5173). `make env` (run automatically) creates `.env` with **random secrets** for every placeholder, because the services refuse placeholder secrets in production mode. `PROJECT=` runs an isolated copy.
+- **New images:**
+  - `apps/web/Dockerfile`: Next.js standalone, non-root, browser URLs as build args, server-side calls on the compose network.
+  - `apps/dashboard/Dockerfile`: Vite build on unprivileged nginx 1.30.5 with a strict CSP (`script-src 'self'`; the inline theme script moved to `/theme.js`), SPA fallback and immutable asset caching.
+  - All app containers: read-only root filesystem, `cap_drop: ALL`, `no-new-privileges`.
+- **Web:** if the catalog is unreachable while `next build` prerenders (as inside `docker build`), the home page and sitemap render per request instead of baking in an empty catalog. Local builds stay static with ISR.
+- **CI** (`.github/workflows/ci.yml`; actions pinned by SHA, `contents: read`, no secrets):
+  - static: `make lint`, `make typecheck`, `pnpm fmt:check`
+  - tests: Postgres/Mongo/Redis **service containers**, least-privilege init applied by `scripts/ci-init-services.sh`, gateway and engine migrations, catalog started, then all JS suites, pytest and `go test -race`
+  - audit: `pnpm audit --prod` (high+), dev audit report-only, `pip-audit` on the hashed lock, `govulncheck`
+  - images: all 5 built, **Trivy** fails on fixable HIGH/CRITICAL
+  - stack: `make env && make full` on a clean runner, then a smoke test
+- **Dependabot:** weekly grouped updates for npm, uv, gomod, the 5 Dockerfiles, compose and Actions.
+
+### Tests run
+
+- **CI green on PR #1**, run https://github.com/JasDevPH/JasDev-Interactive-Portfolio/actions/runs/38051486250: 9/9 jobs. Contracts 134, gateway 160, web 22, dashboard 30, catalog 102, engine race tests; audits clean; Trivy clean on all 5 images; full stack healthy from a clean checkout.
+- **Fresh clone on this machine:** cloned the branch, ran `make full PROJECT=jasdev-fresh` with empty volumes → `.env` generated, all 8 containers healthy, home page shows projects, dashboard serves, gateway → web revalidation returns 200. Torn down afterwards.
+- Local: `make lint typecheck test`, `pnpm fmt:check`, actionlint → exit 0.
+
+### Issues / decisions / deviations
+
+- **Security fixes from the new scanners:**
+  - Trivy: the npm bundled in `node:24.21-alpine` (brace-expansion, ip-address, tar, undici). npm and corepack are now removed from runtime images (unused there).
+  - Trivy: `libtiff` in the nginx base. Fixed by `apk upgrade` in the runtime stages.
+  - govulncheck: Go 1.27.0 stdlib (10 advisories) and `golang.org/x/text` 0.38. Fixed with `toolchain go1.27.2` and x/text 0.41.0. x/tools went to 0.51.0, because staticcheck could not read Go 1.27.2 export data with 0.48.
+- **Dev-only advisories:** `pnpm audit` still lists 6 high advisories in dev tooling (Lighthouse CI, drizzle-kit's esbuild-kit, micromatch); several have no patched version. CI reports them as a warning and gates on production dependencies.
+- **Found by the clean runner:**
+  - placeholder secrets were refused in production mode (fixed by `make env` generating secrets)
+  - `catalog-seed` was pulled instead of built (given a build section)
+  - two admin tests relied on seed data (they now create their own)
+- **Pushed `master`** (phases 0–10, 25 commits) to GitHub, with your approval, after a history scan for secrets (none found).
+- Admin auto-seeding is not part of `make full` (no known admin password in a fresh stack); run `make seed-admin` when needed.
