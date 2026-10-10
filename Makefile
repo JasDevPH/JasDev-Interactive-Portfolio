@@ -35,6 +35,8 @@ engine: env ## Build and start the engine container (runs migrations first)
 
 full: env ## Build and start EVERYTHING: databases, 3 services, web (:3000) and dashboard (:5173)
 	WEB_REVALIDATE_URL_DOCKER=http://web:3000/api/revalidate $(COMPOSE) --profile full up -d --build --wait --wait-timeout 300
+	@echo "Site: http://localhost:3000  Dashboard: http://localhost:5173"
+	@echo "Dashboard admin: $$(sed -n 's/^ADMIN_EMAIL=//p' .env) (password: ADMIN_PASSWORD in .env)"
 
 stack: env ## Build and start gateway, catalog and engine together
 	$(COMPOSE) --profile full up -d --build --wait gateway catalog engine
@@ -54,8 +56,8 @@ dashboard: ## Production build of the admin dashboard (apps/dashboard)
 e2e-dashboard: ## Dashboard Playwright tests (run `make stack seed seed-admin web dashboard` first)
 	pnpm --filter dashboard test:e2e
 
-lighthouse: ## Lighthouse CI budgets: performance >= 90, accessibility >= 95 (run `make web` first)
-	pnpm --filter @jasdev/web lhci
+lighthouse: ## Lighthouse budgets: performance >= 90, accessibility >= 95 (run `make web` first)
+	pnpm --filter @jasdev/web lighthouse
 
 migrate: env ## Apply gateway DB migrations locally (as the migrator role)
 	pnpm --filter gateway db:migrate

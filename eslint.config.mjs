@@ -75,7 +75,7 @@ export default tseslint.config(
   // Dashboard (Vite + React): the React hooks and a11y rules from the Next config, minus Next.
   dashboardReactRules(),
   {
-    // CommonJS config files (e.g. lighthouserc.cjs) legitimately use require().
+    // CommonJS config files legitimately use require().
     files: ['**/*.cjs'],
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
     rules: { '@typescript-eslint/no-require-imports': 'off' },

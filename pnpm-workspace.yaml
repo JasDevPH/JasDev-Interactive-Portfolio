@@ -2,3 +2,17 @@ packages:
   - 'apps/*'
   - 'services/*'
   - 'packages/*'
+
+overrides:
+  # drizzle-kit already uses esbuild ^0.25; only its legacy @esbuild-kit loader pins esbuild
+  # 0.18 (GHSA-67mh-4wv8-2f99). Its transform API is unchanged, so it shares the fixed version.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.4
+
+auditConfig:
+  ignoreGhsas:
+    # braces <= 3.0.3: stack exhaustion from attacker-supplied, deeply nested glob patterns.
+    # No patched release exists. Only reached via eslint-config-next > @next/eslint-plugin-next
+    # > fast-glob, which expands fixed patterns from our own config at lint time (dev only,
+    # never in an image or at runtime), so the input is never attacker-controlled.
+    # Re-check when braces publishes a fix (Dependabot will propose it).
+    - GHSA-vfj7-8cjw-p6xm

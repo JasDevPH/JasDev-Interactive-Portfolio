@@ -103,6 +103,30 @@ services:
       postgres:
         condition: service_healthy
 
+  # One-shot job: creates/updates the dashboard admin from ADMIN_EMAIL / ADMIN_PASSWORD
+  # (`make env` generates a random password; placeholders are refused in production).
+  gateway-seed-admin:
+    profiles: [full]
+    image: jasdev/gateway:local
+    build:
+      context: ..
+      dockerfile: services/gateway/Dockerfile
+    command: ['node', 'src/scripts/seed-admin.ts']
+    restart: 'no'
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      NODE_ENV: production
+      # The app role (DML only) is enough to upsert one user row.
+      DATABASE_URL: postgres://${APP_DB_USER}:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
+    depends_on:
+      gateway-migrate:
+        condition: service_completed_successfully
+
   gateway:
     <<: *hardening
     profiles: [gateway, full]
@@ -350,6 +374,9 @@ services:
       CSP_CONNECT_SRC: ${VITE_GATEWAY_URL:-http://localhost:4000} ${VITE_CATALOG_URL:-http://localhost:8000} ${VITE_ENGINE_URL:-http://localhost:8080}
     ports:
       - '127.0.0.1:5173:5173'
+    depends_on:
+      gateway-seed-admin:
+        condition: service_completed_successfully
 
   # on the compose network. Run with: make test-engine
   engine-test:
