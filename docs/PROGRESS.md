@@ -16,7 +16,8 @@ Format follows section 3 of `docs/BUILD_PLAN.md`.
 | 8     | Next.js portfolio site (core pages)       | ✅ Approved, merged into `master`                               | `phase-8-web`        |
 | 9     | The Lab (interactive skill demos)         | ✅ Approved, merged into `master`                               | `phase-9-lab`        |
 | 10    | Vite + React + TanStack dashboard         | ✅ Approved, merged into `master`                               | `phase-10-dashboard` |
-| 11    | Full Docker stack & CI                    | ✅ Checkpoint posted, awaiting approval                         | `phase-11-ci`        |
+| 11    | Full Docker stack & CI                    | ✅ Approved, merged into `master`                               | `phase-11-ci`        |
+| 12    | Production deployment                     | ✅ Checkpoint posted, awaiting approval                         | `phase-12-deploy`    |
 
 ---
 
@@ -576,7 +577,7 @@ Branch: phase-10-dashboard Commit: daace40 (merged into master as b99249c)
 
 ## ✅ CHECKPOINT 11 — Full Docker stack & CI
 
-Branch: phase-11-ci Commits: ad0e008, cb370bb — PR #1: https://github.com/JasDevPH/JasDev-Interactive-Portfolio/pull/1
+Branch: phase-11-ci Commits: ad0e008, cb370bb, 2943c74 (merged into master as 0b844f9) — PR #1: https://github.com/JasDevPH/JasDev-Interactive-Portfolio/pull/1
 
 ### Built
 
@@ -613,3 +614,68 @@ Branch: phase-11-ci Commits: ad0e008, cb370bb — PR #1: https://github.com/JasD
   - two admin tests relied on seed data (they now create their own)
 - **Pushed `master`** (phases 0–10, 25 commits) to GitHub, with your approval, after a history scan for secrets (none found).
 - **Admin seeded by `make full` (follow-up fix):** a one-shot `gateway-seed-admin` job upserts the admin from `.env`. `make env` generates a random `ADMIN_PASSWORD`, and `seed-admin` refuses placeholder passwords in production. `make full` prints the admin email and points to `.env` for the password. Verified: login 200, role admin, `/admin/orders` 200; CI run https://github.com/JasDevPH/JasDev-Interactive-Portfolio/actions/runs/38058468399 is green.
+
+---
+
+## ✅ CHECKPOINT 12 — Production deployment
+
+Branch: phase-12-deploy (b1c3cf9 … 98e9791). Runbook: `docs/DEPLOY.md`.
+
+### Live
+
+| Piece     | URL                                                 | Where                                      |
+| --------- | --------------------------------------------------- | ------------------------------------------ |
+| Website   | https://jasdev-web.vercel.app                       | Vercel (functions in `sin1`)               |
+| Dashboard | https://jasdev-dashboard.vercel.app                 | Vercel                                     |
+| Gateway   | https://gateway-production-cb65.up.railway.app      | Railway, Singapore                         |
+| Catalog   | https://catalog-production-a357.up.railway.app      | Railway, Singapore                         |
+| Engine    | https://engine-production-d652.up.railway.app       | Railway, Singapore                         |
+| Postgres  | Neon `jasdev-portfolio` (PG 18, aws-ap-southeast-1) | app role pooled + `verify-full`            |
+| MongoDB   | Atlas M0 `jasdev` (AWS ap-southeast-1)              | `catalog_app`: readWrite on `catalog` only |
+| Redis     | Upstash `jasdev` (TLS, primary ap-southeast-1)      | shared, prefixed keys                      |
+| Webhooks  | Webhook Relay `stripe-portfolio-prod` → gateway     | public output, no agent                    |
+
+### Built
+
+- **Gateway:** refresh cookie configurable with `COOKIE_SAMESITE` / `COOKIE_PARTITIONED`. Production uses `None` + `Partitioned` (the frontends and API are different sites without a custom domain). CSRF is still blocked by the CORS allowlist (tests for attributes, logout clearing and refused foreign origins).
+- **Least privilege on Neon:**
+  - the roles script runs as Neon's non-superuser owner (`createrole_self_grant`); tested on PG 17 and 18 in throwaway containers
+  - the services only get the DML-only app role on the pooled endpoint
+  - migrations run from `scripts/prod.sh migrate` as the migrator
+- **Scripts:**
+  - `scripts/prod.sh`: init secrets, roles, migrate, seed, seed-admin, Railway/Vercel variables. Secrets go only over stdin or env, never argv or output.
+  - `scripts/railway-setup.mjs`: Railway service settings through the API.
+  - `scripts/smoke-prod.sh` (`make smoke-prod`).
+- **Railway:** Dockerfile builds, `/ready` health check gating each deploy, restart on failure, Singapore. The catalog listens dual-stack (`CATALOG_HOST=::`) for the private network; the gateway reaches it at `catalog.railway.internal`.
+- **Vercel:** monorepo projects (root dirs, Node 24, corepack for pnpm 10, files outside the root), connected to GitHub (production branch `master`). The dashboard `vercel.json` gives an SPA fallback and a CSP limited to the three API origins.
+
+### Tests run
+
+- `scripts/smoke-prod.sh` against production: **19 passed, 0 failed**
+  - health and ready for all 3 services (Postgres/Mongo/Redis ok)
+  - `/bench/primes?n=100000` on all 3, all returning 9592
+  - catalog `/projects`: 10 projects, cache HIT
+  - CORS allows the website and refuses others (403); HSTS
+  - website `/`, `/projects` (shows the catalog) and `/lab`
+  - dashboard deep link, with its CSP
+- **Payment end to end on production:** checkout 201, then the simulated page, then Pay, then the signed webhook via Webhook Relay; the order was **paid in 1.6 s**.
+- **Real browser (Chromium) on production:**
+  - dashboard admin login, then a full reload keeps the session (cross-site partitioned cookie works)
+  - Lab: register, refresh rotation, theft simulation (200, 401, 401: reuse detected, family revoked)
+  - Lab payment through the UI shows "paid"
+  - screenshots in `docs/screenshots/phase-12/`
+- Local: gateway 167 (7 new cookie/CSRF tests), all other suites, lint/typecheck/format; shellcheck on the new scripts.
+
+### Issues / decisions / deviations
+
+- **Payments:** simulated mode plus Webhook Relay (no Stripe account, as agreed). The "Stripe test-mode webhook" item is covered by the relay bucket forwarding signed events to the production gateway.
+- **No custom domain:** platform domains, so the cookie is `SameSite=None; Partitioned`. With a domain later, set `COOKIE_SAMESITE=strict` and point the subdomains at Vercel and Railway.
+- **Railway deprecated `railway.toml`**, and its CLI `--service-config` silently did nothing, so service settings go through Railway's API (`scripts/railway-setup.mjs`).
+- **Railway rejects generic BuildKit cache mounts** (it needs its own id prefix), so they were removed from the three Railway-built Dockerfiles; layer caching remains.
+- **Found and fixed while deploying:**
+  - Neon/Atlas URLs contain `&`, so `prod.sh` parses the env file instead of sourcing it
+  - PowerShell UTF-8 BOMs
+  - Git Bash path rewriting of container paths
+- **Atlas network access is `0.0.0.0/0`:** Railway Hobby has no static egress IPs. Protected by a scoped user, a strong password and TLS. Railway Pro gives static IPs for a tight allowlist.
+- **Deploy branches:** the Railway services deploy from `phase-12-deploy` until the merge; then they switch to `master`. Vercel production deploys after the merge come from GitHub `master`.
+- **CLIs installed globally on request:** `neonctl` 8.3.5, `@upstash/cli` 1.5.0, Atlas CLI 1.59.1. Railway CLI updated to 5.64.2.
