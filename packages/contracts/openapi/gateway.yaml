@@ -28,6 +28,8 @@ tags:
     description: Data for the Lab visualizations.
   - name: contact
     description: Contact form.
+  - name: admin
+    description: Dashboard admin API (admin role required).
 security: []
 
 paths:
@@ -446,6 +448,144 @@ paths:
         '429':
           $ref: './common.yaml#/components/responses/TooManyRequests'
 
+  /admin/orders:
+    get:
+      tags: [admin]
+      operationId: adminOrders
+      summary: All orders, newest first (admin only, full records)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 200
+      responses:
+        '200':
+          description: Orders, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Order'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+
+  /admin/projects:
+    get:
+      tags: [admin]
+      operationId: adminListProjects
+      summary: Every project (all catalog pages followed)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: All projects.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: './catalog.yaml#/components/schemas/Project'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+    post:
+      tags: [admin]
+      operationId: adminCreateProject
+      summary: Create a project (forwarded to the catalog with the service key)
+      description: On success the website is asked to revalidate its cached catalog pages.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './catalog.yaml#/components/schemas/ProjectInput'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: './catalog.yaml#/components/schemas/Project'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '409':
+          $ref: './common.yaml#/components/responses/Conflict'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+
+  /admin/projects/{slug}:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema:
+          $ref: './catalog.yaml#/components/schemas/Slug'
+    patch:
+      tags: [admin]
+      operationId: adminUpdateProject
+      summary: Partially update a project
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: './catalog.yaml#/components/schemas/ProjectPatch'
+      responses:
+        '200':
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                $ref: './catalog.yaml#/components/schemas/Project'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+    delete:
+      tags: [admin]
+      operationId: adminDeleteProject
+      summary: Delete a project
+      security:
+        - bearerAuth: []
+      responses:
+        '204':
+          description: Deleted.
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+
   /webhooks/stripe:
     post:
       tags: [webhooks]
@@ -722,6 +862,34 @@ components:
           type: string
           format: uri
           pattern: '^https?://'
+    Order:
+      type: object
+      additionalProperties: false
+      required: [id, tier, amountCents, currency, status, stripeSessionId, createdAt, updatedAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        tier:
+          $ref: '#/components/schemas/TierId'
+        amountCents:
+          type: integer
+          minimum: 1
+        currency:
+          type: string
+          pattern: '^[a-z]{3}$'
+        status:
+          type: string
+          enum: [pending, paid, failed]
+        stripeSessionId:
+          type: string
+          minLength: 1
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     PublicOrder:
       type: object
       additionalProperties: false

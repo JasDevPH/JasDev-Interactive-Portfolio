@@ -32,6 +32,7 @@ export async function makeTestApp(
     contactMax?: number;
     webServiceKey?: string;
     catalog?: Partial<Config['catalog']>;
+    webRevalidateUrl?: string;
     /** Override payment settings (mode, simulatedWebhookUrl, ...). */
     stripe?: Partial<Config['stripe']>;
     paymentsProvider?: PaymentsProvider;
@@ -51,6 +52,8 @@ export async function makeTestApp(
       registerRateLimit: { ...base.auth.registerRateLimit, max: overrides.registerMax ?? 1000 },
     },
     catalog: { ...base.catalog, ...overrides.catalog },
+    // Never call a real website from tests unless a test opts in.
+    webRevalidateUrl: overrides.webRevalidateUrl,
     contact: {
       rateLimit: { ...base.contact.rateLimit, max: overrides.contactMax ?? 1000 },
       webServiceKey: overrides.webServiceKey,

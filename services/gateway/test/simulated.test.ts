@@ -13,14 +13,23 @@ import { makeTestApp, type TestContext } from './helpers.ts';
 const newKey = () => `sim_${randomBytes(12).toString('hex')}`;
 
 let ctx: TestContext;
+// Only clean up rows this file created: the dev database also holds real Lab checkouts.
+let startedAt: Date;
 beforeAll(async () => {
   ctx = await makeTestApp({ rateLimitMax: 10_000, stripe: { mode: 'simulated' } });
+  // Database clock, not the host clock (Docker VMs drift).
+  startedAt = (await ctx.pool.query<{ t: Date }>('SELECT now() AS t')).rows[0]!.t;
 });
 afterAll(async () => {
   await ctx.pool.query(
-    `DELETE FROM stripe_events WHERE stripe_session_id LIKE 'cs_test_sim%' OR id LIKE 'evt_sim_%'`,
+    `DELETE FROM stripe_events
+      WHERE (stripe_session_id LIKE 'cs_test_sim%' OR id LIKE 'evt_sim_%') AND received_at >= $1`,
+    [startedAt],
   );
-  await ctx.pool.query(`DELETE FROM orders WHERE stripe_session_id LIKE 'cs_test_sim%'`);
+  await ctx.pool.query(
+    `DELETE FROM orders WHERE stripe_session_id LIKE 'cs_test_sim%' AND created_at >= $1`,
+    [startedAt],
+  );
   await ctx.close();
 });
 

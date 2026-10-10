@@ -243,6 +243,15 @@ components:
         application/json:
           schema:
             $ref: '#/components/schemas/ApiError'
+    ServiceUnavailable:
+      description: A downstream service is unreachable or refused the request (code SERVICE_UNAVAILABLE).
+      headers:
+        X-Request-Id:
+          $ref: '#/components/headers/X-Request-Id'
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiError'
     TooManyRequests:
       description: Rate limit exceeded (code RATE_LIMITED).
       headers:

@@ -85,6 +85,8 @@ const EnvSchema = z
     /** Internal catalog URL; the gateway forwards privileged Lab actions (cache invalidation). */
     CATALOG_URL: z.url().default('http://localhost:8000'),
     CATALOG_SERVICE_API_KEY: z.string().default(''),
+    /** Next.js on-demand revalidation endpoint, called after admin catalog writes. */
+    WEB_REVALIDATE_URL: z.union([z.literal(''), z.url()]).default(''),
   })
   .superRefine((e, ctx) => {
     const key = e.STRIPE_SECRET_KEY;
@@ -138,6 +140,7 @@ export type Config = {
   purge: { demoUserTtlHours: number; intervalMinutes: number };
   contact: { rateLimit: { windowSeconds: number; max: number }; webServiceKey: string | undefined };
   catalog: { url: string; serviceKey: string | undefined };
+  webRevalidateUrl: string | undefined;
   stripe: {
     mode: 'simulated' | 'stripe';
     secretKey: string;
@@ -208,6 +211,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       },
       webServiceKey: e.WEB_SERVICE_KEY || undefined,
     },
+    webRevalidateUrl: e.WEB_REVALIDATE_URL || undefined,
     catalog: {
       url: e.CATALOG_URL.replace(/\/+$/, ''),
       serviceKey: e.CATALOG_SERVICE_API_KEY || undefined,

@@ -151,6 +151,10 @@ services:
       # Lab: privileged catalog actions go gateway -> catalog with the service key.
       CATALOG_URL: http://catalog:8000
       CATALOG_SERVICE_API_KEY: ${CATALOG_SERVICE_API_KEY:-}
+      # Dashboard edits: ask the Next.js site (running on the host) to drop its catalog cache.
+      WEB_REVALIDATE_URL: ${WEB_REVALIDATE_URL_DOCKER:-http://host.docker.internal:3000/api/revalidate}
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     ports:
       - '127.0.0.1:4000:4000'
     depends_on:
