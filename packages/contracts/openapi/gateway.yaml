@@ -216,6 +216,77 @@ paths:
         '429':
           $ref: './common.yaml#/components/responses/TooManyRequests'
 
+  /payments/tiers:
+    get:
+      tags: [payments]
+      operationId: paymentTiers
+      summary: Server-defined price tiers and the payments mode (stripe or simulated)
+      responses:
+        '200':
+          description: Tiers and mode.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentsConfig'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /payments/simulated-checkout/{sessionId}:
+    parameters:
+      - $ref: '#/components/parameters/SimulatedSessionId'
+    get:
+      tags: [payments]
+      operationId: simulatedCheckoutPage
+      summary: Test checkout page (PAYMENTS_MODE=simulated only; no real payment)
+      responses:
+        '200':
+          description: HTML checkout page with Pay / Decline buttons.
+          content:
+            text/html:
+              schema:
+                type: string
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
+  /payments/simulated-checkout/{sessionId}/complete:
+    parameters:
+      - $ref: '#/components/parameters/SimulatedSessionId'
+    post:
+      tags: [payments]
+      operationId: simulatedCheckoutComplete
+      summary: Send a Stripe-signed webhook for this session (simulated mode only)
+      description: >-
+        Builds a checkout.session.completed (paid) or payment_intent.payment_failed (declined)
+        event, signs it like Stripe and delivers it to SIMULATED_WEBHOOK_URL (e.g. Webhook
+        Relay) or back to this gateway. "resend" re-delivers the last event (same id).
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [outcome]
+              properties:
+                outcome:
+                  type: string
+                  enum: [paid, declined, resend]
+      responses:
+        '200':
+          description: HTML result page with the delivery status.
+          content:
+            text/html:
+              schema:
+                type: string
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '429':
+          $ref: './common.yaml#/components/responses/TooManyRequests'
+
   /payments/orders/recent:
     get:
       tags: [payments]
@@ -311,6 +382,15 @@ paths:
           $ref: './common.yaml#/components/responses/BadRequest'
 
 components:
+  parameters:
+    SimulatedSessionId:
+      name: sessionId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^cs_test_sim[a-f0-9]{24}$'
+
   securitySchemes:
     bearerAuth:
       type: http
@@ -452,6 +532,33 @@ components:
         createdAt:
           type: string
           format: date-time
+    PaymentsConfig:
+      type: object
+      additionalProperties: false
+      required: [mode, tiers]
+      properties:
+        mode:
+          type: string
+          enum: [simulated, stripe]
+        tiers:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required: [id, name, description, amountCents, currency]
+            properties:
+              id:
+                $ref: '#/components/schemas/TierId'
+              name:
+                type: string
+              description:
+                type: string
+              amountCents:
+                type: integer
+                minimum: 1
+              currency:
+                type: string
+                pattern: '^[a-z]{3}$'
     PaymentTimeline:
       type: object
       additionalProperties: false

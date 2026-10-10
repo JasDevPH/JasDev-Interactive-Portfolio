@@ -1,4 +1,10 @@
-import { CheckoutSessionRequest, HEADERS, IdempotencyKey } from '@jasdev/contracts';
+import {
+  CheckoutSessionRequest,
+  HEADERS,
+  IdempotencyKey,
+  type PaymentsConfig,
+  type PaymentsMode,
+} from '@jasdev/contracts';
 import express, { Router, type RequestHandler } from 'express';
 import type { Logger } from 'pino';
 import { z } from 'zod';
@@ -6,6 +12,7 @@ import { z } from 'zod';
 import { HttpError } from '../lib/errors.ts';
 import type { PaymentsProvider } from '../payments/provider.ts';
 import type { PaymentsService } from '../payments/service.ts';
+import { TIERS } from '../payments/tiers.ts';
 
 const RecentQuery = z.strictObject({
   limit: z
@@ -32,11 +39,27 @@ function validationError(error: z.ZodError, fallback: string): HttpError {
 export function paymentsRouter({
   payments,
   checkoutLimiter,
+  mode,
 }: {
   payments: PaymentsService;
   checkoutLimiter: RequestHandler;
+  mode: PaymentsMode;
 }): Router {
   const router = Router();
+
+  router.get('/payments/tiers', (_req, res) => {
+    const body: PaymentsConfig = {
+      mode,
+      tiers: Object.values(TIERS).map(({ id, name, description, amountCents, currency }) => ({
+        id,
+        name,
+        description,
+        amountCents,
+        currency,
+      })),
+    };
+    res.json(body);
+  });
 
   router.post('/payments/checkout-session', checkoutLimiter, async (req, res) => {
     const key = IdempotencyKey.safeParse(req.get(HEADERS.idempotencyKey));

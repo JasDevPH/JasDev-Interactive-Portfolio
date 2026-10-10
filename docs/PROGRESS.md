@@ -3,15 +3,15 @@
 Checkpoint log maintained by Claude Code. Newest checkpoint at the bottom.
 Format follows section 3 of `docs/BUILD_PLAN.md`.
 
-| Phase | Name                                      | Status                                                               | Branch              |
-| ----- | ----------------------------------------- | -------------------------------------------------------------------- | ------------------- |
-| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                                    | `phase-0-scaffold`  |
-| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                                    | `phase-1-infra`     |
-| 2     | Shared contracts                          | ✅ Approved, merged into `master`                                    | `phase-2-contracts` |
-| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                                    | `phase-3-gateway`   |
-| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                                    | `phase-4-auth`      |
-| 5     | Stripe payments showcase (gateway)        | 🟡 Automated tests pass; awaiting manual Webhook Relay + Stripe test | `phase-5-payments`  |
-| 6     | FastAPI catalog service (MongoDB + Redis) | ⏳ Not started                                                       | —                   |
+| Phase | Name                                      | Status                                                                       | Branch              |
+| ----- | ----------------------------------------- | ---------------------------------------------------------------------------- | ------------------- |
+| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                                            | `phase-0-scaffold`  |
+| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                                            | `phase-1-infra`     |
+| 2     | Shared contracts                          | ✅ Approved, merged into `master`                                            | `phase-2-contracts` |
+| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                                            | `phase-3-gateway`   |
+| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                                            | `phase-4-auth`      |
+| 5     | Stripe payments showcase (gateway)        | 🟡 Automated tests pass; awaiting manual simulated-mode + Webhook Relay test | `phase-5-payments`  |
+| 6     | FastAPI catalog service (MongoDB + Redis) | ⏳ Not started                                                               | —                   |
 
 ---
 
@@ -240,7 +240,24 @@ Branch: phase-4-auth Commit: 48b7c00 (merged into master as 8d885c6)
 
 Branch: phase-5-payments Commit: see `git log` (first commit on the branch)
 
-**Status:** automated tests pass. Waiting for the user's manual Webhook Relay + Stripe test (steps in `docs/STRIPE_LOCAL_WEBHOOKS.md`).
+**Status:** automated tests pass. Waiting for the user's manual test: **simulated mode through Webhook Relay** (section A of `docs/STRIPE_LOCAL_WEBHOOKS.md`).
+
+**Update (simulated mode, ADR 0003):** the user has no Stripe account (signup unavailable) but has Webhook Relay. They chose "Stripe + simulated mode":
+
+- `PAYMENTS_MODE=simulated` is the default. The gateway serves a labelled test checkout page at `/payments/simulated-checkout/:id`.
+  - Pay or Decline build Stripe-format events, sign them with Stripe's algorithm using a self-generated `whsec_`, and POST them to `SIMULATED_WEBHOOK_URL` (Webhook Relay) or back over loopback.
+  - Resend replays the same event id.
+- `PAYMENTS_MODE=stripe` keeps the real integration.
+- New `GET /payments/tiers` returns the mode and prices, added to contracts with zod and OpenAPI.
+- Tests: `simulated.test.ts` adds 9 tests:
+  - Pay, decline and resend-as-duplicate.
+  - Delivery to a stand-in Relay server, with the signature verified by Stripe's `constructEvent`.
+  - Idempotency replay and conflict, 404 and 400 cases.
+  - The routes aren't mounted in stripe mode.
+- Config tests: a key is optional in simulated mode and required in stripe mode; live keys are refused in both.
+- Mutation: signing with the wrong secret fails 4 tests.
+- Container: pay → 200 → paid; resend → duplicate, ignored; logs show `signature verified` ×2 and `duplicate stripe event ignored` ×1.
+- Totals: `make test` 113 + 130 tests and the infra checks; lint 62 files, 0 problems.
 
 ### Built
 
@@ -294,6 +311,6 @@ Branch: phase-5-payments Commit: see `git log` (first commit on the branch)
 
 ### Issues / decisions / deviations
 
-- A real Checkout session needs a real `sk_test_` key. With the placeholder, checkout correctly returns 503.
+- A real Checkout session needs a real `sk_test_` key (stripe mode). Simulated mode is the default and needs no Stripe account (ADR 0003).
 - The Relay variables use `${VAR:-}` instead of `:?`, because compose interpolates every service, including inactive profiles. A required variable would have broken `make up`.
 - Webhook Relay publishes only `:latest`, so the image is pinned by digest. A full agent connection is unverified without the user's Relay credentials; it starts as uid 65534 and stops on the missing key.

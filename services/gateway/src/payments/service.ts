@@ -224,6 +224,15 @@ export function createPaymentsService({
         })),
       };
     },
+
+    async orderForSession(sessionId: string) {
+      const [order] = await db
+        .select()
+        .from(orders)
+        .where(eq(orders.stripeSessionId, sessionId))
+        .limit(1);
+      return order;
+    },
   };
 }
 

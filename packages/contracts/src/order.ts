@@ -58,6 +58,24 @@ export const PaymentTimeline = z.strictObject({
 });
 export type PaymentTimeline = z.infer<typeof PaymentTimeline>;
 
+export const PaymentsMode = z.enum(['simulated', 'stripe']);
+export type PaymentsMode = z.infer<typeof PaymentsMode>;
+
+/** `GET /payments/tiers`: server-defined prices and whether checkout is real Stripe or simulated. */
+export const PaymentsConfig = z.strictObject({
+  mode: PaymentsMode,
+  tiers: z.array(
+    z.strictObject({
+      id: TierId,
+      name: z.string().min(1),
+      description: z.string(),
+      amountCents: z.number().int().positive(),
+      currency: Currency,
+    }),
+  ),
+});
+export type PaymentsConfig = z.infer<typeof PaymentsConfig>;
+
 /** `Idempotency-Key` header value, passed through to Stripe. */
 export const IdempotencyKey = z
   .string()

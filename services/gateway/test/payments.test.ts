@@ -418,4 +418,20 @@ describe('Stripe config (test mode only)', () => {
       loadConfig({ ...base, STRIPE_SECRET_KEY: 'sk_test_abc', STRIPE_WEBHOOK_SECRET: 'nope' }),
     ).toThrow(/whsec_/);
   });
+
+  it('simulated mode (default) needs no Stripe key; stripe mode requires one', () => {
+    expect(loadConfig(base).stripe.mode).toBe('simulated');
+    expect(() => loadConfig({ ...base, PAYMENTS_MODE: 'stripe' })).toThrow(
+      /STRIPE_SECRET_KEY: required when PAYMENTS_MODE=stripe/,
+    );
+    expect(
+      loadConfig({ ...base, PAYMENTS_MODE: 'stripe', STRIPE_SECRET_KEY: 'sk_test_a' }).stripe.mode,
+    ).toBe('stripe');
+  });
+
+  it('refuses live keys even in simulated mode', () => {
+    expect(() =>
+      loadConfig({ ...base, PAYMENTS_MODE: 'simulated', STRIPE_SECRET_KEY: 'sk_live_abc' }),
+    ).toThrow(/live Stripe keys are refused/);
+  });
 });

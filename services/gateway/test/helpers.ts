@@ -29,6 +29,8 @@ export async function makeTestApp(
     loginMax?: number;
     registerMax?: number;
     checkoutMax?: number;
+    /** Override payment settings (mode, simulatedWebhookUrl, ...). */
+    stripe?: Partial<Config['stripe']>;
     paymentsProvider?: PaymentsProvider;
   } = {},
 ): Promise<TestContext> {
@@ -47,6 +49,7 @@ export async function makeTestApp(
     },
     stripe: {
       ...base.stripe,
+      ...overrides.stripe,
       checkoutRateLimit: { ...base.stripe.checkoutRateLimit, max: overrides.checkoutMax ?? 1000 },
     },
   };

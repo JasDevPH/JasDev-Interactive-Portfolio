@@ -47,24 +47,49 @@ const EnvSchema = z
     DEMO_USER_TTL_HOURS: intFromString(1, 720).default(24),
     PURGE_INTERVAL_MINUTES: intFromString(1, 1440).default(15),
 
-    // ---- Stripe (Phase 5): TEST MODE ONLY ----
-    STRIPE_SECRET_KEY: z
-      .string()
-      .refine(
-        (k) => !/^(sk|rk)_live_/.test(k),
-        'live Stripe keys are refused: this demo runs in test mode only',
-      )
-      .refine(
-        (k) => /^(sk|rk)_live_/.test(k) || /^(sk|rk)_test_/.test(k),
-        'must be a Stripe test key (sk_test_... or rk_test_...)',
-      ),
+    // ---- Payments (Phase 5): Stripe TEST MODE ONLY, or a built-in simulation ----
+    /**
+     * simulated: no Stripe account needed. The gateway serves its own test checkout page and
+     *            sends Stripe-signed webhooks (optionally through Webhook Relay).
+     * stripe:    real Stripe Checkout in test mode (needs an sk_test_ key).
+     */
+    PAYMENTS_MODE: z.enum(['simulated', 'stripe']).default('simulated'),
+    STRIPE_SECRET_KEY: z.string().trim().default(''),
     STRIPE_WEBHOOK_SECRET: z.string().regex(/^whsec_/, 'must start with whsec_'),
     STRIPE_SUCCESS_URL: z.url(),
     STRIPE_CANCEL_URL: z.url(),
     CHECKOUT_RATE_LIMIT_MAX: intFromString(1, 1000).default(10),
     CHECKOUT_RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(600),
+    /** Public base URL of this gateway (used for the simulated checkout page links). */
+    GATEWAY_PUBLIC_URL: z.url().default('http://localhost:4000'),
+    /**
+     * Where the simulator delivers its signed webhooks, e.g. your Webhook Relay input URL.
+     * Empty = straight back to this gateway over loopback.
+     */
+    SIMULATED_WEBHOOK_URL: z.union([z.literal(''), z.url()]).default(''),
   })
   .superRefine((e, ctx) => {
+    const key = e.STRIPE_SECRET_KEY;
+    if (/^(sk|rk)_live_/.test(key)) {
+      // Refused in every mode: this project never touches real money.
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STRIPE_SECRET_KEY'],
+        message: 'live Stripe keys are refused: this demo runs in test mode only',
+      });
+    } else if (key && !/^(sk|rk)_test_/.test(key)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STRIPE_SECRET_KEY'],
+        message: 'must be a Stripe test key (sk_test_... or rk_test_...)',
+      });
+    } else if (e.PAYMENTS_MODE === 'stripe' && !key) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['STRIPE_SECRET_KEY'],
+        message: 'required when PAYMENTS_MODE=stripe',
+      });
+    }
     if (e.NODE_ENV === 'production' && /^change-me/i.test(e.JWT_SECRET)) {
       ctx.addIssue({
         code: 'custom',
@@ -94,7 +119,10 @@ export type Config = {
   };
   purge: { demoUserTtlHours: number; intervalMinutes: number };
   stripe: {
+    mode: 'simulated' | 'stripe';
     secretKey: string;
+    gatewayPublicUrl: string;
+    simulatedWebhookUrl: string | undefined;
     webhookSecret: string;
     successUrl: string;
     cancelUrl: string;
@@ -154,7 +182,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     purge: { demoUserTtlHours: e.DEMO_USER_TTL_HOURS, intervalMinutes: e.PURGE_INTERVAL_MINUTES },
     stripe: {
+      mode: e.PAYMENTS_MODE,
       secretKey: e.STRIPE_SECRET_KEY,
+      gatewayPublicUrl: e.GATEWAY_PUBLIC_URL,
+      simulatedWebhookUrl: e.SIMULATED_WEBHOOK_URL || undefined,
       webhookSecret: e.STRIPE_WEBHOOK_SECRET,
       successUrl: e.STRIPE_SUCCESS_URL,
       cancelUrl: e.STRIPE_CANCEL_URL,

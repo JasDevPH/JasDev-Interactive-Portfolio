@@ -1,50 +1,48 @@
-# Local Stripe webhooks with Webhook Relay
+# Payments: local webhooks with Webhook Relay
 
-Stripe has to reach the gateway's `POST /webhooks/stripe` endpoint. Locally that endpoint is
-`http://localhost:4000`, which Stripe can't reach, so **Webhook Relay** gives you a public URL
-and forwards each delivery to your machine. It keeps the method, headers and raw body intact,
-so the gateway still verifies the `Stripe-Signature` against the exact bytes Stripe signed.
+The gateway's payments showcase runs in one of two modes (`PAYMENTS_MODE` in `.env`):
 
-> **Test mode only.** The gateway refuses to start with an `sk_live_…`/`rk_live_…` key.
+| Mode                  | Needs                                   | Checkout page                                               | Webhooks                                                                         |
+| --------------------- | --------------------------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `simulated` (default) | Only a Webhook Relay account (optional) | Served by the gateway, clearly labelled **no real payment** | Stripe-format events, **signed exactly like Stripe**, sent through Webhook Relay |
+| `stripe`              | A Stripe account (test mode)            | Real Stripe Checkout                                        | Sent by Stripe through Webhook Relay                                             |
 
-## 1. Stripe test keys
+In both modes the **same** `POST /webhooks/stripe` code verifies the signature against the raw
+body, stores the event id, and ignores duplicates. Only the event's source differs.
 
-1. Stripe Dashboard → toggle **Test mode** → **Developers → API keys**.
-2. Copy the **Secret key** (`sk_test_…`) into `.env` as `STRIPE_SECRET_KEY`.
+> **Test mode only.** The gateway refuses to start with an `sk_live_…`/`rk_live_…` key, in every mode.
 
-## 2. Forward webhooks (pick one)
+---
 
-### Option A: CLI (gateway running locally or in Docker on :4000)
+## A. Simulated mode with Webhook Relay (no Stripe account)
+
+### 1. Signing secret
+
+Without a Stripe dashboard, you generate the webhook signing secret yourself:
+
+```sh
+node -e "console.log('whsec_'+require('crypto').randomBytes(24).toString('base64url'))"
+```
+
+Put it in `.env` as `STRIPE_WEBHOOK_SECRET`, and set `PAYMENTS_MODE=simulated`. `STRIPE_SECRET_KEY` stays empty.
+
+### 2. Start Webhook Relay forwarding to the gateway
 
 ```sh
 relay login                      # or: export RELAY_KEY=... RELAY_SECRET=...
 relay forward -b stripe-portfolio http://localhost:4000/webhooks/stripe
 ```
 
-The command prints a public input URL like `https://my.webhookrelay.com/v1/webhooks/<id>`.
+Copy the public input URL it prints (`https://my.webhookrelay.com/v1/webhooks/<id>`) into
+`.env` as `SIMULATED_WEBHOOK_URL`.
 
-### Option B: Docker agent (no CLI; `stripe` compose profile)
+### 3. Start the stack
 
-1. In <https://my.webhookrelay.com/tokens>, create an access token. Put the key and secret in
-   `.env` as `RELAY_KEY` / `RELAY_SECRET` (and `RELAY_BUCKET=stripe-portfolio`).
-2. In <https://my.webhookrelay.com/buckets>, create bucket `stripe-portfolio` and add an
-   **internal output** with destination `http://gateway:4000/webhooks/stripe`.
-3. Start everything:
-   ```sh
-   docker compose -f infra/docker-compose.yml --env-file .env --profile gateway --profile stripe up -d --build
-   ```
-4. Copy the bucket's public **input URL** from the dashboard.
+```sh
+make up && make gateway          # gateway container on :4000 (picks up the new .env)
+```
 
-## 3. Register the endpoint in Stripe
-
-1. Stripe Dashboard (test mode) → **Developers → Webhooks → Add endpoint**.
-2. Endpoint URL: the Webhook Relay input URL from step 2.
-3. Events: `checkout.session.completed` and `payment_intent.payment_failed`.
-4. Open the endpoint → **Signing secret** → reveal → copy `whsec_…` into `.env` as
-   `STRIPE_WEBHOOK_SECRET`.
-5. Restart the gateway so it picks up the new env (`make gateway`, or restart `pnpm --filter gateway dev`).
-
-## 4. Pay and verify
+### 4. Pay on the test checkout page
 
 ```sh
 curl -s -X POST http://localhost:4000/payments/checkout-session \
@@ -53,25 +51,53 @@ curl -s -X POST http://localhost:4000/payments/checkout-session \
   -d '{"tier":"coffee"}'
 ```
 
-Open the returned `url`. Pay with card **4242 4242 4242 4242**, any future expiry, any CVC and any postcode. Then check:
+Open the returned `url` (`http://localhost:4000/payments/simulated-checkout/cs_test_sim…`) and
+click **Pay with 4242 4242 4242 4242**. The gateway signs a `checkout.session.completed`
+event and sends it to your Relay URL. Relay forwards it to `/webhooks/stripe`, where it's verified and processed.
 
 | Check                          | Where                                                             |
 | ------------------------------ | ----------------------------------------------------------------- |
-| The delivery shows up          | Webhook Relay dashboard → bucket → logs                           |
-| `signature verified` is logged | `docker logs -f jasdev-gateway-1` (or the `pnpm dev` terminal)    |
-| The order appears              | `curl -s http://localhost:4000/payments/orders/recent`            |
-| The timeline shows the event   | `curl -s http://localhost:4000/lab/payments/timeline/<sessionId>` |
+| Delivery shows up              | Webhook Relay dashboard → bucket `stripe-portfolio` → logs        |
+| `signature verified` is logged | `docker logs jasdev-gateway-1 \| grep "signature verified"`       |
+| Order is `paid`                | `curl -s http://localhost:4000/payments/orders/recent`            |
+| Timeline has the event         | `curl -s http://localhost:4000/lab/payments/timeline/<sessionId>` |
 
-**Idempotency:** in Stripe, open the event and click **Resend**. The gateway answers
-`{"received":true,"duplicate":true}` and logs `duplicate stripe event ignored`. The order
-isn't changed a second time.
+**Idempotency:** on the result page, click **Resend the same event**. The same event id goes
+through Relay again. The gateway answers `duplicate: true`, logs `duplicate stripe event
+ignored`, and the page shows "(duplicate, ignored by the gateway)".
 
-**Failure path (optional):** pay with **4000 0000 0000 0002** (card declined). The
-`payment_intent.payment_failed` event marks a pending order `failed`. A paid order is never
-downgraded.
+**Failure path:** start a new checkout and click **Decline with 4000 0000 0000 0002**. A
+`payment_intent.payment_failed` event marks the order `failed`.
+
+> Leaving `SIMULATED_WEBHOOK_URL` empty sends the signed events straight back to the gateway over
+> loopback, which is handy offline. It just skips Relay.
+
+---
+
+## B. Real Stripe test mode (if you get a Stripe account later)
+
+1. Stripe Dashboard → **Test mode** → **Developers → API keys** → copy `sk_test_…` into `.env`
+   as `STRIPE_SECRET_KEY`. Set `PAYMENTS_MODE=stripe`.
+2. Run `relay forward -b stripe-portfolio http://localhost:4000/webhooks/stripe` and copy the input URL.
+3. Stripe → **Developers → Webhooks → Add endpoint**: use the Relay input URL. Events:
+   `checkout.session.completed`, `payment_intent.payment_failed`.
+4. Copy the endpoint's signing secret (`whsec_…`) into `.env` as `STRIPE_WEBHOOK_SECRET`.
+5. Run `make gateway`, create a checkout (same curl as above), and pay on Stripe's page with
+   **4242 4242 4242 4242** (any future expiry, any CVC).
+6. Same checks as above. For idempotency, use **Resend** on the event in the Stripe Dashboard.
+
+### Docker agent instead of the CLI (`stripe` compose profile)
+
+1. Create an access token at <https://my.webhookrelay.com/tokens>. Set `RELAY_KEY`, `RELAY_SECRET` and
+   `RELAY_BUCKET` in `.env`.
+2. In the bucket, add an **internal output** to `http://gateway:4000/webhooks/stripe`.
+3. `docker compose -f infra/docker-compose.yml --env-file .env --profile gateway --profile stripe up -d --build`
+
+---
 
 ## Troubleshooting
 
-- **400 `Invalid Stripe signature`:** `STRIPE_WEBHOOK_SECRET` doesn't match the endpoint's signing secret, or the gateway wasn't restarted after you changed it.
-- **503 on checkout:** `STRIPE_SECRET_KEY` is missing or invalid (the placeholder `sk_test_replace_me` gives this), or Stripe is unreachable.
-- **Nothing arrives:** check the bucket output destination (`http://gateway:4000/...` for the Docker agent, `http://localhost:4000/...` for the CLI) and that the agent container is running.
+- **400 `Invalid Stripe signature`:** `STRIPE_WEBHOOK_SECRET` doesn't match the signer (Stripe's endpoint secret, or your generated one), or the gateway wasn't restarted after you changed `.env`.
+- **Result page says `unreachable`:** `SIMULATED_WEBHOOK_URL` is wrong, or the container can't reach the internet.
+- **Relay shows the delivery but the gateway doesn't:** `relay forward` must be running and pointed at `http://localhost:4000/webhooks/stripe`.
+- **503 on checkout in stripe mode:** `STRIPE_SECRET_KEY` is missing or invalid.
