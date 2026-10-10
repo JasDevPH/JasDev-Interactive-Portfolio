@@ -3,15 +3,15 @@
 Checkpoint log maintained by Claude Code. Newest checkpoint at the bottom.
 Format follows section 3 of `docs/BUILD_PLAN.md`.
 
-| Phase | Name                                      | Status                                                                       | Branch              |
-| ----- | ----------------------------------------- | ---------------------------------------------------------------------------- | ------------------- |
-| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                                            | `phase-0-scaffold`  |
-| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                                            | `phase-1-infra`     |
-| 2     | Shared contracts                          | ✅ Approved, merged into `master`                                            | `phase-2-contracts` |
-| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                                            | `phase-3-gateway`   |
-| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                                            | `phase-4-auth`      |
-| 5     | Stripe payments showcase (gateway)        | 🟡 Automated tests pass; awaiting manual simulated-mode + Webhook Relay test | `phase-5-payments`  |
-| 6     | FastAPI catalog service (MongoDB + Redis) | ⏳ Not started                                                               | —                   |
+| Phase | Name                                      | Status                                                    | Branch              |
+| ----- | ----------------------------------------- | --------------------------------------------------------- | ------------------- |
+| 0     | Repo scaffold & conventions               | ✅ Approved, merged into `master`                         | `phase-0-scaffold`  |
+| 1     | Local infrastructure (Docker)             | ✅ Approved, merged into `master`                         | `phase-1-infra`     |
+| 2     | Shared contracts                          | ✅ Approved, merged into `master`                         | `phase-2-contracts` |
+| 3     | Express gateway: foundation & security    | ✅ Approved, merged into `master`                         | `phase-3-gateway`   |
+| 4     | Auth & security showcase (gateway)        | ✅ Approved, merged into `master`                         | `phase-4-auth`      |
+| 5     | Stripe payments showcase (gateway)        | 🟡 Automated + Webhook Relay test pass; awaiting approval | `phase-5-payments`  |
+| 6     | FastAPI catalog service (MongoDB + Redis) | ⏳ Not started                                            | —                   |
 
 ---
 
@@ -240,7 +240,10 @@ Branch: phase-4-auth Commit: 48b7c00 (merged into master as 8d885c6)
 
 Branch: phase-5-payments Commit: see `git log` (first commit on the branch)
 
-**Status:** automated tests pass. Waiting for the user's manual test: **simulated mode through Webhook Relay** (section A of `docs/STRIPE_LOCAL_WEBHOOKS.md`).
+**Status:** automated tests pass, and the Webhook Relay test passed (2026-10-10) on the user's machine with their Relay account (bucket `stripe-portfolio`, `relay forward` agent, simulated mode):
+
+- Pay (`evt_sim_97a0b9791ed60c48`): delivered to Webhook Relay with 200. Relay logged `webhook forwarded … status: 200 OK`. The gateway logged `signature verified` and the order became `paid`, appearing in `/payments/orders/recent`.
+- Resend of the same event id: Relay forwarded it again with 200, and the gateway logged `duplicate stripe event ignored`. The timeline still holds 1 event.
 
 **Update (simulated mode, ADR 0003):** the user has no Stripe account (signup unavailable) but has Webhook Relay. They chose "Stripe + simulated mode":
 

@@ -28,13 +28,23 @@ Put it in `.env` as `STRIPE_WEBHOOK_SECRET`, and set `PAYMENTS_MODE=simulated`. 
 
 ### 2. Start Webhook Relay forwarding to the gateway
 
-```sh
-relay login                      # or: export RELAY_KEY=... RELAY_SECRET=...
-relay forward -b stripe-portfolio http://localhost:4000/webhooks/stripe
+Install the CLI once (Windows PowerShell; see webhookrelay.com/docs/installation/cli for macOS/Linux):
+
+```powershell
+iwr https://my.webhookrelay.com/webhookrelay/downloads/install-cli.ps1 -useb | iex
 ```
 
-Copy the public input URL it prints (`https://my.webhookrelay.com/v1/webhooks/<id>`) into
-`.env` as `SIMULATED_WEBHOOK_URL`.
+Create a **standalone token** (key + secret) at <https://my.webhookrelay.com/tokens>. The `sk-whrm-…`
+"API Key" on the dashboard home page is a different credential and does not work with `relay login`.
+
+```sh
+relay login -k <token-key> -s <token-secret>
+relay forward --bucket stripe-portfolio http://localhost:4000/webhooks/stripe
+```
+
+It prints `Listening on https://<id>.hooks.webhookrelay.com`. Copy that URL into `.env` as
+`SIMULATED_WEBHOOK_URL`, and keep the `relay forward` window open (it is the agent that delivers
+to your machine; each delivery is logged as `webhook forwarded ... status: 200 OK`).
 
 ### 3. Start the stack
 
