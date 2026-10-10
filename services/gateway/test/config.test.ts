@@ -64,12 +64,20 @@ describe('loadConfig', () => {
     );
   });
 
+  it('parses the cross-site cookie settings and rejects unknown SameSite values', () => {
+    const { auth } = loadConfig({ ...valid, COOKIE_SAMESITE: 'none', COOKIE_PARTITIONED: 'true' });
+    expect(auth).toMatchObject({ cookieSameSite: 'none', cookiePartitioned: true });
+    expect(() => loadConfig({ ...valid, COOKIE_SAMESITE: 'relaxed' })).toThrow(/COOKIE_SAMESITE/);
+  });
+
   it('maps auth settings with defaults (15 min access, 7 day refresh, host-only cookie)', () => {
     const { auth, purge } = loadConfig(valid);
     expect(auth).toMatchObject({
       accessTtlSeconds: 900,
       refreshTtlDays: 7,
       cookieDomain: undefined,
+      cookieSameSite: 'strict',
+      cookiePartitioned: false,
     });
     expect(auth.loginRateLimit).toEqual({ windowSeconds: 900, max: 5 });
     expect(purge).toEqual({ demoUserTtlHours: 24, intervalMinutes: 15 });

@@ -33,6 +33,7 @@ export async function makeTestApp(
     webServiceKey?: string;
     catalog?: Partial<Config['catalog']>;
     webRevalidateUrl?: string;
+    cookie?: { sameSite?: Config['auth']['cookieSameSite']; partitioned?: boolean };
     /** Override payment settings (mode, simulatedWebhookUrl, ...). */
     stripe?: Partial<Config['stripe']>;
     paymentsProvider?: PaymentsProvider;
@@ -50,6 +51,8 @@ export async function makeTestApp(
       ...base.auth,
       loginRateLimit: { ...base.auth.loginRateLimit, max: overrides.loginMax ?? 1000 },
       registerRateLimit: { ...base.auth.registerRateLimit, max: overrides.registerMax ?? 1000 },
+      cookieSameSite: overrides.cookie?.sameSite ?? base.auth.cookieSameSite,
+      cookiePartitioned: overrides.cookie?.partitioned ?? base.auth.cookiePartitioned,
     },
     catalog: { ...base.catalog, ...overrides.catalog },
     // Never call a real website from tests unless a test opts in.

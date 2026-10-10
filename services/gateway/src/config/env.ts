@@ -42,6 +42,14 @@ const EnvSchema = z
     REFRESH_TOKEN_TTL_DAYS: intFromString(1, 30).default(7),
     /** Optional cookie Domain for cross-subdomain auth in prod; empty = host-only cookie. */
     COOKIE_DOMAIN: z.string().trim().default(''),
+    /**
+     * Strict when the frontends share the API's site (localhost, or one custom domain). `none`
+     * when they are on other sites (e.g. *.vercel.app -> *.up.railway.app); CSRF is then blocked
+     * by the CORS allowlist, which rejects requests from any other Origin before the route runs.
+     */
+    COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('strict'),
+    /** Partitioned (CHIPS): the cross-site cookie is keyed to the frontend site that set it. */
+    COOKIE_PARTITIONED: z.enum(['true', 'false']).default('false'),
     LOGIN_RATE_LIMIT_MAX: intFromString(1, 1000).default(5),
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(900),
     REGISTER_RATE_LIMIT_MAX: intFromString(1, 1000).default(10),
@@ -134,6 +142,8 @@ export type Config = {
     accessTtlSeconds: number;
     refreshTtlDays: number;
     cookieDomain: string | undefined;
+    cookieSameSite: 'strict' | 'lax' | 'none';
+    cookiePartitioned: boolean;
     loginRateLimit: { windowSeconds: number; max: number };
     registerRateLimit: { windowSeconds: number; max: number };
   };
@@ -194,6 +204,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       accessTtlSeconds: e.JWT_ACCESS_TTL_SECONDS,
       refreshTtlDays: e.REFRESH_TOKEN_TTL_DAYS,
       cookieDomain: e.COOKIE_DOMAIN || undefined,
+      cookieSameSite: e.COOKIE_SAMESITE,
+      cookiePartitioned: e.COOKIE_PARTITIONED === 'true',
       loginRateLimit: {
         windowSeconds: e.LOGIN_RATE_LIMIT_WINDOW_SECONDS,
         max: e.LOGIN_RATE_LIMIT_MAX,

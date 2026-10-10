@@ -21,15 +21,25 @@ export function readCookie(header: string | undefined, name: string): string | u
 
 /**
  * Refresh cookie: HttpOnly (no JS access), Secure (HTTPS only; browsers treat localhost as
- * secure), SameSite=Strict (never sent cross-site, so no CSRF on /auth/refresh), and scoped to
- * /auth so it is not sent with any other request.
+ * secure), scoped to /auth so it is not sent with any other request.
+ *
+ * SameSite is Strict by default (never sent cross-site). Production on platform domains, where
+ * the frontends and the API are different sites, uses `none` + Partitioned; CSRF is then still
+ * blocked because the CORS allowlist rejects every other Origin with a 403.
  */
-export function refreshCookieOptions(domain: string | undefined): CookieOptions {
+export type RefreshCookieConfig = {
+  domain?: string | undefined;
+  sameSite?: 'strict' | 'lax' | 'none';
+  partitioned?: boolean;
+};
+
+export function refreshCookieOptions(c: RefreshCookieConfig = {}): CookieOptions {
   return {
     httpOnly: true,
     secure: true,
-    sameSite: 'strict',
+    sameSite: c.sameSite ?? 'strict',
     path: '/auth',
-    ...(domain ? { domain } : {}),
+    ...(c.domain ? { domain: c.domain } : {}),
+    ...(c.partitioned ? { partitioned: true } : {}),
   };
 }

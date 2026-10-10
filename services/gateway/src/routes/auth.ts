@@ -9,7 +9,12 @@ import {
 import { Router, type Request, type RequestHandler, type Response } from 'express';
 
 import type { AuthService, Session } from '../auth/service.ts';
-import { readCookie, REFRESH_COOKIE, refreshCookieOptions } from '../lib/cookies.ts';
+import {
+  readCookie,
+  REFRESH_COOKIE,
+  refreshCookieOptions,
+  type RefreshCookieConfig,
+} from '../lib/cookies.ts';
 import { HttpError } from '../lib/errors.ts';
 import type { TokenService } from '../lib/tokens.ts';
 import { getAuth } from '../middleware/requireAuth.ts';
@@ -21,7 +26,7 @@ export type AuthRouterDeps = {
   loginLimiter: RequestHandler;
   registerLimiter: RequestHandler;
   theftLimiter: RequestHandler;
-  cookieDomain: string | undefined;
+  cookie: RefreshCookieConfig;
   refreshTtlDays: number;
 };
 
@@ -47,7 +52,7 @@ function parseCredentials(body: unknown) {
 
 export function authRouter(deps: AuthRouterDeps): Router {
   const router = Router();
-  const cookieOpts = refreshCookieOptions(deps.cookieDomain);
+  const cookieOpts = refreshCookieOptions(deps.cookie);
 
   const sendSession = (res: Response, status: number, session: Session) => {
     res.cookie(REFRESH_COOKIE, session.refreshToken, {

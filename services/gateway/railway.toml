@@ -1,0 +1,14 @@
+# Railway service "gateway". Settings > Root Directory: /   Config file: /services/gateway/railway.toml
+# The image builds from the repo root (it needs packages/contracts).
+# Migrations are NOT run here: the running service only gets the DML-only app role
+# (run `make prod-migrate` before deploying a schema change; see docs/DEPLOY.md).
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "services/gateway/Dockerfile"
+watchPatterns = ["/services/gateway/**", "/packages/contracts/**", "/pnpm-lock.yaml"]
+
+[deploy]
+healthcheckPath = "/ready"
+healthcheckTimeout = 120
+restartPolicyType = "ON_FAILURE"
+restartPolicyMaxRetries = 5

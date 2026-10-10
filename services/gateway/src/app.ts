@@ -138,7 +138,11 @@ export function createApp({
         keyPrefix: `${config.rateLimit.keyPrefix}:register`,
         failClosed: true,
       }),
-      cookieDomain: config.auth.cookieDomain,
+      cookie: {
+        domain: config.auth.cookieDomain,
+        sameSite: config.auth.cookieSameSite,
+        partitioned: config.auth.cookiePartitioned,
+      },
       refreshTtlDays: config.auth.refreshTtlDays,
     }),
   );
