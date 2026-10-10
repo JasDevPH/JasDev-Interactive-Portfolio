@@ -23,6 +23,9 @@ RUN groupadd --system --gid 10001 app \
  && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app
 # The virtualenv (with the installed package) is root-owned and read-only for the app user.
 COPY --from=build /opt/venv /opt/venv
+# Seed job (`python /app/scripts/seed.py`), used by the compose `catalog-seed` service.
+COPY scripts /app/scripts
+COPY seed /app/seed
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \

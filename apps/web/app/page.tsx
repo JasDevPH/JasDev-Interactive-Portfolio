@@ -5,13 +5,14 @@ import { BentoGrid } from '@/components/bento-grid';
 import { ProjectCard } from '@/components/project-card';
 import { Container, SectionHeading } from '@/components/section';
 import { Button } from '@/components/ui/button';
-import { getProjects } from '@/lib/catalog';
+import { avoidEmptyPrerender, getProjects } from '@/lib/catalog';
 import { site, skills } from '@/lib/site';
 
 export const revalidate = 60;
 
 export default async function HomePage() {
-  const { data: projects } = await getProjects();
+  const { data: projects, ok } = await getProjects();
+  if (!ok) await avoidEmptyPrerender();
   const featured = projects.filter((p) => p.featured).slice(0, 4);
 
   return (

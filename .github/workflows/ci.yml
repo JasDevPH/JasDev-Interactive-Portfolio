@@ -1,0 +1,255 @@
+# CI: static checks, tests against real Postgres/Mongo/Redis, dependency audits, image builds
+# with a Trivy scan, and a full-stack smoke test from a clean checkout.
+# Every third-party action is pinned to a commit SHA (tag in the comment). No secrets are used:
+# the jobs run on the placeholder values from .env.example.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_VERSION: '0.13.0'
+  FORCE_COLOR: '1'
+
+jobs:
+  static:
+    name: Lint, typecheck, format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: services/catalog/uv.lock
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: services/engine/go.mod
+          cache-dependency-path: services/engine/go.sum
+      - run: pnpm install --frozen-lockfile
+      - name: Lint (ESLint + Redocly, ruff, gofmt/vet/staticcheck)
+        run: make lint
+      - name: Typecheck (tsc, mypy --strict, go build)
+        run: make typecheck
+      - name: Format check (Prettier)
+        run: pnpm fmt:check
+
+  test:
+    name: Tests (all workspaces)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Same images and placeholder credentials as infra/docker-compose.yml and .env.example.
+    services:
+      postgres:
+        image: postgres:16.15-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: change-me-superuser
+          POSTGRES_DB: jasdev
+          APP_DB_USER: jasdev_app
+          APP_DB_PASSWORD: change-me-app
+          MIGRATOR_DB_USER: jasdev_migrator
+          MIGRATOR_DB_PASSWORD: change-me-migrator
+          POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d jasdev" --health-interval 5s
+          --health-timeout 3s --health-retries 20
+      mongo:
+        image: mongo:7.0.43
+        env:
+          MONGO_INITDB_ROOT_USERNAME: root
+          MONGO_INITDB_ROOT_PASSWORD: change-me-mongo
+          MONGO_APP_USER: catalog_app
+          MONGO_APP_PASSWORD: change-me-catalog
+          MONGO_DB: catalog
+        ports: ['27017:27017']
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ ping: 1 }).ok'"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7.4.11-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping || redis-cli -a change-me-redis --no-auth-warning ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: services/catalog/uv.lock
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: services/engine/go.mod
+          cache-dependency-path: services/engine/go.sum
+      - run: pnpm install --frozen-lockfile
+      - name: Create .env from the placeholders
+        run: cp .env.example .env
+      - name: Least-privilege roles and users (infra/*/init)
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+          MONGO_CONTAINER: ${{ job.services.mongo.id }}
+          REDIS_CONTAINER: ${{ job.services.redis.id }}
+          REDIS_PASSWORD: change-me-redis
+        run: bash scripts/ci-init-services.sh
+      - name: Migrations (gateway, engine) as the migrator role
+        run: |
+          pnpm --filter gateway db:migrate
+          set -a && . ./.env && set +a
+          (cd services/engine && go run ./cmd/engine migrate)
+      - name: Start the catalog (the gateway tests call it)
+        working-directory: services/catalog
+        run: |
+          nohup uv run --env-file ../../.env uvicorn catalog.main:create_app --factory \
+            --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/catalog.log" 2>&1 &
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:8000/ready > /dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/catalog.log"; exit 1
+      - name: JS tests (contracts, gateway, web, dashboard)
+        run: pnpm test
+      - name: Catalog tests (pytest)
+        working-directory: services/catalog
+        run: uv run --env-file ../../.env pytest -q
+      - name: Engine tests (go test -race)
+        run: |
+          set -a && . ./.env && set +a
+          cd services/engine && go test -race -count=1 ./...
+      - name: Catalog log
+        if: failure()
+        run: cat "$RUNNER_TEMP/catalog.log" || true
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+        with:
+          version: ${{ env.UV_VERSION }}
+      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: services/engine/go.mod
+          cache-dependency-path: services/engine/go.sum
+      # Every dependency, dev tooling included. Reviewed exceptions live in pnpm-workspace.yaml
+      # (auditConfig.ignoreGhsas), each with its justification.
+      - name: pnpm audit (all dependencies, moderate and above)
+        run: pnpm audit --audit-level=moderate
+      - name: pip-audit (catalog, locked and hashed)
+        working-directory: services/catalog
+        env:
+          # FORCE_COLOR would put ANSI codes into the exported file.
+          FORCE_COLOR: ''
+          NO_COLOR: '1'
+        run: |
+          uv export --frozen --no-dev --no-emit-project --no-header --format requirements-txt \
+            > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit==2.10.1 --require-hashes --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+      - name: govulncheck (engine)
+        working-directory: services/engine
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.8.0 ./...
+
+  images:
+    name: Image ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: gateway
+            context: .
+            dockerfile: services/gateway/Dockerfile
+          - image: catalog
+            context: services/catalog
+            dockerfile: services/catalog/Dockerfile
+          - image: engine
+            context: services/engine
+            dockerfile: services/engine/Dockerfile
+          - image: web
+            context: .
+            dockerfile: apps/web/Dockerfile
+          - image: dashboard
+            context: .
+            dockerfile: apps/dashboard/Dockerfile
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.dockerfile }}
+          tags: jasdev/${{ matrix.image }}:ci
+          load: true
+          push: false
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - name: Trivy scan (fixable HIGH/CRITICAL fail the build)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          version: v0.75.0
+          image-ref: jasdev/${{ matrix.image }}:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          format: table
+
+  stack:
+    name: Full stack from a clean checkout
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: make env && make full (one command brings everything up healthy)
+        run: make env && make full
+      - name: Smoke test
+        run: |
+          curl -fsS http://localhost:4000/ready
+          curl -fsS http://localhost:8000/ready
+          curl -fsS http://localhost:8080/ready
+          curl -fsS http://localhost:3000/ | grep -q 'Synvora'
+          curl -fsS http://localhost:3000/projects | grep -q 'FieldSync'
+          curl -fsS http://localhost:5173/orders | grep -q '<div id="root">'
+          curl -fsSI http://localhost:5173/ | grep -qi 'content-security-policy'
+      - name: Container status and logs
+        if: always()
+        run: |
+          docker compose -p jasdev -f infra/docker-compose.yml --env-file .env --profile full ps -a
+          docker compose -p jasdev -f infra/docker-compose.yml --env-file .env --profile full logs --tail 80

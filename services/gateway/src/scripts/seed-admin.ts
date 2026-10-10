@@ -21,6 +21,11 @@ async function main(): Promise<number> {
     console.error('DATABASE_URL, ADMIN_EMAIL and ADMIN_PASSWORD (>= 12 chars) are required');
     return 1;
   }
+  // Same rule as the other secrets: no known placeholder password outside development.
+  if (process.env.NODE_ENV === 'production' && /^change-me/i.test(parsed.data.password)) {
+    console.error('ADMIN_PASSWORD is a placeholder; set a real one (make env generates one)');
+    return 1;
+  }
   const pool = createPool(databaseUrl);
   try {
     const passwordHash = await hashPassword(parsed.data.password);

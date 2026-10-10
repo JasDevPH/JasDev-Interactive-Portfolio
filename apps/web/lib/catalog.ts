@@ -4,6 +4,8 @@
  * validated against the shared zod contracts, so a drifting API fails loudly here.
  */
 import { Project, ProjectList, StackCount, type Project as ProjectT } from '@jasdev/contracts';
+import { PHASE_PRODUCTION_BUILD } from 'next/constants';
+import { connection } from 'next/server';
 import { z } from 'zod';
 
 const REVALIDATE_SECONDS = 60;
@@ -19,6 +21,15 @@ async function getJson(path: string): Promise<{ status: number; body: unknown }>
     signal: AbortSignal.timeout(5_000),
   });
   return { status: res.status, body: res.status === 204 ? null : await res.json() };
+}
+
+/**
+ * If the catalog is unreachable while `next build` prerenders (e.g. inside `docker build`), do
+ * not bake an empty catalog into the static page: opt the route into per-request rendering.
+ * Call it from page render code (not generateStaticParams). At runtime it is a no-op.
+ */
+export async function avoidEmptyPrerender(): Promise<void> {
+  if (process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD) await connection();
 }
 
 export type CatalogResult<T> = { data: T; ok: true } | { data: T; ok: false };
@@ -39,14 +50,21 @@ export async function getProjects(): Promise<CatalogResult<ProjectT[]>> {
     }
     return { data: items, ok: true };
   } catch (err) {
-    console.error('catalog: getProjects failed', err);
+    console.error('catalog: getProjects failed', err instanceof Error ? err.message : err);
     return { data: [], ok: false };
   }
 }
 
 /** One project, `null` when it does not exist. Throws only if the catalog is unreachable. */
 export async function getProject(slug: string): Promise<ProjectT | null> {
-  const { status, body } = await getJson(`/projects/${encodeURIComponent(slug)}`);
+  let res: Awaited<ReturnType<typeof getJson>>;
+  try {
+    res = await getJson(`/projects/${encodeURIComponent(slug)}`);
+  } catch (err) {
+    await avoidEmptyPrerender();
+    throw err;
+  }
+  const { status, body } = res;
   if (status === 404 || status === 400) return null;
   if (status !== 200) throw new Error(`catalog responded ${status}`);
   return Project.parse(body);

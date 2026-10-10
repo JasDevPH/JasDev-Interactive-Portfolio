@@ -3,21 +3,23 @@
 
 SHELL := /bin/sh
 COMPOSE_FILE := infra/docker-compose.yml
-COMPOSE := docker compose -f $(COMPOSE_FILE) --env-file .env
+# Compose project name (override to run an isolated copy, e.g. `make full PROJECT=jasdev-fresh`).
+PROJECT ?= jasdev
+COMPOSE := docker compose -p $(PROJECT) -f $(COMPOSE_FILE) --env-file .env
 UV ?= uv
 CATALOG := cd services/catalog &&
 ENGINE := cd services/engine &&
 
 .DEFAULT_GOAL := help
-.PHONY: help env up gateway catalog engine stack polyglot web e2e dashboard e2e-dashboard lighthouse migrate seed seed-admin down logs ps check-infra \
+.PHONY: help env up gateway catalog engine stack polyglot full web e2e dashboard e2e-dashboard lighthouse migrate seed seed-admin down logs ps check-infra \
 	test test-catalog test-engine lint lint-catalog lint-engine \
 	typecheck typecheck-catalog typecheck-engine fmt
 
 help: ## Show available targets
 	@grep -E '^[a-z0-9-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-18s %s\n", $$1, $$2}'
 
-env: ## Create .env from .env.example if missing (placeholder dev secrets)
-	@[ -f .env ] || { cp .env.example .env && echo "created .env from .env.example (edit secrets as needed)"; }
+env: ## Create .env from .env.example if missing, with random secrets
+	@bash scripts/gen-env.sh
 
 up: env ## Start local infrastructure (Postgres, Mongo, Redis) and wait until healthy
 	$(COMPOSE) up -d --wait
@@ -30,6 +32,11 @@ catalog: env ## Build and start the catalog container
 
 engine: env ## Build and start the engine container (runs migrations first)
 	$(COMPOSE) --profile engine up -d --build --wait engine
+
+full: env ## Build and start EVERYTHING: databases, 3 services, web (:3000) and dashboard (:5173)
+	WEB_REVALIDATE_URL_DOCKER=http://web:3000/api/revalidate $(COMPOSE) --profile full up -d --build --wait --wait-timeout 300
+	@echo "Site: http://localhost:3000  Dashboard: http://localhost:5173"
+	@echo "Dashboard admin: $$(sed -n 's/^ADMIN_EMAIL=//p' .env) (password: ADMIN_PASSWORD in .env)"
 
 stack: env ## Build and start gateway, catalog and engine together
 	$(COMPOSE) --profile full up -d --build --wait gateway catalog engine
@@ -49,8 +56,8 @@ dashboard: ## Production build of the admin dashboard (apps/dashboard)
 e2e-dashboard: ## Dashboard Playwright tests (run `make stack seed seed-admin web dashboard` first)
 	pnpm --filter dashboard test:e2e
 
-lighthouse: ## Lighthouse CI budgets: performance >= 90, accessibility >= 95 (run `make web` first)
-	pnpm --filter @jasdev/web lhci
+lighthouse: ## Lighthouse budgets: performance >= 90, accessibility >= 95 (run `make web` first)
+	pnpm --filter @jasdev/web lighthouse
 
 migrate: env ## Apply gateway DB migrations locally (as the migrator role)
 	pnpm --filter gateway db:migrate

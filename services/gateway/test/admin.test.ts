@@ -102,10 +102,6 @@ describe('GET /admin/orders', () => {
 
 describe('admin project CRUD (gateway -> catalog with service key)', () => {
   it('lists, creates, updates and deletes; each write revalidates the website', async () => {
-    const list = await asAdmin(request(ctx.app).get('/admin/projects'));
-    expect(list.status).toBe(200);
-    expect(z.array(Project).parse(list.body).length).toBeGreaterThan(0);
-
     const slug = `admin-e2e-${randomUUID().slice(0, 8)}`;
     slugs.push(slug);
     const before = hits.length;
@@ -121,6 +117,15 @@ describe('admin project CRUD (gateway -> catalog with service key)', () => {
     });
     expect(created.status).toBe(201);
     expect(Project.parse(created.body).slug).toBe(slug);
+
+    const list = await asAdmin(request(ctx.app).get('/admin/projects'));
+    expect(list.status).toBe(200);
+    expect(
+      z
+        .array(Project)
+        .parse(list.body)
+        .map((p) => p.slug),
+    ).toContain(slug);
 
     const patched = await asAdmin(request(ctx.app).patch(`/admin/projects/${slug}`)).send({
       title: 'Renamed by admin',
@@ -157,16 +162,21 @@ describe('admin project CRUD (gateway -> catalog with service key)', () => {
   });
 
   it('relays catalog conflicts (duplicate slug -> 409) and does not revalidate', async () => {
-    const before = hits.length;
-    const dup = await asAdmin(request(ctx.app).post('/admin/projects')).send({
+    const slug = `admin-dup-${randomUUID().slice(0, 8)}`;
+    slugs.push(slug);
+    const input = {
       title: 'Dup',
-      slug: 'synvora',
+      slug,
       summary: 'Duplicate slug.',
       role: 'Developer',
       stack: ['TS'],
       category: 'web',
       year: 2026,
-    });
+    };
+    expect((await asAdmin(request(ctx.app).post('/admin/projects')).send(input)).status).toBe(201);
+    await new Promise((r) => setTimeout(r, 100)); // let the create's revalidation land
+    const before = hits.length;
+    const dup = await asAdmin(request(ctx.app).post('/admin/projects')).send(input);
     expect(dup.status).toBe(409);
     expect(ApiError.parse(dup.body).error.code).toBe('CONFLICT');
     expect(hits.length).toBe(before);

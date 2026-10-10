@@ -4,7 +4,5 @@
 .mypy_cache
 .ruff_cache
 tests
-scripts
-seed
 .env
 .env.*

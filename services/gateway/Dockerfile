@@ -14,6 +14,11 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
     pnpm install --frozen-lockfile --prod --filter @jasdev/gateway...
 
 FROM node:24.21-alpine AS runtime
+# The runtime never uses npm/corepack: drop them (and their bundled deps) to shrink the attack
+# surface, and pick up Alpine security fixes released after the base image.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+    /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack
 ENV NODE_ENV=production
 WORKDIR /app
 # Code and dependencies stay root-owned and read-only for the runtime user.
