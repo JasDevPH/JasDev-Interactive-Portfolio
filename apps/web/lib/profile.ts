@@ -75,7 +75,7 @@ export const experience: Experience[] = [
     type: 'Freelance',
     period: 'Nov 2025 – Aug 2026',
     headline:
-      'Custom CMS integrated with Webflow, Prisma on Neon Postgres, Lemon Squeezy payments.',
+      'Custom CMS integrated with Webflow, Prisma on Neon Postgres, Stripe payments with Lemon Squeezy as backup.',
     points: [
       {
         text: 'Built a custom content management system integrated with Webflow using React, TypeScript, Next.js, Tailwind CSS and Redux for state management.',
@@ -84,7 +84,7 @@ export const experience: Experience[] = [
         text: 'Architected a scalable back end with Prisma ORM and PostgreSQL (Neon) for efficient data modeling.',
       },
       {
-        text: 'Integrated Lemon Squeezy as the payment gateway for secure digital product transactions.',
+        text: 'Integrated Stripe as the primary payment gateway, with Lemon Squeezy as a backup, for secure digital product transactions.',
       },
     ],
     stack: [
@@ -96,6 +96,7 @@ export const experience: Experience[] = [
       'Prisma',
       'PostgreSQL (Neon)',
       'Webflow',
+      'Stripe',
       'Lemon Squeezy',
     ],
   },
