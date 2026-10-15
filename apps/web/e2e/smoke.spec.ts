@@ -48,12 +48,16 @@ test.describe('projects', () => {
     await expect(cards).toHaveCount(total);
   });
 
-  test('search filters by keyword and shows an empty state', async ({ page }) => {
+  test('search filters by keyword and shows an empty state', async ({ page, request }) => {
+    const catalog = process.env.WEB_CATALOG_URL ?? 'http://localhost:8000';
+    const res = await request.get(`${catalog}/projects?q=payroll&limit=50`);
+    const n = ((await res.json()) as { items: unknown[] }).items.length;
+    expect(n).toBeGreaterThan(0);
     await page.goto('/projects');
     const search = page.getByTestId('project-search');
-    await search.fill('trading');
-    await expect(page).toHaveURL(/q=trading/);
-    await expect(page.getByTestId('project-card')).toHaveCount(2);
+    await search.fill('payroll');
+    await expect(page).toHaveURL(/q=payroll/);
+    await expect(page.getByTestId('project-card')).toHaveCount(n);
     await search.fill('zzzz-no-such-project');
     await expect(page.getByText('No projects match these filters.')).toBeVisible();
   });
@@ -71,12 +75,13 @@ test.describe('projects', () => {
 
 test.describe('case study', () => {
   test('renders problem, architecture diagram, stack and highlights', async ({ page }) => {
-    await page.goto('/projects/synvora');
-    await expect(page.getByRole('heading', { level: 1, name: 'Synvora' })).toBeVisible();
+    await page.goto('/projects/cortex-path');
+    await expect(page.getByRole('heading', { level: 1, name: 'CortexPath' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'The problem' })).toBeVisible();
     const diagram = page.getByRole('list', { name: /Architecture/ });
-    await expect(diagram.getByRole('listitem')).toHaveCount(3);
-    await expect(diagram).toContainText('FastAPI');
+    await expect(diagram.getByRole('listitem')).toHaveCount(6);
+    await expect(diagram).toContainText('pgvector');
+    await expect(page.locator('ul[aria-label="Screenshots"] img')).toHaveCount(2);
     await expect(page.getByRole('heading', { name: 'Tech stack' })).toBeVisible();
   });
 
@@ -144,7 +149,7 @@ test('security headers are set', async ({ request }) => {
 test('SEO routes respond', async ({ request }) => {
   const sitemap = await request.get('/sitemap.xml');
   expect(sitemap.status()).toBe(200);
-  expect(await sitemap.text()).toContain('/projects/synvora');
+  expect(await sitemap.text()).toContain('/projects/cortex-path');
   expect((await request.get('/robots.txt')).status()).toBe(200);
   const og = await request.get('/opengraph-image');
   expect(og.status()).toBe(200);

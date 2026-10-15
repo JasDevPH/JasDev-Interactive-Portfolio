@@ -8,7 +8,7 @@ chat with the whole codebase.
 | ------ | ---------------------------------------------------------------- |
 | Live   | https://cortex-path.up.railway.app                               |
 | Type   | AI product (web + mobile), 2026                                  |
-| Role   | Full-stack developer                                             |
+| Role   | Team & developer lead                                            |
 | Source | `C:\Users\JAY\cortex-path` (npm workspaces monorepo, 83 commits) |
 
 ## The problem

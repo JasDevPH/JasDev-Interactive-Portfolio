@@ -1,5 +1,5 @@
 /**
- * Site-wide content. Items marked PLACEHOLDER are waiting for Jay's real copy.
+ * Site-wide content. Résumé details (experience, education, awards) live in lib/profile.ts.
  */
 export const site = {
   name: 'JasDev',
@@ -8,12 +8,11 @@ export const site = {
   tagline:
     'From secure APIs and payments to polished, fast interfaces, with a live Lab that proves every skill against real backends.',
   description:
-    'Portfolio and live Lab of Jay (JasDev), a full-stack developer working with Next.js, TypeScript, Python, Go, Postgres, MongoDB and Redis.',
+    'Portfolio and live Lab of Jay Arnon Sinahunon (JasDev), a full-stack developer from Antipolo City, Philippines, working with Next.js, TypeScript, Python, Go, Postgres, MongoDB and Redis.',
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
-  // PLACEHOLDER: real profile links.
   links: {
     github: 'https://github.com/JasDevPH',
-    email: 'mailto:hello@example.com',
+    email: 'mailto:jaysinahunon41@gmail.com',
   },
 } as const;
 

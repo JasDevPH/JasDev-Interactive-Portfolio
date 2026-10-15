@@ -1,170 +1,225 @@
 [
   {
-    "title": "FieldSync AI Construction ERP",
-    "slug": "fieldsync-ai-construction-erp",
-    "summary": "PLACEHOLDER: AI-assisted ERP for construction firms covering site reports, materials and crews. Jay to confirm.",
-    "role": "Full-stack developer (placeholder)",
-    "stack": ["Next.js", "TypeScript", "PostgreSQL", "OpenAI"],
-    "category": "enterprise",
+    "title": "CortexPath",
+    "slug": "cortex-path",
+    "summary": "AI codebase-intelligence platform: point it at a local project and it ingests every file, writes plain-English logic summaries, maps the dependency graph with a \"blast radius\" view, and lets you chat with the whole codebase through retrieval-augmented generation.",
+    "role": "Team & developer lead",
+    "stack": [
+      "Next.js 16",
+      "React 19",
+      "TypeScript",
+      "Vercel AI SDK",
+      "Groq",
+      "Transformers.js",
+      "PostgreSQL",
+      "pgvector",
+      "Prisma",
+      "Better Auth",
+      "React Flow",
+      "TanStack Query",
+      "Tailwind CSS 4",
+      "shadcn/ui",
+      "Expo",
+      "React Native",
+      "Railway"
+    ],
+    "category": "ai",
     "highlights": [
-      "PLACEHOLDER: offline-first daily site reports",
-      "PLACEHOLDER: AI summaries of field logs"
+      "Folder ingestion in the browser, processed server-side in batches with live progress; ts-morph extracts imports and exports for every file.",
+      "Logic Summaries: per-file AI breakdown of purpose, exports, security notes and architectural role, cached after the first run.",
+      "Enhancement Studio generates ready-to-paste prompts for five goals: security fix, optimization, system design, blast radius and mentor challenge.",
+      "Interactive architecture map (React Flow + dagre layout): click a file and every dependent animates red to show the impact of a change.",
+      "RAG chat with multiple sessions: embeddings are computed locally with Transformers.js (all-MiniLM-L6-v2) and searched with pgvector, no paid embedding API.",
+      "Model fallback chain on Groq (Qwen 3.8 27B, then GPT-OSS 120B and 20B) with per-user daily quotas tracked in Postgres.",
+      "Companion mobile app built with Expo Router, React Native and NativeWind."
     ],
     "metrics": [
       {
-        "label": "Users",
-        "value": "TBD"
+        "label": "Commits",
+        "value": "83"
+      },
+      {
+        "label": "AI models in fallback chain",
+        "value": "3"
+      },
+      {
+        "label": "Embedding dimensions",
+        "value": "384"
+      },
+      {
+        "label": "Apps",
+        "value": "Web + mobile"
       }
     ],
-    "links": {},
-    "images": [],
-    "featured": false,
+    "links": {
+      "live": "https://cortex-path.up.railway.app"
+    },
+    "images": [
+      {
+        "src": "/projects/cortex-path/landing.jpg",
+        "alt": "CortexPath landing page with the live architecture-map preview"
+      },
+      {
+        "src": "/projects/cortex-path/auth.jpg",
+        "alt": "Unified sign-in and sign-up page (Better Auth)"
+      }
+    ],
+    "featured": true,
     "year": 2026,
-    "problem": "PLACEHOLDER: construction teams track site progress on paper and spreadsheets, so reports arrive late and errors are costly.",
-    "solution": "PLACEHOLDER: an ERP with offline-first daily reports and AI summaries for project managers.",
+    "problem": "Joining an unfamiliar codebase means hours of reading files just to learn what talks to what. Generic AI chat tools have no memory of the project, hallucinate file names, and give no picture of how a change ripples through the system.",
+    "solution": "CortexPath turns a local folder into a searchable knowledge base. Each file is parsed for its imports and exports, summarized by an LLM, and embedded locally into pgvector. A dependency graph shows the blast radius of any file, and a chat assistant answers questions with retrieval over the ingested code, so answers cite the real project instead of guessing. Per-user quotas and a model fallback chain keep it usable on a free AI tier.",
     "architecture": [
       {
-        "layer": "Frontend",
-        "tech": ["Next.js", "TypeScript"]
+        "layer": "Web",
+        "tech": [
+          "Next.js 16",
+          "React 19",
+          "React Flow",
+          "TanStack Query",
+          "Tailwind CSS 4"
+        ]
+      },
+      {
+        "layer": "Mobile",
+        "tech": [
+          "Expo",
+          "React Native",
+          "NativeWind"
+        ]
       },
       {
         "layer": "API",
-        "tech": ["Next.js Route Handlers"]
+        "tech": [
+          "Next.js route handlers",
+          "Better Auth",
+          "ts-morph"
+        ]
       },
       {
         "layer": "AI",
-        "tech": ["OpenAI"]
+        "tech": [
+          "Vercel AI SDK",
+          "Groq",
+          "Transformers.js"
+        ]
       },
       {
         "layer": "Data",
-        "tech": ["PostgreSQL"]
+        "tech": [
+          "PostgreSQL",
+          "pgvector",
+          "Prisma"
+        ]
+      },
+      {
+        "layer": "Hosting",
+        "tech": [
+          "Railway"
+        ]
       }
     ]
   },
   {
-    "title": "Synvora",
-    "slug": "synvora",
-    "summary": "PLACEHOLDER: AI trading journal that tags trades and surfaces performance patterns. Jay to confirm.",
-    "role": "Founder & full-stack developer (placeholder)",
-    "stack": ["React", "TypeScript", "FastAPI", "PostgreSQL"],
-    "category": "saas",
-    "highlights": [
-      "PLACEHOLDER: automatic trade tagging",
-      "PLACEHOLDER: weekly AI performance review"
+    "title": "Black Fox Inspection",
+    "slug": "black-fox-inspection",
+    "summary": "Marketing website for a Canadian lift-equipment inspection company: services for cranes, aerial lifts, telehandlers and oilfield equipment, the CSA/ASME/ANSI codes they inspect to, a project gallery, and a three-step \"book an inspection\" flow.",
+    "role": "Front-end developer",
+    "stack": [
+      "Next.js 16",
+      "React 19",
+      "TypeScript",
+      "Tailwind CSS 4",
+      "Prisma",
+      "Lucide",
+      "Vercel",
+      "Speed Insights"
     ],
-    "metrics": [],
-    "links": {},
-    "images": [],
-    "featured": false,
-    "year": 2026,
-    "problem": "PLACEHOLDER: traders journal inconsistently and miss patterns in their own performance.",
-    "solution": "PLACEHOLDER: a journal that tags trades automatically and generates weekly AI reviews.",
-    "architecture": [
-      {
-        "layer": "Frontend",
-        "tech": ["React", "TypeScript"]
-      },
-      {
-        "layer": "API",
-        "tech": ["FastAPI"]
-      },
-      {
-        "layer": "Data",
-        "tech": ["PostgreSQL"]
-      }
-    ]
-  },
-  {
-    "title": "AuthForge Social",
-    "slug": "authforge-social",
-    "summary": "PLACEHOLDER: social platform on AWS focused on secure authentication flows. Jay to confirm.",
-    "role": "Full-stack developer (placeholder)",
-    "stack": ["AWS", "Node.js", "React", "DynamoDB"],
-    "category": "web",
-    "highlights": ["PLACEHOLDER: Cognito-based auth with MFA"],
-    "metrics": [],
-    "links": {},
-    "images": [],
-    "featured": false,
-    "year": 2025,
-    "problem": "PLACEHOLDER: social apps often get authentication and account security wrong.",
-    "solution": "PLACEHOLDER: a social platform on AWS with managed auth and MFA.",
-    "architecture": [
-      {
-        "layer": "Frontend",
-        "tech": ["React"]
-      },
-      {
-        "layer": "API",
-        "tech": ["Node.js", "AWS Lambda"]
-      },
-      {
-        "layer": "Auth",
-        "tech": ["Amazon Cognito"]
-      },
-      {
-        "layer": "Data",
-        "tech": ["DynamoDB"]
-      }
-    ]
-  },
-  {
-    "title": "JAOS Marketing",
-    "slug": "jaos-marketing",
-    "summary": "PLACEHOLDER: AI SaaS that helps marketing agencies plan and generate campaign content. Jay to confirm.",
-    "role": "Full-stack developer (placeholder)",
-    "stack": ["Next.js", "TypeScript", "Stripe", "OpenAI"],
-    "category": "saas",
-    "highlights": ["PLACEHOLDER: multi-client agency workspaces"],
-    "metrics": [],
-    "links": {},
-    "images": [],
-    "featured": false,
-    "year": 2025,
-    "problem": "PLACEHOLDER: agencies spend hours planning and drafting campaign content for many clients.",
-    "solution": "PLACEHOLDER: multi-client workspaces with AI-assisted campaign planning and billing.",
-    "architecture": [
-      {
-        "layer": "Frontend",
-        "tech": ["Next.js", "TypeScript"]
-      },
-      {
-        "layer": "AI",
-        "tech": ["OpenAI"]
-      },
-      {
-        "layer": "Payments",
-        "tech": ["Stripe"]
-      }
-    ]
-  },
-  {
-    "title": "Basepoint Engineering Web Platform",
-    "slug": "basepoint-engineering",
-    "summary": "PLACEHOLDER: client website and project showcase for an engineering firm. Jay to confirm.",
-    "role": "Web developer (client work, placeholder)",
-    "stack": ["Next.js", "Tailwind CSS", "Vercel"],
     "category": "client",
-    "highlights": ["PLACEHOLDER: CMS-driven project gallery"],
-    "metrics": [],
-    "links": {},
-    "images": [],
-    "featured": false,
-    "year": 2025
-  },
-  {
-    "title": "Multi-tenant HRIS",
-    "slug": "multi-tenant-hris",
-    "summary": "PLACEHOLDER: multi-tenant HR information system built during the Creciendo internship. Jay to confirm.",
-    "role": "Software engineering intern (placeholder)",
-    "stack": ["Laravel", "Vue.js", "MySQL"],
-    "category": "enterprise",
-    "highlights": ["PLACEHOLDER: tenant-isolated employee records"],
-    "metrics": [],
-    "links": {},
-    "images": [],
-    "featured": false,
-    "year": 2024
+    "highlights": [
+      "Five pages (home, services, about, gallery, contact) built from the client’s design files into reusable, responsive sections.",
+      "Equipment carousel covering mobile cranes, scissor lifts, telehandlers, truck-mounted aerial units, overhead cranes and more.",
+      "Standards section listing the codes inspections follow: CSA B167, CSA B354, CSA Z150, CSA W59, ASME B30 and ANSI B56.",
+      "Three-step booking modal (contact info, equipment, schedule), reachable from every page through a shared React context.",
+      "First-visit promo pop-up offering new customers 10% off, shown once per session.",
+      "Optimized WebP imagery and Vercel Speed Insights for real-user performance data."
+    ],
+    "metrics": [
+      {
+        "label": "Pages",
+        "value": "5"
+      },
+      {
+        "label": "Commits",
+        "value": "35"
+      },
+      {
+        "label": "Inspection standards shown",
+        "value": "9"
+      }
+    ],
+    "links": {
+      "live": "https://black-fox-inspection-staging.vercel.app"
+    },
+    "images": [
+      {
+        "src": "/projects/black-fox-inspection/home.jpg",
+        "alt": "Home page hero: \"We certify lift equipment\""
+      },
+      {
+        "src": "/projects/black-fox-inspection/services.jpg",
+        "alt": "Services: core and specialty inspection offerings"
+      },
+      {
+        "src": "/projects/black-fox-inspection/booking.jpg",
+        "alt": "Three-step \"Book an inspection\" modal"
+      },
+      {
+        "src": "/projects/black-fox-inspection/about.jpg",
+        "alt": "About page: how the team works"
+      },
+      {
+        "src": "/projects/black-fox-inspection/gallery.jpg",
+        "alt": "Gallery of inspection work"
+      },
+      {
+        "src": "/projects/black-fox-inspection/contact.jpg",
+        "alt": "Contact page"
+      }
+    ],
+    "featured": true,
+    "year": 2026,
+    "problem": "An inspection company competing for contracts with construction and oilfield operators needed a site that looks as credible as their certifications: clear services per equipment type, the standards they work to, and a fast way for site managers to request an inspection.",
+    "solution": "A Next.js 16 site built section by section from the client’s designs, with the booking flow one click away on every page. The booking and promo forms are front-end only in this staging release; the next step, already planned, is a Prisma-backed lead-capture API with server-side validation and unique discount codes.",
+    "architecture": [
+      {
+        "layer": "UI",
+        "tech": [
+          "React 19",
+          "Tailwind CSS 4",
+          "Lucide"
+        ]
+      },
+      {
+        "layer": "App",
+        "tech": [
+          "Next.js 16 App Router",
+          "TypeScript"
+        ]
+      },
+      {
+        "layer": "Data (planned)",
+        "tech": [
+          "Prisma"
+        ]
+      },
+      {
+        "layer": "Hosting",
+        "tech": [
+          "Vercel",
+          "Speed Insights"
+        ]
+      }
+    ]
   },
   {
     "title": "JEG Ventures Payroll & Attendance System",
@@ -265,255 +320,46 @@
     "architecture": [
       {
         "layer": "UI",
-        "tech": ["React 19", "Tailwind CSS 4", "react-window"]
+        "tech": [
+          "React 19",
+          "Tailwind CSS 4",
+          "react-window"
+        ]
       },
       {
         "layer": "State",
-        "tech": ["Redux Toolkit", "TanStack Query"]
+        "tech": [
+          "Redux Toolkit",
+          "TanStack Query"
+        ]
       },
       {
         "layer": "API",
-        "tech": ["Next.js 15 route handlers", "JWT", "bcrypt"]
+        "tech": [
+          "Next.js 15 route handlers",
+          "JWT",
+          "bcrypt"
+        ]
       },
       {
         "layer": "Documents",
-        "tech": ["jsPDF", "ExcelJS"]
+        "tech": [
+          "jsPDF",
+          "ExcelJS"
+        ]
       },
       {
         "layer": "Data",
-        "tech": ["PostgreSQL", "Prisma"]
+        "tech": [
+          "PostgreSQL",
+          "Prisma"
+        ]
       },
       {
         "layer": "Hosting",
-        "tech": ["Vercel (Singapore)"]
-      }
-    ]
-  },
-  {
-    "title": "DOST TRL Assessment Tool",
-    "slug": "dost-trl-assessment-tool",
-    "summary": "PLACEHOLDER: Technology Readiness Level assessment tool built at a DOST hackathon. Jay to confirm.",
-    "role": "Developer (hackathon team, placeholder)",
-    "stack": ["React", "Firebase"],
-    "category": "tooling",
-    "highlights": ["PLACEHOLDER: guided TRL questionnaire with scoring"],
-    "metrics": [],
-    "links": {},
-    "images": [],
-    "featured": false,
-    "year": 2024
-  },
-  {
-    "title": "ICT NQ Toolkit",
-    "slug": "ict-nq-toolkit",
-    "summary": "PLACEHOLDER: Pine Script indicator toolkit for ICT-style NASDAQ (NQ) trading. Jay to confirm.",
-    "role": "Author (placeholder)",
-    "stack": ["Pine Script", "TradingView"],
-    "category": "tooling",
-    "highlights": ["PLACEHOLDER: session and liquidity markers"],
-    "metrics": [],
-    "links": {},
-    "images": [],
-    "featured": false,
-    "year": 2023
-  },
-  {
-    "title": "PageNova",
-    "slug": "pagenova",
-    "summary": "PLACEHOLDER: SaaS page builder for landing pages. Jay to confirm.",
-    "role": "Founder & full-stack developer (placeholder)",
-    "stack": ["Next.js", "TypeScript", "PostgreSQL", "Stripe"],
-    "category": "saas",
-    "highlights": ["PLACEHOLDER: drag-and-drop sections"],
-    "metrics": [],
-    "links": {},
-    "images": [],
-    "featured": false,
-    "year": 2023
-  },
-  {
-    "title": "CortexPath",
-    "slug": "cortex-path",
-    "summary": "AI codebase-intelligence platform: point it at a local project and it ingests every file, writes plain-English logic summaries, maps the dependency graph with a \"blast radius\" view, and lets you chat with the whole codebase through retrieval-augmented generation.",
-    "role": "Full-stack developer",
-    "stack": [
-      "Next.js 16",
-      "React 19",
-      "TypeScript",
-      "Vercel AI SDK",
-      "Groq",
-      "Transformers.js",
-      "PostgreSQL",
-      "pgvector",
-      "Prisma",
-      "Better Auth",
-      "React Flow",
-      "TanStack Query",
-      "Tailwind CSS 4",
-      "shadcn/ui",
-      "Expo",
-      "React Native",
-      "Railway"
-    ],
-    "category": "ai",
-    "highlights": [
-      "Folder ingestion in the browser, processed server-side in batches with live progress; ts-morph extracts imports and exports for every file.",
-      "Logic Summaries: per-file AI breakdown of purpose, exports, security notes and architectural role, cached after the first run.",
-      "Enhancement Studio generates ready-to-paste prompts for five goals: security fix, optimization, system design, blast radius and mentor challenge.",
-      "Interactive architecture map (React Flow + dagre layout): click a file and every dependent animates red to show the impact of a change.",
-      "RAG chat with multiple sessions: embeddings are computed locally with Transformers.js (all-MiniLM-L6-v2) and searched with pgvector, no paid embedding API.",
-      "Model fallback chain on Groq (Qwen 3.8 27B, then GPT-OSS 120B and 20B) with per-user daily quotas tracked in Postgres.",
-      "Companion mobile app built with Expo Router, React Native and NativeWind."
-    ],
-    "metrics": [
-      {
-        "label": "Commits",
-        "value": "83"
-      },
-      {
-        "label": "AI models in fallback chain",
-        "value": "3"
-      },
-      {
-        "label": "Embedding dimensions",
-        "value": "384"
-      },
-      {
-        "label": "Apps",
-        "value": "Web + mobile"
-      }
-    ],
-    "links": {
-      "live": "https://cortex-path.up.railway.app"
-    },
-    "images": [
-      {
-        "src": "/projects/cortex-path/landing.jpg",
-        "alt": "CortexPath landing page with the live architecture-map preview"
-      },
-      {
-        "src": "/projects/cortex-path/auth.jpg",
-        "alt": "Unified sign-in and sign-up page (Better Auth)"
-      }
-    ],
-    "featured": true,
-    "year": 2026,
-    "problem": "Joining an unfamiliar codebase means hours of reading files just to learn what talks to what. Generic AI chat tools have no memory of the project, hallucinate file names, and give no picture of how a change ripples through the system.",
-    "solution": "CortexPath turns a local folder into a searchable knowledge base. Each file is parsed for its imports and exports, summarized by an LLM, and embedded locally into pgvector. A dependency graph shows the blast radius of any file, and a chat assistant answers questions with retrieval over the ingested code, so answers cite the real project instead of guessing. Per-user quotas and a model fallback chain keep it usable on a free AI tier.",
-    "architecture": [
-      {
-        "layer": "Web",
-        "tech": ["Next.js 16", "React 19", "React Flow", "TanStack Query", "Tailwind CSS 4"]
-      },
-      {
-        "layer": "Mobile",
-        "tech": ["Expo", "React Native", "NativeWind"]
-      },
-      {
-        "layer": "API",
-        "tech": ["Next.js route handlers", "Better Auth", "ts-morph"]
-      },
-      {
-        "layer": "AI",
-        "tech": ["Vercel AI SDK", "Groq", "Transformers.js"]
-      },
-      {
-        "layer": "Data",
-        "tech": ["PostgreSQL", "pgvector", "Prisma"]
-      },
-      {
-        "layer": "Hosting",
-        "tech": ["Railway"]
-      }
-    ]
-  },
-  {
-    "title": "Black Fox Inspection",
-    "slug": "black-fox-inspection",
-    "summary": "Marketing website for a Canadian lift-equipment inspection company: services for cranes, aerial lifts, telehandlers and oilfield equipment, the CSA/ASME/ANSI codes they inspect to, a project gallery, and a three-step \"book an inspection\" flow.",
-    "role": "Front-end developer",
-    "stack": [
-      "Next.js 16",
-      "React 19",
-      "TypeScript",
-      "Tailwind CSS 4",
-      "Prisma",
-      "Lucide",
-      "Vercel",
-      "Speed Insights"
-    ],
-    "category": "client",
-    "highlights": [
-      "Five pages (home, services, about, gallery, contact) built from the client’s design files into reusable, responsive sections.",
-      "Equipment carousel covering mobile cranes, scissor lifts, telehandlers, truck-mounted aerial units, overhead cranes and more.",
-      "Standards section listing the codes inspections follow: CSA B167, CSA B354, CSA Z150, CSA W59, ASME B30 and ANSI B56.",
-      "Three-step booking modal (contact info, equipment, schedule), reachable from every page through a shared React context.",
-      "First-visit promo pop-up offering new customers 10% off, shown once per session.",
-      "Optimized WebP imagery and Vercel Speed Insights for real-user performance data."
-    ],
-    "metrics": [
-      {
-        "label": "Pages",
-        "value": "5"
-      },
-      {
-        "label": "Commits",
-        "value": "35"
-      },
-      {
-        "label": "Inspection standards shown",
-        "value": "9"
-      }
-    ],
-    "links": {
-      "live": "https://black-fox-inspection-staging.vercel.app"
-    },
-    "images": [
-      {
-        "src": "/projects/black-fox-inspection/home.jpg",
-        "alt": "Home page hero: \"We certify lift equipment\""
-      },
-      {
-        "src": "/projects/black-fox-inspection/services.jpg",
-        "alt": "Services: core and specialty inspection offerings"
-      },
-      {
-        "src": "/projects/black-fox-inspection/booking.jpg",
-        "alt": "Three-step \"Book an inspection\" modal"
-      },
-      {
-        "src": "/projects/black-fox-inspection/about.jpg",
-        "alt": "About page: how the team works"
-      },
-      {
-        "src": "/projects/black-fox-inspection/gallery.jpg",
-        "alt": "Gallery of inspection work"
-      },
-      {
-        "src": "/projects/black-fox-inspection/contact.jpg",
-        "alt": "Contact page"
-      }
-    ],
-    "featured": true,
-    "year": 2026,
-    "problem": "An inspection company competing for contracts with construction and oilfield operators needed a site that looks as credible as their certifications: clear services per equipment type, the standards they work to, and a fast way for site managers to request an inspection.",
-    "solution": "A Next.js 16 site built section by section from the client’s designs, with the booking flow one click away on every page. The booking and promo forms are front-end only in this staging release; the next step, already planned, is a Prisma-backed lead-capture API with server-side validation and unique discount codes.",
-    "architecture": [
-      {
-        "layer": "UI",
-        "tech": ["React 19", "Tailwind CSS 4", "Lucide"]
-      },
-      {
-        "layer": "App",
-        "tech": ["Next.js 16 App Router", "TypeScript"]
-      },
-      {
-        "layer": "Data (planned)",
-        "tech": ["Prisma"]
-      },
-      {
-        "layer": "Hosting",
-        "tech": ["Vercel", "Speed Insights"]
+        "tech": [
+          "Vercel (Singapore)"
+        ]
       }
     ]
   },
@@ -600,27 +446,54 @@
     "architecture": [
       {
         "layer": "Frontend",
-        "tech": ["Next.js 16", "React 19", "shadcn/ui", "TanStack Query", "Zod"]
+        "tech": [
+          "Next.js 16",
+          "React 19",
+          "shadcn/ui",
+          "TanStack Query",
+          "Zod"
+        ]
       },
       {
         "layer": "BFF",
-        "tech": ["Next.js route handlers", "httpOnly session cookie"]
+        "tech": [
+          "Next.js route handlers",
+          "httpOnly session cookie"
+        ]
       },
       {
         "layer": "API",
-        "tech": ["Go", "chi", "JWT", "rate limiting"]
+        "tech": [
+          "Go",
+          "chi",
+          "JWT",
+          "rate limiting"
+        ]
       },
       {
         "layer": "Data",
-        "tech": ["PostgreSQL", "pgx", "golang-migrate"]
+        "tech": [
+          "PostgreSQL",
+          "pgx",
+          "golang-migrate"
+        ]
       },
       {
         "layer": "Quality",
-        "tech": ["Go race tests", "Vitest", "Playwright", "GitHub Actions", "govulncheck"]
+        "tech": [
+          "Go race tests",
+          "Vitest",
+          "Playwright",
+          "GitHub Actions",
+          "govulncheck"
+        ]
       },
       {
         "layer": "Hosting",
-        "tech": ["Docker", "Railway"]
+        "tech": [
+          "Docker",
+          "Railway"
+        ]
       }
     ]
   }

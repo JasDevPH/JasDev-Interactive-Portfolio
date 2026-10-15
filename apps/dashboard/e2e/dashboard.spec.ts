@@ -14,7 +14,7 @@ const shots = path.resolve(
 const WEB = 'http://localhost:3000';
 const GATEWAY = 'http://localhost:4000';
 const CATALOG = 'http://localhost:8000';
-const SLUG = 'synvora';
+const SLUG = 'cortex-path';
 
 const email = process.env.ADMIN_EMAIL ?? '';
 const password = process.env.ADMIN_PASSWORD ?? '';

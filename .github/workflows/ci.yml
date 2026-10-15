@@ -244,8 +244,8 @@ jobs:
           curl -fsS http://localhost:4000/ready
           curl -fsS http://localhost:8000/ready
           curl -fsS http://localhost:8080/ready
-          curl -fsS http://localhost:3000/ | grep -q 'Synvora'
-          curl -fsS http://localhost:3000/projects | grep -q 'FieldSync'
+          curl -fsS http://localhost:3000/ | grep -q 'CortexPath'
+          curl -fsS http://localhost:3000/projects | grep -q 'Leave Tracker'
           curl -fsS http://localhost:5173/orders | grep -q '<div id="root">'
           curl -fsSI http://localhost:5173/ | grep -qi 'content-security-policy'
       - name: Container status and logs

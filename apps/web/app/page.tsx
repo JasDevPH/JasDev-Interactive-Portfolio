@@ -2,10 +2,12 @@ import { ArrowRight, FlaskConical } from 'lucide-react';
 import Link from 'next/link';
 
 import { BentoGrid } from '@/components/bento-grid';
+import { ExperienceTimeline } from '@/components/experience-timeline';
 import { ProjectCard } from '@/components/project-card';
 import { Container, SectionHeading } from '@/components/section';
 import { Button } from '@/components/ui/button';
 import { avoidEmptyPrerender, getProjects } from '@/lib/catalog';
+import { experience } from '@/lib/profile';
 import { site, skills } from '@/lib/site';
 
 export const revalidate = 60;
@@ -91,7 +93,28 @@ export default async function HomePage() {
         </Container>
       </section>
 
-      <section aria-labelledby="cta-heading" className="py-20">
+      <section aria-labelledby="experience-heading" className="border-t py-20">
+        <Container>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <SectionHeading
+              id="experience-heading"
+              eyebrow="Experience"
+              title="Where I have shipped"
+              description="An internship building a multi-tenant HRIS with AI features, freelance work for an engineering firm, and a capstone front end."
+            />
+            <Button asChild variant="ghost">
+              <Link href="/about#experience">
+                Full experience <ArrowRight aria-hidden />
+              </Link>
+            </Button>
+          </div>
+          <div className="mt-10 max-w-3xl">
+            <ExperienceTimeline items={experience} compact />
+          </div>
+        </Container>
+      </section>
+
+      <section aria-labelledby="cta-heading" className="border-t py-20">
         <Container>
           <div className="relative overflow-hidden rounded-2xl border bg-card p-8 sm:p-12">
             <div

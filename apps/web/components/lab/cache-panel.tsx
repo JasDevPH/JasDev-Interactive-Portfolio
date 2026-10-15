@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 
 type Shot = { cache: string; roundTrip: number; server: string | undefined };
 
-const SLUG = 'synvora';
+const SLUG = 'cortex-path';
 
 export function CachePanel() {
   const log = useRequestLog();

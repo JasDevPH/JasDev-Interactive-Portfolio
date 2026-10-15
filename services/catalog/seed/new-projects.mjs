@@ -1,7 +1,7 @@
-// One-off: writes the four documented real projects into seed/projects.json (replacing the JEG
-// placeholder) and features them instead of the placeholder entries. Run from services/catalog:
+// Generates seed/projects.json from the documented real projects below (see docs/projects).
+// Run from services/catalog:
 //   node seed/new-projects.mjs
-import { readFileSync, writeFileSync } from 'node:fs';
+import { writeFileSync } from 'node:fs';
 
 const FILE = new URL('./projects.json', import.meta.url);
 const img = (slug, name, alt) => ({ src: `/projects/${slug}/${name}.jpg`, alt });
@@ -12,7 +12,7 @@ const projects = [
     slug: 'cortex-path',
     summary:
       'AI codebase-intelligence platform: point it at a local project and it ingests every file, writes plain-English logic summaries, maps the dependency graph with a "blast radius" view, and lets you chat with the whole codebase through retrieval-augmented generation.',
-    role: 'Full-stack developer',
+    role: 'Team & developer lead',
     stack: [
       'Next.js 16',
       'React 19',
@@ -309,11 +309,6 @@ const projects = [
   },
 ];
 
-const all = JSON.parse(readFileSync(FILE, 'utf8'));
-const bySlug = new Map(all.map((p) => [p.slug, p]));
-for (const p of projects) bySlug.set(p.slug, p);
-// Real projects take the featured slots; the remaining placeholder entries step back.
-const real = new Set(projects.map((p) => p.slug));
-for (const p of bySlug.values()) if (!real.has(p.slug)) p.featured = false;
-writeFileSync(FILE, `${JSON.stringify([...bySlug.values()], null, 2)}\n`);
-console.log(`projects.json: ${bySlug.size} projects (${projects.length} written)`);
+// Only projects with real, verified content are published (the placeholder entries were removed).
+writeFileSync(FILE, `${JSON.stringify(projects, null, 2)}\n`);
+console.log(`projects.json: ${projects.length} projects`);
