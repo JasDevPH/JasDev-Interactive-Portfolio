@@ -132,6 +132,7 @@ export const awards = [
   { title: 'Finalist', event: 'KMC Hackathon', date: 'Oct 2024' },
 ] as const;
 
+/** Résumé skills plus the stack used across this portfolio and the documented projects. */
 export const skillGroups = [
   {
     label: 'Frontend',
@@ -141,20 +142,59 @@ export const skillGroups = [
       'TypeScript',
       'JavaScript',
       'Tailwind CSS',
+      'Vite',
       'Zustand',
       'TanStack Query',
+      'TanStack Router',
+      'TanStack Table',
       'Redux',
+      'Zod',
       'HTML/CSS',
     ],
   },
   {
     label: 'Backend & databases',
-    items: ['Express.js', 'Node.js', 'Prisma ORM', 'PostgreSQL (Neon)', 'MongoDB'],
+    items: [
+      'Node.js',
+      'Express.js',
+      'Python',
+      'FastAPI',
+      'Go',
+      'Prisma ORM',
+      'Drizzle ORM',
+      'PostgreSQL (Neon)',
+      'MongoDB',
+      'Redis',
+    ],
+  },
+  {
+    label: 'AI',
+    items: ['RAG', 'Vercel AI SDK', 'Groq', 'pgvector', 'Transformers.js'],
   },
   {
     label: 'Mobile & UI/UX',
     items: ['React Native', 'Expo', 'Android Studio (Java)', 'Figma', 'Webflow'],
   },
-  { label: 'APIs & integrations', items: ['Stripe', 'Lemon Squeezy', 'Xendit', 'RESTful APIs'] },
-  { label: 'Core & cloud', items: ['OOP', 'C#', 'AWS', 'Huawei Cloud', 'eNSP network simulation'] },
+  {
+    label: 'APIs & integrations',
+    items: ['Stripe', 'Lemon Squeezy', 'Xendit', 'RESTful APIs', 'OpenAPI', 'Webhooks', 'JWT'],
+  },
+  {
+    label: 'Testing & quality',
+    items: ['Vitest', 'Playwright', 'pytest', 'Go testing', 'ESLint', 'Lighthouse'],
+  },
+  {
+    label: 'DevOps & cloud',
+    items: [
+      'Docker',
+      'GitHub Actions',
+      'Railway',
+      'Vercel',
+      'MongoDB Atlas',
+      'Upstash',
+      'AWS',
+      'Huawei Cloud',
+    ],
+  },
+  { label: 'Core', items: ['OOP', 'C#', 'eNSP network simulation'] },
 ] as const;
