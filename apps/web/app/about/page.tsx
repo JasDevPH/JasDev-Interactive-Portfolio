@@ -1,5 +1,6 @@
 import { Award, Download, GraduationCap, Mail, MapPin } from 'lucide-react';
 import type { Metadata } from 'next';
+import Image from 'next/image';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
@@ -83,6 +84,15 @@ export default function AboutPage() {
         </header>
 
         <aside className="flex flex-col gap-4 lg:pt-8" aria-label="Education">
+          <Image
+            src={profile.photo}
+            alt={`Portrait of ${profile.fullName}`}
+            width={640}
+            height={640}
+            priority
+            sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
+            className="aspect-square w-full max-w-sm self-center rounded-xl border object-cover shadow-sm lg:max-w-none"
+          />
           <div className="flex gap-4 rounded-xl border bg-card p-5">
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
               <GraduationCap aria-hidden className="size-5" />

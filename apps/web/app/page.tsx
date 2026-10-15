@@ -1,4 +1,5 @@
 import { ArrowRight, FlaskConical } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { BentoGrid } from '@/components/bento-grid';
@@ -7,7 +8,7 @@ import { ProjectCard } from '@/components/project-card';
 import { Container, SectionHeading } from '@/components/section';
 import { Button } from '@/components/ui/button';
 import { avoidEmptyPrerender, getProjects } from '@/lib/catalog';
-import { experience } from '@/lib/profile';
+import { experience, profile } from '@/lib/profile';
 import { site, skills } from '@/lib/site';
 
 export const revalidate = 60;
@@ -24,27 +25,48 @@ export default async function HomePage() {
           aria-hidden
           className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"
         />
-        <Container className="relative py-20 sm:py-28">
-          <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-success" aria-hidden />
-            Live backends in TypeScript, Python and Go
-          </p>
-          <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-            Hi, I&apos;m {site.author}. I build{' '}
-            <span className="text-primary">production-grade</span> web platforms.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg text-muted-foreground text-pretty">{site.tagline}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link href="/projects">
-                View projects <ArrowRight aria-hidden />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/lab">
-                <FlaskConical aria-hidden /> Try the Lab
-              </Link>
-            </Button>
+        <Container className="relative grid items-center gap-10 py-20 sm:py-28 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
+          <div className="lg:order-2">
+            <div className="relative size-28 sm:size-36 lg:size-80">
+              <div
+                aria-hidden
+                className="absolute -inset-3 rounded-full bg-primary/15 blur-2xl lg:-inset-6"
+              />
+              <Image
+                src={profile.photo}
+                alt={`Portrait of ${profile.fullName}`}
+                width={640}
+                height={640}
+                priority
+                sizes="(min-width: 1024px) 320px, (min-width: 640px) 144px, 112px"
+                className="relative size-full rounded-full border-4 border-background object-cover shadow-xl ring-1 ring-border"
+              />
+            </div>
+          </div>
+          <div className="lg:order-1">
+            <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-success" aria-hidden />
+              Live backends in TypeScript, Python and Go
+            </p>
+            <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
+              Hi, I&apos;m {site.author}. I build{' '}
+              <span className="text-primary">production-grade</span> web platforms.
+            </h1>
+            <p className="mt-6 max-w-2xl text-lg text-muted-foreground text-pretty">
+              {site.tagline}
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg">
+                <Link href="/projects">
+                  View projects <ArrowRight aria-hidden />
+                </Link>
+              </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/lab">
+                  <FlaskConical aria-hidden /> Try the Lab
+                </Link>
+              </Button>
+            </div>
           </div>
         </Container>
       </section>
