@@ -71,51 +71,27 @@
     "architecture": [
       {
         "layer": "Web",
-        "tech": [
-          "Next.js 16",
-          "React 19",
-          "React Flow",
-          "TanStack Query",
-          "Tailwind CSS 4"
-        ]
+        "tech": ["Next.js 16", "React 19", "React Flow", "TanStack Query", "Tailwind CSS 4"]
       },
       {
         "layer": "Mobile",
-        "tech": [
-          "Expo",
-          "React Native",
-          "NativeWind"
-        ]
+        "tech": ["Expo", "React Native", "NativeWind"]
       },
       {
         "layer": "API",
-        "tech": [
-          "Next.js route handlers",
-          "Better Auth",
-          "ts-morph"
-        ]
+        "tech": ["Next.js route handlers", "Better Auth", "ts-morph"]
       },
       {
         "layer": "AI",
-        "tech": [
-          "Vercel AI SDK",
-          "Groq",
-          "Transformers.js"
-        ]
+        "tech": ["Vercel AI SDK", "Groq", "Transformers.js"]
       },
       {
         "layer": "Data",
-        "tech": [
-          "PostgreSQL",
-          "pgvector",
-          "Prisma"
-        ]
+        "tech": ["PostgreSQL", "pgvector", "Prisma"]
       },
       {
         "layer": "Hosting",
-        "tech": [
-          "Railway"
-        ]
+        "tech": ["Railway"]
       }
     ]
   },
@@ -193,31 +169,19 @@
     "architecture": [
       {
         "layer": "UI",
-        "tech": [
-          "React 19",
-          "Tailwind CSS 4",
-          "Lucide"
-        ]
+        "tech": ["React 19", "Tailwind CSS 4", "Lucide"]
       },
       {
         "layer": "App",
-        "tech": [
-          "Next.js 16 App Router",
-          "TypeScript"
-        ]
+        "tech": ["Next.js 16 App Router", "TypeScript"]
       },
       {
         "layer": "Data (planned)",
-        "tech": [
-          "Prisma"
-        ]
+        "tech": ["Prisma"]
       },
       {
         "layer": "Hosting",
-        "tech": [
-          "Vercel",
-          "Speed Insights"
-        ]
+        "tech": ["Vercel", "Speed Insights"]
       }
     ]
   },
@@ -320,46 +284,27 @@
     "architecture": [
       {
         "layer": "UI",
-        "tech": [
-          "React 19",
-          "Tailwind CSS 4",
-          "react-window"
-        ]
+        "tech": ["React 19", "Tailwind CSS 4", "react-window"]
       },
       {
         "layer": "State",
-        "tech": [
-          "Redux Toolkit",
-          "TanStack Query"
-        ]
+        "tech": ["Redux Toolkit", "TanStack Query"]
       },
       {
         "layer": "API",
-        "tech": [
-          "Next.js 15 route handlers",
-          "JWT",
-          "bcrypt"
-        ]
+        "tech": ["Next.js 15 route handlers", "JWT", "bcrypt"]
       },
       {
         "layer": "Documents",
-        "tech": [
-          "jsPDF",
-          "ExcelJS"
-        ]
+        "tech": ["jsPDF", "ExcelJS"]
       },
       {
         "layer": "Data",
-        "tech": [
-          "PostgreSQL",
-          "Prisma"
-        ]
+        "tech": ["PostgreSQL", "Prisma"]
       },
       {
         "layer": "Hosting",
-        "tech": [
-          "Vercel (Singapore)"
-        ]
+        "tech": ["Vercel (Singapore)"]
       }
     ]
   },
@@ -446,54 +391,27 @@
     "architecture": [
       {
         "layer": "Frontend",
-        "tech": [
-          "Next.js 16",
-          "React 19",
-          "shadcn/ui",
-          "TanStack Query",
-          "Zod"
-        ]
+        "tech": ["Next.js 16", "React 19", "shadcn/ui", "TanStack Query", "Zod"]
       },
       {
         "layer": "BFF",
-        "tech": [
-          "Next.js route handlers",
-          "httpOnly session cookie"
-        ]
+        "tech": ["Next.js route handlers", "httpOnly session cookie"]
       },
       {
         "layer": "API",
-        "tech": [
-          "Go",
-          "chi",
-          "JWT",
-          "rate limiting"
-        ]
+        "tech": ["Go", "chi", "JWT", "rate limiting"]
       },
       {
         "layer": "Data",
-        "tech": [
-          "PostgreSQL",
-          "pgx",
-          "golang-migrate"
-        ]
+        "tech": ["PostgreSQL", "pgx", "golang-migrate"]
       },
       {
         "layer": "Quality",
-        "tech": [
-          "Go race tests",
-          "Vitest",
-          "Playwright",
-          "GitHub Actions",
-          "govulncheck"
-        ]
+        "tech": ["Go race tests", "Vitest", "Playwright", "GitHub Actions", "govulncheck"]
       },
       {
         "layer": "Hosting",
-        "tech": [
-          "Docker",
-          "Railway"
-        ]
+        "tech": ["Docker", "Railway"]
       }
     ]
   }
