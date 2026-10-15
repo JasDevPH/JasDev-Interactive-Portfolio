@@ -1,5 +1,6 @@
 import type { Project } from '@jasdev/contracts';
 import { ArrowRight, Star } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 
 import { Badge } from '@/components/ui/badge';
@@ -28,6 +29,17 @@ export function ProjectCard({
       data-testid="project-card"
       className="group flex h-full flex-col rounded-xl border bg-card p-5 outline-none transition-[border-color,box-shadow] hover:border-primary/40 hover:shadow-md focus-visible:ring-[3px] focus-visible:ring-ring/50"
     >
+      {project.images[0] && (
+        <span className="relative -mx-1 -mt-1 mb-4 block aspect-[16/10] overflow-hidden rounded-lg border bg-muted">
+          <Image
+            src={project.images[0].src}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 22rem, (min-width: 640px) 45vw, 100vw"
+            className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+        </span>
+      )}
       <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
         <span className="flex items-center gap-2">
           <Badge variant="outline">{categoryLabel[project.category]}</Badge>

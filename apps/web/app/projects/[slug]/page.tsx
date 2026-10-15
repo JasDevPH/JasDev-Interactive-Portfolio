@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 
 import { ArchitectureDiagram } from '@/components/architecture-diagram';
 import { categoryLabel } from '@/components/project-card';
+import { ProjectGallery } from '@/components/project-gallery';
 import { Container } from '@/components/section';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -104,6 +105,11 @@ export default async function CaseStudyPage({ params }: Props) {
           {project.solution && (
             <Block title="The solution">
               <p className="text-pretty leading-relaxed">{project.solution}</p>
+            </Block>
+          )}
+          {project.images.length > 0 && (
+            <Block title="Screenshots">
+              <ProjectGallery images={project.images} />
             </Block>
           )}
           <Block title="Architecture">

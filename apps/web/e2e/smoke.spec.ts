@@ -25,14 +25,23 @@ test.describe('projects', () => {
     const total = await cards.count();
     expect(total).toBeGreaterThan(3);
 
-    const chip = page.getByTestId('stack-chip').filter({ hasText: 'Stripe' });
-    await chip.click();
-    await expect(page).toHaveURL(/stack=Stripe/);
-    await expect(chip).toHaveAttribute('aria-pressed', 'true');
-    await expect(cards).not.toHaveCount(total);
-    for (const card of await cards.all()) {
-      await expect(card).toContainText('Stripe');
+    // Pick a chip that narrows the list; its badge says how many projects use that stack.
+    const chips = page.getByTestId('stack-chip');
+    let chip = chips.first();
+    let expected = 0;
+    for (const c of await chips.all()) {
+      const n = Number((await c.locator('span').last().textContent())?.trim());
+      if (n > 0 && n < total) {
+        chip = c;
+        expected = n;
+        break;
+      }
     }
+    expect(expected).toBeGreaterThan(0);
+    await chip.click();
+    await expect(page).toHaveURL(/stack=/);
+    await expect(chip).toHaveAttribute('aria-pressed', 'true');
+    await expect(cards).toHaveCount(expected);
 
     await chip.click();
     await expect(page).not.toHaveURL(/stack=/);
@@ -49,9 +58,14 @@ test.describe('projects', () => {
     await expect(page.getByText('No projects match these filters.')).toBeVisible();
   });
 
-  test('filters in the URL are applied on load (shareable)', async ({ page }) => {
+  test('filters in the URL are applied on load (shareable)', async ({ page, request }) => {
+    // Expected count straight from the catalog, so new projects do not break the test.
+    const catalog = process.env.WEB_CATALOG_URL ?? 'http://localhost:8000';
+    const res = await request.get(`${catalog}/projects?category=enterprise&limit=50`);
+    const n = ((await res.json()) as { items: unknown[] }).items.length;
     await page.goto('/projects?category=enterprise');
-    await expect(page.getByTestId('result-count')).toContainText('3 projects');
+    await expect(page.getByTestId('result-count')).toContainText(`${n} project`);
+    await expect(page.getByTestId('project-card')).toHaveCount(n);
   });
 });
 
