@@ -7,8 +7,8 @@ export const profile = {
   fullName: 'Jay Arnon Sinahunon',
   location: 'Antipolo City, Philippines',
   email: 'jaysinahunon41@gmail.com',
-  /** Square studio portrait, cropped from the original 1080×1512. */
-  photo: '/profile.jpg',
+  /** 4:5 head-to-chest studio portrait (800×1000), cropped from the original 1080×1512. */
+  photo: '/portrait.jpg',
   summary: [
     'Full-stack developer building scalable web and mobile applications with Next.js, React and TypeScript.',
     'I design intuitive interfaces, architect back ends on PostgreSQL and MongoDB, and keep code clean and maintainable in monorepos. I enjoy integrating AI-driven features and keep sharpening my craft through high-impact, user-centered work.',

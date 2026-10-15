@@ -27,19 +27,19 @@ export default async function HomePage() {
         />
         <Container className="relative grid items-center gap-10 py-20 sm:py-28 lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-16">
           <div className="lg:order-2">
-            <div className="relative size-28 sm:size-36 lg:size-80">
+            <div className="relative w-40 sm:w-48 lg:w-80">
               <div
                 aria-hidden
-                className="absolute -inset-3 rounded-full bg-primary/15 blur-2xl lg:-inset-6"
+                className="absolute -inset-3 rounded-[2rem] bg-primary/15 blur-2xl lg:-inset-6"
               />
               <Image
                 src={profile.photo}
                 alt={`Portrait of ${profile.fullName}`}
-                width={640}
-                height={640}
+                width={800}
+                height={1000}
                 priority
-                sizes="(min-width: 1024px) 320px, (min-width: 640px) 144px, 112px"
-                className="relative size-full rounded-full border-4 border-background object-cover shadow-xl ring-1 ring-border"
+                sizes="(min-width: 1024px) 320px, (min-width: 640px) 192px, 160px"
+                className="relative aspect-4/5 w-full rounded-3xl border-4 border-background object-cover shadow-xl ring-1 ring-border"
               />
             </div>
           </div>

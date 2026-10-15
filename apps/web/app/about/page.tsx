@@ -34,7 +34,7 @@ export default function AboutPage() {
   const { education } = profile;
   return (
     <Container className="py-14 sm:py-20">
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center">
         <header>
           <p className="text-sm font-medium text-primary">About</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
@@ -83,15 +83,15 @@ export default function AboutPage() {
           </div>
         </header>
 
-        <aside className="flex flex-col gap-4 lg:pt-8" aria-label="Education">
+        <aside className="flex flex-col gap-4" aria-label="Education">
           <Image
             src={profile.photo}
             alt={`Portrait of ${profile.fullName}`}
-            width={640}
-            height={640}
+            width={800}
+            height={1000}
             priority
-            sizes="(min-width: 1024px) 420px, (min-width: 640px) 50vw, 100vw"
-            className="aspect-square w-full max-w-sm self-center rounded-xl border object-cover shadow-sm lg:max-w-none"
+            sizes="(min-width: 1024px) 420px, (min-width: 640px) 384px, 100vw"
+            className="aspect-4/5 w-full max-w-sm self-center rounded-xl border object-cover shadow-sm lg:max-w-none"
           />
           <div className="flex gap-4 rounded-xl border bg-card p-5">
             <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
