@@ -8,19 +8,61 @@ import { ProcessTimeline } from '@/components/process-timeline';
 import { ProjectCard } from '@/components/project-card';
 import { Container, SectionHeading } from '@/components/section';
 import { Button } from '@/components/ui/button';
+import { PrototypeSwitcher } from '@/components/prototype-switcher';
 import { avoidEmptyPrerender, getProjects } from '@/lib/catalog';
-import { experience, profile } from '@/lib/profile';
+import { awards, experience, profile } from '@/lib/profile';
 import { processStages, site, skills } from '@/lib/site';
+
+import { name as nameA, VariantA } from './_prototype-home/variant-a';
+import { name as nameB, VariantB } from './_prototype-home/variant-b';
+import { name as nameC, VariantC } from './_prototype-home/variant-c';
 
 export const revalidate = 60;
 
-export default async function HomePage() {
+// PROTOTYPE (branch prototype/home-redesign): three redesign variants on this route, picked
+// with ?variant=A|B|C; no param shows the current home page. See docs/redesign-brief.md.
+const VARIANTS = { A: VariantA, B: VariantB, C: VariantC } as const;
+const SWITCHER = [
+  { key: 'current', name: 'Current site' },
+  { key: 'A', name: nameA },
+  { key: 'B', name: nameB },
+  { key: 'C', name: nameC },
+];
+const FEATURED_SLUGS = ['black-fox-inspection', 'payroll-attendance-system', 'cortex-path'];
+
+export default async function HomePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { data: projects, ok } = await getProjects();
   if (!ok) await avoidEmptyPrerender();
   const featured = projects.filter((p) => p.featured).slice(0, 4);
 
+  const requested = (await searchParams).variant;
+  const key = typeof requested === 'string' ? requested.toUpperCase() : '';
+  if (key in VARIANTS) {
+    const Variant = VARIANTS[key as keyof typeof VARIANTS];
+    return (
+      <>
+        <Variant
+          featured={FEATURED_SLUGS.flatMap((s) => projects.filter((p) => p.slug === s))}
+          skills={skills}
+          stages={processStages}
+          experience={experience}
+          awards={awards}
+          photo={profile.photo}
+          name={profile.fullName}
+          email={profile.email}
+        />
+        <PrototypeSwitcher variants={SWITCHER} current={key} />
+      </>
+    );
+  }
+
   return (
     <>
+      <PrototypeSwitcher variants={SWITCHER} current="current" />
       <section className="relative overflow-hidden border-b">
         <div
           aria-hidden
