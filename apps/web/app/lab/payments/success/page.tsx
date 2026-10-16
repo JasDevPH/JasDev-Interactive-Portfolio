@@ -19,8 +19,12 @@ export default async function PaymentSuccessPage({ searchParams }: Props) {
 
   return (
     <Container className="py-14 sm:py-20">
-      <p className="text-sm font-medium text-primary">Lab · Payments</p>
-      <h1 className="mt-1 text-3xl font-semibold tracking-tight">Payment result</h1>
+      <p className="font-mono text-xs text-muted-foreground uppercase">
+        <span className="text-brand">01</span> · Lab · Payments
+      </p>
+      <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
+        Payment result
+      </h1>
       <div className="mt-8">
         {sessionId ? (
           <PaymentTimelineView sessionId={sessionId} />

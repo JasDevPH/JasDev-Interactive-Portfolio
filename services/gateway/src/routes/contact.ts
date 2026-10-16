@@ -7,6 +7,7 @@ import type { Logger } from 'pino';
 
 import type { Db } from '../db/client.ts';
 import { contactMessages } from '../db/schema.ts';
+import type { ContactMailer } from '../email/contactMail.ts';
 import { HttpError } from '../lib/errors.ts';
 import { getRequestId } from '../middleware/requestContext.ts';
 
@@ -37,12 +38,15 @@ export function contactRouter({
   limiter,
   webServiceKey,
   ipHashSecret,
+  mailer,
 }: {
   db: Db;
   logger: Logger;
   limiter: RequestHandler;
   webServiceKey: string | undefined;
   ipHashSecret: string;
+  /** Confirmation + owner notification; undefined when email is not configured. */
+  mailer: ContactMailer | undefined;
 }): Router {
   const router = Router();
 
@@ -55,7 +59,7 @@ export function contactRouter({
         `${issue?.path.join('.') || 'body'}: ${issue?.message ?? 'invalid body'}`,
       );
     }
-    const { name, email, message, website } = parsed.data;
+    const { topic, name, email, message, website } = parsed.data;
     const ip = clientIp(req, webServiceKey);
 
     // Honeypot: bots fill every field. Answer exactly like a success so they learn nothing.
@@ -66,9 +70,14 @@ export function contactRouter({
     }
 
     const ipHash = createHmac('sha256', ipHashSecret).update(ip).digest('hex');
-    await db.insert(contactMessages).values({ name, email, message, ipHash });
+    const [row] = await db
+      .insert(contactMessages)
+      .values({ topic, name, email, message, ipHash })
+      .returning({ id: contactMessages.id });
     logger.info({ requestId: getRequestId(res) }, 'contact message stored');
     res.status(202).end();
+    // After the response: the visitor never waits on (or sees failures of) the email provider.
+    if (mailer && row) void mailer.inquiryReceived({ id: row.id, topic, name, email, message });
   });
 
   return router;

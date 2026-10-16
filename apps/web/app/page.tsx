@@ -1,120 +1,96 @@
-import { ArrowRight, FlaskConical } from 'lucide-react';
-import Link from 'next/link';
-
-import { BentoGrid } from '@/components/bento-grid';
-import { ProjectCard } from '@/components/project-card';
-import { Container, SectionHeading } from '@/components/section';
-import { Button } from '@/components/ui/button';
+import { ClosingBanner } from '@/components/home/closing-banner';
+import { CursorDot } from '@/components/home/cursor-dot';
+import { Hero } from '@/components/home/hero';
+import { LabRows } from '@/components/home/lab-rows';
+import { ProcessSteps } from '@/components/home/process-steps';
+import { SelectedWork } from '@/components/home/selected-work';
+import { Reveal } from '@/components/motion/reveal';
+import { Container } from '@/components/section';
 import { avoidEmptyPrerender, getProjects } from '@/lib/catalog';
-import { site, skills } from '@/lib/site';
+import { awards, experience } from '@/lib/profile';
+import { pageMetadata } from '@/lib/seo';
+import { homeFeatured, processStages, site, skills } from '@/lib/site';
+
+export const metadata = pageMetadata({ description: site.description, path: '/' });
 
 export const revalidate = 60;
 
+/**
+ * Home (Kinetic redesign, docs/redesign-brief.md): hero → selected work → Lab → how I work →
+ * track record → call to action.
+ */
 export default async function HomePage() {
   const { data: projects, ok } = await getProjects();
   if (!ok) await avoidEmptyPrerender();
-  const featured = projects.filter((p) => p.featured).slice(0, 4);
+  // The brief's three case studies in order; fall back to any featured ones if renamed.
+  const chosen = homeFeatured.flatMap((slug) => projects.filter((p) => p.slug === slug));
+  const featured = chosen.length > 0 ? chosen : projects.filter((p) => p.featured).slice(0, 3);
 
   return (
     <>
-      <section className="relative overflow-hidden border-b">
-        <div
-          aria-hidden
-          className="bg-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"
-        />
-        <Container className="relative py-20 sm:py-28">
-          <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
-            <span className="size-1.5 rounded-full bg-success" aria-hidden />
-            Live backends in TypeScript, Python and Go
-          </p>
-          <h1 className="mt-6 max-w-3xl text-4xl font-semibold tracking-tight text-balance sm:text-6xl">
-            Hi, I&apos;m {site.author}. I build{' '}
-            <span className="text-primary">production-grade</span> web platforms.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg text-muted-foreground text-pretty">{site.tagline}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <Link href="/projects">
-                View projects <ArrowRight aria-hidden />
-              </Link>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/lab">
-                <FlaskConical aria-hidden /> Try the Lab
-              </Link>
-            </Button>
-          </div>
-        </Container>
-      </section>
+      <CursorDot />
+      <Hero />
 
-      <section aria-labelledby="skills-heading" className="py-20">
-        <Container>
-          <SectionHeading
-            id="skills-heading"
-            eyebrow="Skills, proven live"
-            title="Every tile is a working demo"
-            description="Not a list of logos: each skill links to a Lab panel that calls a real, deployed backend."
-          />
-          <div className="mt-10">
-            <BentoGrid tiles={skills} />
-          </div>
-        </Container>
-      </section>
-
-      <section aria-labelledby="featured-heading" className="border-t bg-muted/40 py-20">
-        <Container>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <SectionHeading
-              id="featured-heading"
-              eyebrow="Selected work"
-              title="Featured projects"
-            />
-            <Button asChild variant="ghost">
-              <Link href="/projects">
-                All projects <ArrowRight aria-hidden />
-              </Link>
-            </Button>
-          </div>
-          {featured.length > 0 ? (
-            <ul className="mt-10 grid gap-4 sm:grid-cols-2">
-              {featured.map((p) => (
-                <li key={p.id}>
-                  <ProjectCard project={p} />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="mt-10 rounded-xl border border-dashed p-8 text-center text-muted-foreground">
+      {featured.length > 0 ? (
+        <SelectedWork projects={featured} total={projects.length} />
+      ) : (
+        <section className="dark bg-background py-20 text-foreground">
+          <Container>
+            <h2 className="font-display text-3xl font-extrabold">Selected work</h2>
+            <p className="mt-6 rounded-xl border border-dashed p-8 text-center text-muted-foreground">
               Projects are loading from the catalog service. Check back in a moment.
             </p>
-          )}
+          </Container>
+        </section>
+      )}
+
+      <section aria-labelledby="lab-heading" className="py-24">
+        <Container>
+          <Reveal>
+            <h2 id="lab-heading" className="font-display text-3xl font-extrabold sm:text-5xl">
+              Try it live<span className="text-brand">.</span>
+            </h2>
+          </Reveal>
+          <LabRows demos={skills} />
         </Container>
       </section>
 
-      <section aria-labelledby="cta-heading" className="py-20">
+      <section aria-labelledby="process-heading" className="border-t py-24">
         <Container>
-          <div className="relative overflow-hidden rounded-2xl border bg-card p-8 sm:p-12">
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -bottom-24 -right-24 size-72 rounded-full bg-primary/15 blur-3xl"
-            />
-            <h2
-              id="cta-heading"
-              className="relative text-2xl font-semibold tracking-tight sm:text-3xl"
-            >
-              Have a project in mind?
-            </h2>
-            <p className="relative mt-3 max-w-xl text-muted-foreground">
-              I&apos;m open to full-stack roles and freelance work. Tell me what you are building.
-            </p>
-            <Button asChild size="lg" className="relative mt-6">
-              <Link href="/contact">
-                Get in touch <ArrowRight aria-hidden />
-              </Link>
-            </Button>
-          </div>
+          <ProcessSteps stages={processStages} />
         </Container>
       </section>
+
+      <section aria-labelledby="record-heading" className="border-t py-24">
+        <Container>
+          <h2 id="record-heading" className="font-display text-3xl font-extrabold sm:text-5xl">
+            Track record
+          </h2>
+          <ul className="mt-10 divide-y border-y">
+            {experience.map((e) => (
+              <li key={e.id} className="grid gap-2 py-6 md:grid-cols-[12rem_1fr_1.2fr] md:gap-8">
+                <span className="font-mono text-xs text-muted-foreground">{e.period}</span>
+                <span className="font-display font-bold">
+                  {e.role}
+                  <span className="block font-sans text-sm font-normal text-muted-foreground">
+                    {e.company}
+                  </span>
+                </span>
+                <span className="text-sm text-muted-foreground">{e.headline}</span>
+              </li>
+            ))}
+          </ul>
+          <ul className="mt-10 flex flex-wrap gap-3" aria-label="Awards">
+            {awards.map((a) => (
+              <li key={`${a.title}-${a.event}`} className="rounded-full border px-4 py-2 text-sm">
+                <span className="font-semibold">{a.title}</span> · {a.event}
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
+
+      <ClosingBanner />
     </>
   );
 }

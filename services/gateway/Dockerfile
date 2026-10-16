@@ -10,8 +10,7 @@ WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 COPY packages/contracts/package.json packages/contracts/
 COPY services/gateway/package.json services/gateway/
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
-    pnpm install --frozen-lockfile --prod --filter @jasdev/gateway...
+RUN pnpm install --frozen-lockfile --prod --filter @jasdev/gateway...
 
 FROM node:24.21-alpine AS runtime
 # The runtime never uses npm/corepack: drop them (and their bundled deps) to shrink the attack

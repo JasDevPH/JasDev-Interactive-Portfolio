@@ -5,8 +5,8 @@ import { site } from '@/lib/site';
 export default function robots(): MetadataRoute.Robots {
   const base = site.url.replace(/\/+$/, '');
   return {
-    rules: [{ userAgent: '*', allow: '/' }],
+    // /api/ is the live-status endpoint and the revalidation hook: nothing to index there.
+    rules: [{ userAgent: '*', allow: '/', disallow: ['/api/'] }],
     sitemap: `${base}/sitemap.xml`,
-    host: base,
   };
 }

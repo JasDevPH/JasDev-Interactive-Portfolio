@@ -4,51 +4,34 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Design tokens: neutral palette + one accent (indigo). shadcn/ui naming.
- * Every foreground/background pair meets WCAG AA contrast in both themes.
+ * Design tokens (Kinetic redesign): the site is always dark. Near-black neutrals and one blue,
+ * in two shades so both pass WCAG AA:
+ *   --primary  #2a6ef5  fills (buttons, ticker, banners) under white text (4.6:1)
+ *   --brand    #4d94ff  blue text and icons on the dark backgrounds (5.7:1 on cards)
+ * `.dark` is kept on <html> so `dark:` variants in components still apply.
  */
-:root {
-  --radius: 0.875rem;
-  --background: oklch(0.99 0.002 265);
-  --foreground: oklch(0.17 0.015 265);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.17 0.015 265);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.17 0.015 265);
-  --muted: oklch(0.965 0.005 265);
-  --muted-foreground: oklch(0.47 0.02 265);
-  --border: oklch(0.915 0.006 265);
-  --input: oklch(0.88 0.008 265);
-  --ring: oklch(0.51 0.23 277);
-  --primary: oklch(0.51 0.23 277);
-  --primary-foreground: oklch(0.99 0 0);
-  --secondary: oklch(0.955 0.008 265);
-  --secondary-foreground: oklch(0.22 0.02 265);
-  --accent: oklch(0.955 0.03 277);
-  --accent-foreground: oklch(0.42 0.2 277);
-  --destructive: oklch(0.55 0.21 25);
-  --success: oklch(0.5 0.13 155);
-  --grid-line: oklch(0.17 0.015 265 / 0.05);
-}
-
+:root,
 .dark {
-  --background: oklch(0.145 0.012 265);
+  color-scheme: dark;
+  --radius: 0.875rem;
+  --background: oklch(0.13 0.004 265);
   --foreground: oklch(0.965 0.004 265);
-  --card: oklch(0.18 0.014 265);
+  --card: oklch(0.17 0.006 265);
   --card-foreground: oklch(0.965 0.004 265);
-  --popover: oklch(0.18 0.014 265);
+  --popover: oklch(0.17 0.006 265);
   --popover-foreground: oklch(0.965 0.004 265);
-  --muted: oklch(0.22 0.014 265);
+  --muted: oklch(0.21 0.006 265);
   --muted-foreground: oklch(0.73 0.015 265);
-  --border: oklch(0.27 0.014 265);
+  --border: oklch(0.26 0.006 265);
   --input: oklch(0.32 0.014 265);
-  --ring: oklch(0.7 0.16 277);
-  --primary: oklch(0.7 0.16 277);
-  --primary-foreground: oklch(0.15 0.03 277);
-  --secondary: oklch(0.23 0.014 265);
+  --ring: #4d94ff;
+  --primary: #2a6ef5;
+  --primary-foreground: #ffffff;
+  --brand: #4d94ff;
+  --secondary: oklch(0.22 0.006 265);
   --secondary-foreground: oklch(0.93 0.006 265);
-  --accent: oklch(0.26 0.06 277);
-  --accent-foreground: oklch(0.86 0.08 277);
+  --accent: oklch(0.25 0.06 258);
+  --accent-foreground: oklch(0.85 0.09 258);
   --destructive: oklch(0.68 0.19 25);
   --success: oklch(0.74 0.14 155);
   --grid-line: oklch(0.965 0.004 265 / 0.05);
@@ -57,6 +40,7 @@
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-display: var(--font-unbounded), var(--font-geist-sans), ui-sans-serif, sans-serif;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -70,6 +54,7 @@
   --color-ring: var(--ring);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-brand: var(--brand);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
@@ -88,6 +73,18 @@
   }
   html {
     scroll-behavior: smooth;
+    /* Mobile browsers must not inflate text (Android font boosting). */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /*
+   * Nothing may make the page wider than the screen on any device. `clip` (unlike `hidden`)
+   * does not create a scroll container, so the pinned/sticky sections keep working.
+   */
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
   }
   body {
     @apply bg-background text-foreground antialiased;
@@ -117,4 +114,22 @@
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
   background-size: 32px 32px;
+}
+
+/* Endless strips (home ticker and closing banner): content is rendered twice, so -50% loops. */
+@keyframes ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Home: the cursor dot replaces the system cursor on desktop, only while it is showing. */
+@media (min-width: 64rem) and (pointer: fine) {
+  .has-cursor-dot main,
+  .has-cursor-dot main * {
+    cursor: none;
+  }
 }

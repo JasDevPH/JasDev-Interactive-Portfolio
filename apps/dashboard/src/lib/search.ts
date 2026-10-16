@@ -1,4 +1,4 @@
-import { OrderStatus, ProjectCategory } from '@jasdev/contracts';
+import { InboxFolder, OrderStatus, ProjectCategory } from '@jasdev/contracts';
 import { z } from 'zod';
 
 /**
@@ -22,6 +22,16 @@ export const ProjectsSearch = z.object({
   category: ProjectCategory.optional().catch(undefined),
 });
 export type ProjectsSearch = z.output<typeof ProjectsSearch>;
+
+export const InboxSearch = z.object({
+  folder: InboxFolder.default('inbox').catch('inbox'),
+  thread: z
+    .string()
+    .regex(/^[A-Za-z0-9-]{1,100}$/)
+    .optional()
+    .catch(undefined),
+});
+export type InboxSearch = z.output<typeof InboxSearch>;
 
 /** Where to go after login. Same-origin paths only (no `//evil.example` open redirects). */
 export const LoginSearch = z.object({

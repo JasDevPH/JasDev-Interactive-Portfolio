@@ -41,6 +41,14 @@ def create_app(settings: Settings | None = None, state: AppState | None = None) 
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app_state = app.state.catalog
         await ensure_indexes(app_state.db)
+        # Open the Redis connection now, so the first readiness probe does not pay for the TLS
+        # handshake. Best effort: /ready still reports Redis honestly if it is down.
+        try:
+            await app_state.redis.ping()
+        except Exception as exc:
+            logging.getLogger("catalog").warning(
+                "redis not reachable at startup: %s", type(exc).__name__
+            )
         yield
         if owns_state:
             await app_state.mongo.close()

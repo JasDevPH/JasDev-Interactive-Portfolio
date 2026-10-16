@@ -199,7 +199,7 @@ export function AuthPanel() {
           <div className="rounded-xl border bg-background p-4" data-testid="jwt-inspection">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="flex items-center gap-2 text-sm font-semibold">
-                <KeyRound aria-hidden className="size-4 text-primary" /> Access token{' '}
+                <KeyRound aria-hidden className="size-4 text-brand" /> Access token{' '}
                 {email && <span className="font-normal text-muted-foreground">· {email}</span>}
               </p>
               <span

@@ -81,7 +81,7 @@ export function DataPanel() {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <p className="flex items-center gap-2 font-semibold">
-                    <Database aria-hidden className="size-4 text-primary" /> {s.name}
+                    <Database aria-hidden className="size-4 text-brand" /> {s.name}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {s.role} · {s.where}

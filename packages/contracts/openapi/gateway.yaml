@@ -382,11 +382,16 @@ paths:
                   enum: [paid, declined, resend]
       responses:
         '200':
-          description: HTML result page with the delivery status.
+          description: >-
+            Delivery result: an HTML page by default, or JSON when the request sends
+            `Accept: application/json` (the site's in-page checkout modal).
           content:
             text/html:
               schema:
                 type: string
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatedCheckoutResult'
         '400':
           $ref: './common.yaml#/components/responses/BadRequest'
         '404':
@@ -586,6 +591,174 @@ paths:
         '503':
           $ref: './common.yaml#/components/responses/ServiceUnavailable'
 
+  /admin/inbox:
+    get:
+      tags: [admin]
+      operationId: adminInboxThreads
+      summary: Conversations in the contact@ inbox (admin only)
+      description: >-
+        "inbox" merges Resend's inbox and sent folders (a thread holding only the automatic
+        confirmation stays in "sent" until the visitor answers). "archive" lists archived
+        threads.
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: folder
+          in: query
+          schema:
+            type: string
+            enum: [inbox, archive]
+            default: inbox
+      responses:
+        '200':
+          description: Threads, most recent activity first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/InboxThread'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+
+  /admin/inbox/{threadId}:
+    parameters:
+      - $ref: '#/components/parameters/InboxThreadId'
+    get:
+      tags: [admin]
+      operationId: adminInboxThread
+      summary: One conversation with its messages; marks it read (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: The thread, its messages (oldest first) and earlier contact-form messages.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxThreadDetail'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+    patch:
+      tags: [admin]
+      operationId: adminInboxUpdateThread
+      summary: Archive, restore, or mark a conversation read/unread (admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InboxThreadPatch'
+      responses:
+        '204':
+          description: Updated.
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+
+  /admin/inbox/{threadId}/reply:
+    parameters:
+      - $ref: '#/components/parameters/InboxThreadId'
+    post:
+      tags: [admin]
+      operationId: adminInboxReply
+      summary: Reply to the visitor in this conversation, from the inbox address (admin only)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InboxReplyRequest'
+      responses:
+        '201':
+          description: Reply sent.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxReplyResponse'
+        '400':
+          $ref: './common.yaml#/components/responses/BadRequest'
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '403':
+          $ref: './common.yaml#/components/responses/Forbidden'
+        '404':
+          $ref: './common.yaml#/components/responses/NotFound'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+
+  /webhooks/resend:
+    post:
+      tags: [webhooks]
+      operationId: resendWebhook
+      summary: Resend webhook receiver (raw body, Svix signature verified)
+      description: >-
+        On `inbox.email.received` (an inbound email in the configured inbox), emails the site owner a notification
+        linking to the dashboard inbox. Other event types are acknowledged and ignored.
+        Signatures older than five minutes are rejected.
+      parameters:
+        - name: svix-id
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: svix-timestamp
+          in: header
+          required: true
+          schema:
+            type: string
+        - name: svix-signature
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              description: Resend webhook event (verified, not trusted before verification).
+      responses:
+        '200':
+          description: Event accepted.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [received]
+                properties:
+                  received:
+                    type: boolean
+        '401':
+          $ref: './common.yaml#/components/responses/Unauthorized'
+        '503':
+          $ref: './common.yaml#/components/responses/ServiceUnavailable'
+
   /webhooks/stripe:
     post:
       tags: [webhooks]
@@ -635,6 +808,13 @@ components:
       schema:
         type: string
         pattern: '^cs_test_sim[a-f0-9]{24}$'
+    InboxThreadId:
+      name: threadId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^[A-Za-z0-9-]{1,100}$'
 
   securitySchemes:
     bearerAuth:
@@ -753,11 +933,17 @@ components:
                 type: integer
               result:
                 type: string
+    ContactTopic:
+      type: string
+      enum: [project, job, other]
+      description: What the message is about (Project inquiry, Job opportunity, Something else).
     ContactRequest:
       type: object
       additionalProperties: false
-      required: [name, email, message]
+      required: [topic, name, email, message]
       properties:
+        topic:
+          $ref: '#/components/schemas/ContactTopic'
         name:
           type: string
           minLength: 1
@@ -936,6 +1122,165 @@ components:
               currency:
                 type: string
                 pattern: '^[a-z]{3}$'
+    InboxPerson:
+      type: object
+      additionalProperties: false
+      required: [name, email]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+    InboxThread:
+      type: object
+      additionalProperties: false
+      required:
+        [
+          id,
+          subject,
+          counterpart,
+          messageCount,
+          unread,
+          awaitingReply,
+          folder,
+          lastActivityAt,
+          topic,
+        ]
+      properties:
+        id:
+          type: string
+        subject:
+          type: string
+        counterpart:
+          $ref: '#/components/schemas/InboxPerson'
+        messageCount:
+          type: integer
+          minimum: 0
+        unread:
+          type: boolean
+        awaitingReply:
+          type: boolean
+          description: Only the automatic confirmation went out; nobody has answered yet.
+        folder:
+          type: string
+          enum: [inbox, sent, archive, spam, trash]
+        lastActivityAt:
+          type: [string, 'null']
+          format: date-time
+        topic:
+          description: Topic of the latest contact-form message from this address; null for plain emails.
+          oneOf:
+            - $ref: '#/components/schemas/ContactTopic'
+            - type: 'null'
+    InboxMessage:
+      type: object
+      additionalProperties: false
+      required: [id, direction, from, to, subject, text, html, sentAt]
+      properties:
+        id:
+          type: string
+        direction:
+          type: string
+          enum: [inbound, outbound]
+        from:
+          $ref: '#/components/schemas/InboxPerson'
+        to:
+          type: array
+          items:
+            type: string
+        subject:
+          type: string
+        text:
+          type: string
+        html:
+          type: [string, 'null']
+          description: Raw HTML as received; render sandboxed, never inline.
+        sentAt:
+          type: [string, 'null']
+          format: date-time
+    InboxInquiry:
+      type: object
+      additionalProperties: false
+      required: [id, topic, name, message, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        topic:
+          $ref: '#/components/schemas/ContactTopic'
+        name:
+          type: string
+        message:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+    InboxThreadDetail:
+      type: object
+      additionalProperties: false
+      required: [thread, messages, inquiries]
+      properties:
+        thread:
+          $ref: '#/components/schemas/InboxThread'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxMessage'
+        inquiries:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxInquiry'
+    InboxReplyRequest:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          minLength: 1
+          maxLength: 10000
+    InboxReplyResponse:
+      type: object
+      additionalProperties: false
+      required: [id]
+      properties:
+        id:
+          type: string
+    InboxThreadPatch:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      properties:
+        folder:
+          type: string
+          enum: [inbox, archive]
+        read:
+          type: boolean
+    SimulatedCheckoutResult:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventType, deliveredTo, deliveryStatus, status, returnUrl]
+      properties:
+        eventId:
+          type: string
+        eventType:
+          type: string
+        deliveredTo:
+          type: string
+        deliveryStatus:
+          oneOf:
+            - type: integer
+            - type: string
+          description: HTTP status from the webhook target, or "unreachable".
+        duplicate:
+          type: boolean
+        status:
+          type: string
+          enum: [pending, paid, failed]
+          description: Order status right after delivery (Webhook Relay delivery is asynchronous).
+        returnUrl:
+          type: string
+          format: uri
     PaymentTimeline:
       type: object
       additionalProperties: false

@@ -137,7 +137,7 @@ export function PolyglotPanel() {
             className="flex items-center justify-between text-sm font-medium"
           >
             <span className="flex items-center gap-2">
-              <Cpu aria-hidden className="size-4 text-primary" /> Go worker pool
+              <Cpu aria-hidden className="size-4 text-brand" /> Go worker pool
             </span>
             <span className="font-mono text-xs">{workers} workers</span>
           </label>

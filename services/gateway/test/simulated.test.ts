@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { createServer, type IncomingHttpHeaders } from 'node:http';
 import type { AddressInfo } from 'node:net';
 
-import { ApiError, PaymentsConfig } from '@jasdev/contracts';
+import { ApiError, PaymentsConfig, SimulatedCheckoutResult } from '@jasdev/contracts';
 import Stripe from 'stripe';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -100,6 +100,25 @@ describe('simulated Stripe mode', () => {
     expect(timeline.body.events.map((e: { type: string }) => e.type)).toEqual([
       'checkout.session.completed',
     ]);
+  });
+
+  it('answers JSON for the in-page checkout modal when asked for it', async () => {
+    const { sessionId, path } = await startCheckout();
+    const res = await request(ctx.app)
+      .post(`${path}/complete`)
+      .set('Accept', 'application/json')
+      .type('form')
+      .send({ outcome: 'declined' });
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toMatch(/application\/json/);
+    const body = SimulatedCheckoutResult.parse(res.body);
+    expect(body).toMatchObject({
+      eventType: 'payment_intent.payment_failed',
+      deliveredTo: 'gateway (loopback)',
+      deliveryStatus: 200,
+      status: 'failed',
+    });
+    expect(body.returnUrl).toContain(`/lab/payments/success?session_id=${sessionId}`);
   });
 
   it('Resend re-delivers the same event id and the gateway ignores it as a duplicate', async () => {

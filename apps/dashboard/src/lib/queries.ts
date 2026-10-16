@@ -1,4 +1,10 @@
-import type { Project, ProjectInput, ProjectPatch } from '@jasdev/contracts';
+import type {
+  InboxFolder,
+  InboxThreadPatch,
+  Project,
+  ProjectInput,
+  ProjectPatch,
+} from '@jasdev/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { fetchReadiness } from './api';
@@ -6,6 +12,9 @@ import type { ServiceId } from './config';
 import { useMode, useServices } from './session';
 
 export const keys = {
+  inbox: (mode: string) => ['inbox', mode] as const,
+  inboxList: (mode: string, folder: InboxFolder) => ['inbox', mode, 'list', folder] as const,
+  inboxThread: (mode: string, id: string) => ['inbox', mode, 'thread', id] as const,
   orders: (mode: string) => ['orders', mode] as const,
   projects: (mode: string) => ['projects', mode] as const,
   health: (service: ServiceId) => ['health', service] as const,
@@ -22,6 +31,54 @@ export function useProjects() {
   const { api } = useServices();
   const mode = useMode();
   return useQuery({ queryKey: keys.projects(mode), queryFn: () => api.projects(mode) });
+}
+
+/** Inbox list; refreshed every 30 s so a visitor's reply shows up without a reload. */
+export function useInboxThreads(folder: InboxFolder) {
+  const { api } = useServices();
+  const mode = useMode();
+  return useQuery({
+    queryKey: keys.inboxList(mode, folder),
+    queryFn: () => api.inboxThreads(mode, folder),
+    refetchInterval: 30_000,
+  });
+}
+
+export function useInboxThread(id: string | undefined) {
+  const { api } = useServices();
+  const mode = useMode();
+  const qc = useQueryClient();
+  return useQuery({
+    queryKey: keys.inboxThread(mode, id ?? ''),
+    queryFn: async () => {
+      const detail = await api.inboxThread(mode, id ?? '');
+      // Opening marks the thread read on the server; reflect it in the list right away.
+      void qc.invalidateQueries({ queryKey: [...keys.inbox(mode), 'list'] });
+      return detail;
+    },
+    enabled: Boolean(id),
+  });
+}
+
+export function useReplyToThread(id: string) {
+  const { api } = useServices();
+  const mode = useMode();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (text: string) => api.replyToThread(mode, id, text),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.inbox(mode) }),
+  });
+}
+
+export function useUpdateThread() {
+  const { api } = useServices();
+  const mode = useMode();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, patch }: { id: string; patch: InboxThreadPatch }) =>
+      api.updateThread(mode, id, patch),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.inbox(mode) }),
+  });
 }
 
 export function useVisitStats() {

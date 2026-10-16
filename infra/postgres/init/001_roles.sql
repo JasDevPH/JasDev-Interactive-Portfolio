@@ -12,6 +12,11 @@
 \getenv migrator_password MIGRATOR_DB_PASSWORD
 \getenv db_name POSTGRES_DB
 
+-- Managed Postgres (Neon) runs this as a non-superuser CREATEROLE owner. Since PG16 such a
+-- creator only gets ADMIN on new roles; it also needs SET to hand them the schema below and
+-- to set their default privileges. Ignored for superusers (local docker).
+SET createrole_self_grant = 'set, inherit';
+
 CREATE ROLE :"migrator_user" WITH
   LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS NOINHERIT
   CONNECTION LIMIT 5

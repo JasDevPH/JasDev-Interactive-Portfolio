@@ -42,6 +42,14 @@ const EnvSchema = z
     REFRESH_TOKEN_TTL_DAYS: intFromString(1, 30).default(7),
     /** Optional cookie Domain for cross-subdomain auth in prod; empty = host-only cookie. */
     COOKIE_DOMAIN: z.string().trim().default(''),
+    /**
+     * Strict when the frontends share the API's site (localhost, or one custom domain). `none`
+     * when they are on other sites (e.g. *.vercel.app -> *.up.railway.app); CSRF is then blocked
+     * by the CORS allowlist, which rejects requests from any other Origin before the route runs.
+     */
+    COOKIE_SAMESITE: z.enum(['strict', 'lax', 'none']).default('strict'),
+    /** Partitioned (CHIPS): the cross-site cookie is keyed to the frontend site that set it. */
+    COOKIE_PARTITIONED: z.enum(['true', 'false']).default('false'),
     LOGIN_RATE_LIMIT_MAX: intFromString(1, 1000).default(5),
     LOGIN_RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(900),
     REGISTER_RATE_LIMIT_MAX: intFromString(1, 1000).default(10),
@@ -80,6 +88,20 @@ const EnvSchema = z
     WEB_SERVICE_KEY: z
       .union([z.literal(''), z.string().min(32, 'must be at least 32 characters')])
       .default(''),
+
+    // ---- Email: contact notifications + the dashboard inbox (Resend) ----
+    /** Full-access key (inboxes reject sending-only keys). Empty = email features off. */
+    RESEND_API_KEY: z.string().trim().default(''),
+    RESEND_API_URL: z.url().default('https://api.resend.com'),
+    /** The Resend Inbox behind CONTACT_INBOX_ADDRESS; replies to visitors are sent from it. */
+    RESEND_INBOX_ID: z.string().trim().default(''),
+    CONTACT_INBOX_ADDRESS: z.union([z.literal(''), z.email()]).default(''),
+    /** Where new inquiries and visitor replies are announced (the site owner). */
+    CONTACT_NOTIFY_EMAIL: z.union([z.literal(''), z.email()]).default(''),
+    /** Signing secret of the Resend webhook that reports received emails. */
+    RESEND_WEBHOOK_SECRET: z.union([z.literal(''), z.string().regex(/^whsec_/)]).default(''),
+    /** Linked from notification emails ("Reply in the dashboard"). */
+    DASHBOARD_URL: z.url().default('http://localhost:5173'),
 
     // ---- Lab (Phase 9) ----
     /** Internal catalog URL; the gateway forwards privileged Lab actions (cache invalidation). */
@@ -134,6 +156,8 @@ export type Config = {
     accessTtlSeconds: number;
     refreshTtlDays: number;
     cookieDomain: string | undefined;
+    cookieSameSite: 'strict' | 'lax' | 'none';
+    cookiePartitioned: boolean;
     loginRateLimit: { windowSeconds: number; max: number };
     registerRateLimit: { windowSeconds: number; max: number };
   };
@@ -141,6 +165,8 @@ export type Config = {
   contact: { rateLimit: { windowSeconds: number; max: number }; webServiceKey: string | undefined };
   catalog: { url: string; serviceKey: string | undefined };
   webRevalidateUrl: string | undefined;
+  /** undefined when RESEND_API_KEY, RESEND_INBOX_ID or CONTACT_INBOX_ADDRESS is missing. */
+  email: EmailConfig | undefined;
   stripe: {
     mode: 'simulated' | 'stripe';
     secretKey: string;
@@ -151,6 +177,16 @@ export type Config = {
     cancelUrl: string;
     checkoutRateLimit: { windowSeconds: number; max: number };
   };
+};
+
+export type EmailConfig = {
+  apiKey: string;
+  apiUrl: string;
+  inboxId: string;
+  inboxAddress: string;
+  notifyTo: string | undefined;
+  webhookSecret: string | undefined;
+  dashboardUrl: string;
 };
 
 export class ConfigError extends Error {
@@ -194,6 +230,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       accessTtlSeconds: e.JWT_ACCESS_TTL_SECONDS,
       refreshTtlDays: e.REFRESH_TOKEN_TTL_DAYS,
       cookieDomain: e.COOKIE_DOMAIN || undefined,
+      cookieSameSite: e.COOKIE_SAMESITE,
+      cookiePartitioned: e.COOKIE_PARTITIONED === 'true',
       loginRateLimit: {
         windowSeconds: e.LOGIN_RATE_LIMIT_WINDOW_SECONDS,
         max: e.LOGIN_RATE_LIMIT_MAX,
@@ -212,6 +250,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       webServiceKey: e.WEB_SERVICE_KEY || undefined,
     },
     webRevalidateUrl: e.WEB_REVALIDATE_URL || undefined,
+    email:
+      e.RESEND_API_KEY && e.RESEND_INBOX_ID && e.CONTACT_INBOX_ADDRESS
+        ? {
+            apiKey: e.RESEND_API_KEY,
+            apiUrl: e.RESEND_API_URL.replace(/\/+$/, ''),
+            inboxId: e.RESEND_INBOX_ID,
+            inboxAddress: e.CONTACT_INBOX_ADDRESS.toLowerCase(),
+            notifyTo: e.CONTACT_NOTIFY_EMAIL || undefined,
+            webhookSecret: e.RESEND_WEBHOOK_SECRET || undefined,
+            dashboardUrl: e.DASHBOARD_URL.replace(/\/+$/, ''),
+          }
+        : undefined,
     catalog: {
       url: e.CATALOG_URL.replace(/\/+$/, ''),
       serviceKey: e.CATALOG_SERVICE_API_KEY || undefined,
