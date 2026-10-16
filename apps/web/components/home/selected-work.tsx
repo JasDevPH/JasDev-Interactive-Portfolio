@@ -120,13 +120,13 @@ export function SelectedWork({ projects, total }: { projects: Project[]; total: 
                 <ArrowUpRight aria-hidden className="size-5" />
               </span>
             </div>
-            <div className="mt-5 flex items-start justify-between gap-6">
+            <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-6">
               <div>
                 <h3 className="font-display text-2xl font-semibold">{p.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{p.summary}</p>
               </div>
               {p.metrics[0] && (
-                <div className="shrink-0 text-right">
+                <div className="shrink-0 sm:text-right">
                   <CountUp
                     value={p.metrics[0].value}
                     className="font-display text-3xl font-extrabold text-brand"
