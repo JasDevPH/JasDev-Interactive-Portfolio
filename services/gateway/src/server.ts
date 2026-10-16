@@ -5,6 +5,7 @@ import { createDb, createPool } from './db/client.ts';
 import { startNightlyJob } from './jobs/nightly.ts';
 import { createLogger } from './lib/logger.ts';
 import { createRedis } from './lib/redis.ts';
+import { flushSentry, initSentry } from './lib/sentry.ts';
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -21,6 +22,9 @@ function main(): void {
   }
 
   const logger = createLogger(config.logLevel);
+  if (initSentry({ ...config.sentry, environment: config.nodeEnv })) {
+    logger.info('sentry error tracking on');
+  }
   const pool = createPool(config.databaseUrl);
   const redis = createRedis(config.redisUrl);
 
@@ -65,7 +69,7 @@ function main(): void {
     server.close(async (err) => {
       if (err) logger.error({ err }, 'error closing http server');
       server.closeIdleConnections();
-      await Promise.allSettled([pool.end(), redis.quit()]);
+      await Promise.allSettled([pool.end(), redis.quit(), flushSentry()]);
       logger.info('shutdown complete');
       process.exit(err ? 1 : 0);
     });

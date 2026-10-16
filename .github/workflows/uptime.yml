@@ -1,0 +1,74 @@
+# Uptime monitor: runs the production smoke test (scripts/smoke-prod.sh: every service's
+# /health and /ready, /bench/primes on all three, the catalog, both frontends, CORS) every
+# hour. A failure is retried once after a minute (cold starts), then opens an issue or
+# comments on the open one; the next passing run comments and closes it.
+# Hourly keeps a private repo well inside the free Actions minutes (each run bills >= 1 min).
+name: Uptime
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  smoke:
+    name: Production smoke test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      TITLE: 'Uptime: production smoke test failing'
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Smoke test (one retry)
+        id: smoke
+        run: |
+          set +e
+          scripts/smoke-prod.sh > smoke.txt 2>&1
+          code=$?
+          if [ "$code" != 0 ]; then
+            echo "First attempt failed; retrying in 60s"
+            sleep 60
+            scripts/smoke-prod.sh > smoke.txt 2>&1
+            code=$?
+          fi
+          sed 's/\x1b\[[0-9;]*m//g' smoke.txt | tee smoke-plain.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Open or update the incident issue
+        if: steps.smoke.outputs.code != '0'
+        run: |
+          {
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            echo '```'
+            tail -n 60 smoke-plain.txt
+            echo '```'
+          } > body.md
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file body.md
+          else
+            gh issue create --title "$TITLE" --body-file body.md
+          fi
+          exit 1
+
+      - name: Close the incident issue on recovery
+        if: steps.smoke.outputs.code == '0'
+        run: |
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number --jq '.[0].number')
+          if [ -n "$open" ]; then
+            gh issue close "$open" --comment "Recovered: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          fi

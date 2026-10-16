@@ -219,6 +219,7 @@ func (s *handlers) recordVisit(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.Stats.RecordVisit(r.Context(), *body.Path); err != nil {
 		s.Logger.Error("record visit failed", "requestId", httpx.RequestID(r.Context()), "err", err.Error())
+		httpx.Report(r, err)
 		httpx.WriteError(w, r, httpx.CodeUnavailable, "Could not record visit")
 		return
 	}
@@ -233,6 +234,7 @@ func (s *handlers) visits(w http.ResponseWriter, r *http.Request) {
 	v, hit, err := s.Stats.Visits(r.Context())
 	if err != nil {
 		s.Logger.Error("visit stats failed", "requestId", httpx.RequestID(r.Context()), "err", err.Error())
+		httpx.Report(r, err)
 		httpx.WriteError(w, r, httpx.CodeUnavailable, "Stats temporarily unavailable")
 		return
 	}

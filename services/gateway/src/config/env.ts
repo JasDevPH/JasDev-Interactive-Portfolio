@@ -93,6 +93,12 @@ const EnvSchema = z
       .union([z.literal(''), z.string().min(32, 'must be at least 32 characters')])
       .default(''),
 
+    // ---- Observability (Phase 13) ----
+    /** Sentry project DSN. Empty = error tracking off. */
+    SENTRY_DSN: z.string().trim().default(''),
+    /** Release tag for Sentry; Railway provides the deployed commit. */
+    RAILWAY_GIT_COMMIT_SHA: z.string().trim().default(''),
+
     // ---- Abuse protection (Phase 13) ----
     /** Cloudflare Turnstile secret for register, contact and checkout. Empty = check off. */
     TURNSTILE_SECRET_KEY: z.string().trim().default(''),
@@ -178,6 +184,7 @@ export type Config = {
   contact: { rateLimit: { windowSeconds: number; max: number }; webServiceKey: string | undefined };
   catalog: { url: string; serviceKey: string | undefined };
   webRevalidateUrl: string | undefined;
+  sentry: { dsn: string | undefined; release: string | undefined };
   /** Turnstile secret; undefined = human verification off. */
   turnstileSecret: string | undefined;
   /** undefined when RESEND_API_KEY, RESEND_INBOX_ID or CONTACT_INBOX_ADDRESS is missing. */
@@ -271,6 +278,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     },
     webRevalidateUrl: e.WEB_REVALIDATE_URL || undefined,
     turnstileSecret: e.TURNSTILE_SECRET_KEY || undefined,
+    sentry: {
+      dsn: e.SENTRY_DSN || undefined,
+      release: e.RAILWAY_GIT_COMMIT_SHA || undefined,
+    },
     email:
       e.RESEND_API_KEY && e.RESEND_INBOX_ID && e.CONTACT_INBOX_ADDRESS
         ? {

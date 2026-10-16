@@ -25,6 +25,9 @@ type Config struct {
 	// Nightly cleanup: the UTC hour it runs and how many days of visits to keep.
 	NightlyHourUTC     int
 	VisitRetentionDays int
+	// Error tracking: empty DSN = off. Railway provides the deployed commit as the release.
+	SentryDSN     string
+	SentryRelease string
 }
 
 // Load reads configuration from getenv (os.Getenv in production; a map in tests).
@@ -60,6 +63,8 @@ func Load(getenv func(string) string) (Config, error) {
 		TrustProxy:         integer("TRUST_PROXY", 0, 0, 10),
 		NightlyHourUTC:     integer("NIGHTLY_CLEANUP_HOUR_UTC", 18, 0, 23),
 		VisitRetentionDays: integer("VISIT_RETENTION_DAYS", 90, 31, 3650),
+		SentryDSN:          str("SENTRY_DSN", ""),
+		SentryRelease:      str("RAILWAY_GIT_COMMIT_SHA", ""),
 	}
 	for _, o := range strings.Split(str("CORS_ORIGINS", ""), ",") {
 		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {

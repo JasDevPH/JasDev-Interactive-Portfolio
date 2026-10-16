@@ -103,6 +103,9 @@ cmd_seed_admin() {
 }
 
 # KEY=VALUE pairs per service. Values are expanded here and piped to the CLI on stdin.
+# Optional values: printed only when set, so an empty line never wipes a value set by hand.
+optional() { if [ -n "${2:-}" ]; then echo "$1=$2"; fi; }
+
 gateway_vars() {
   cat <<EOF
 NODE_ENV=production
@@ -134,6 +137,7 @@ EOF
     RESEND_WEBHOOK_SECRET TURNSTILE_SECRET_KEY; do
     if [ -n "${!v:-}" ]; then echo "$v=${!v}"; fi
   done
+  optional SENTRY_DSN "${SENTRY_DSN_BACKEND:-}"
 }
 catalog_vars() {
   cat <<EOF
@@ -150,6 +154,7 @@ CACHE_TTL_SECONDS=60
 CORS_ORIGINS=$WEB_URL,$DASHBOARD_URL
 TRUST_PROXY=1
 EOF
+  optional SENTRY_DSN "${SENTRY_DSN_BACKEND:-}"
 }
 engine_vars() {
   cat <<EOF
@@ -162,6 +167,7 @@ STATS_CACHE_TTL_SECONDS=30
 CORS_ORIGINS=$WEB_URL,$DASHBOARD_URL
 TRUST_PROXY=1
 EOF
+  optional SENTRY_DSN "${SENTRY_DSN_BACKEND:-}"
 }
 # Corepack makes Vercel use the pnpm version pinned in package.json (packageManager).
 web_vars() {
@@ -176,7 +182,9 @@ WEB_CATALOG_URL=$CATALOG_URL
 WEB_GATEWAY_URL=$GATEWAY_URL
 WEB_SERVICE_KEY=$WEB_SERVICE_KEY
 EOF
-  if [ -n "${TURNSTILE_SITE_KEY:-}" ]; then echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY=$TURNSTILE_SITE_KEY"; fi
+  optional NEXT_PUBLIC_TURNSTILE_SITE_KEY "${TURNSTILE_SITE_KEY:-}"
+  optional SENTRY_DSN "${SENTRY_DSN_WEB:-}"
+  optional NEXT_PUBLIC_SENTRY_DSN "${SENTRY_DSN_WEB:-}"
 }
 dashboard_vars() {
   cat <<EOF
@@ -186,6 +194,7 @@ VITE_CATALOG_URL=$CATALOG_URL
 VITE_ENGINE_URL=$ENGINE_URL
 VITE_WEB_URL=$WEB_URL
 EOF
+  optional VITE_SENTRY_DSN "${SENTRY_DSN_DASHBOARD:-}"
 }
 
 require_urls() {

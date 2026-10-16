@@ -14,6 +14,7 @@ from catalog.db import create_mongo_client, ensure_indexes
 from catalog.errors import install_error_handlers
 from catalog.logs import configure_logging
 from catalog.middleware import install_middleware
+from catalog.observability import init_sentry
 from catalog.ratelimit import RateLimiter
 from catalog.routes import bench, health, projects
 from catalog.state import AppState
@@ -40,6 +41,8 @@ def build_state(settings: Settings) -> AppState:
 def create_app(settings: Settings | None = None, state: AppState | None = None) -> FastAPI:
     settings = settings or (state.settings if state else Settings())
     configure_logging(settings.log_level)
+    if init_sentry(settings.sentry_dsn, settings.catalog_env, settings.railway_git_commit_sha):
+        logging.getLogger("catalog").info("sentry error tracking on")
     owns_state = state is None
 
     @asynccontextmanager

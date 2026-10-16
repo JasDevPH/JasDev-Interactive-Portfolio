@@ -2,6 +2,7 @@ import type { ErrorRequestHandler, RequestHandler } from 'express';
 import type { Logger } from 'pino';
 
 import { errorBody, HttpError } from '../lib/errors.ts';
+import { captureError } from '../lib/sentry.ts';
 import { getRequestId } from './requestContext.ts';
 
 export const notFound: RequestHandler = (req, res) => {
@@ -20,6 +21,7 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
 
     if (res.headersSent) {
       logger.error({ err, requestId }, 'error after headers were sent');
+      captureError(err, requestId);
       res.end();
       return;
     }
@@ -40,6 +42,7 @@ export function errorHandler(logger: Logger): ErrorRequestHandler {
     }
 
     logger.error({ err, requestId }, 'unhandled error');
+    captureError(err, requestId);
     res.status(500).json(errorBody('INTERNAL_ERROR', 'Internal server error', requestId));
   };
 }

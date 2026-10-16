@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     # (1 on Railway). 0 = use the socket address.
     trust_proxy: int = Field(default=0, ge=0, le=10)
 
+    # Error tracking: empty = off. Railway provides the deployed commit for the release tag.
+    sentry_dsn: str = ""
+    railway_git_commit_sha: str = ""
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]

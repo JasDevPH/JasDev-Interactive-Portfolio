@@ -99,6 +99,13 @@ func (s *statusRecorder) Write(b []byte) (int, error) {
 	return s.ResponseWriter.Write(b)
 }
 
+// ErrorReporter receives unexpected errors (panics, failed dependencies) for error tracking.
+// main sets it when Sentry is on; the default discards them.
+var ErrorReporter = func(requestID string, err error) {}
+
+// Report forwards an unexpected error for this request to ErrorReporter.
+func Report(r *http.Request, err error) { ErrorReporter(RequestID(r.Context()), err) }
+
 // Middleware wraps a handler with request id, timing, standard headers, a per-request
 // timeout, panic recovery and a JSON access log.
 func Middleware(next http.Handler, logger *slog.Logger, timeout time.Duration) http.Handler {
@@ -120,6 +127,7 @@ func Middleware(next http.Handler, logger *slog.Logger, timeout time.Duration) h
 		defer func() {
 			if p := recover(); p != nil {
 				logger.Error("panic recovered", "requestId", id, "panic", fmt.Sprint(p))
+				ErrorReporter(id, fmt.Errorf("panic: %v", p))
 				if !rec.written {
 					WriteError(rec, r, CodeInternal, "Internal server error")
 				}

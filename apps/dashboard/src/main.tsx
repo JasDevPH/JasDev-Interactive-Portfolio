@@ -8,6 +8,7 @@ import { createRoot } from 'react-dom/client';
 import { createApi } from './lib/api';
 import { AuthClient } from './lib/auth';
 import { config } from './lib/config';
+import { startSentry } from './lib/sentry';
 import { ServicesProvider } from './lib/session';
 import { routeTree } from './routeTree.gen';
 
@@ -53,4 +54,5 @@ void auth.restore().finally(() => {
       </ServicesProvider>
     </StrictMode>,
   );
+  startSentry();
 });

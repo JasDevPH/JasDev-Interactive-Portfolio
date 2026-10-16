@@ -8,6 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from catalog.observability import capture_error
+
 log = logging.getLogger("catalog")
 
 ErrorCode = Literal[
@@ -83,4 +85,5 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception) -> JSONResponse:
         log.exception("unhandled error (requestId=%s)", request_id(request))
+        capture_error(exc, request_id(request))
         return error_response(request, "INTERNAL_ERROR", "Internal server error")

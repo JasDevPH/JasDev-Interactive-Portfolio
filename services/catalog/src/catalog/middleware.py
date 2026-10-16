@@ -43,29 +43,39 @@ def install_middleware(app: FastAPI) -> None:
                     f"Too many requests, retry in {decision.reset_seconds}s",
                 )
             else:
-                response = await call_next(request)
+                try:
+                    response = await call_next(request)
+                except Exception:
+                    # The 500 handler answers outside this middleware: log the line here.
+                    _log_access(request, 500, start)
+                    raise
             if decision is not None:
                 response.headers.update(decision.headers())
 
         response.headers["X-Request-Id"] = request.state.request_id
         response.headers["X-Service"] = "catalog"
-        elapsed_ms = (time.perf_counter() - start) * 1000
-        response.headers["X-Response-Time"] = f"{elapsed_ms:.2f}ms"
-        if request.url.path != "/health":
-            access_log.info(
-                "request",
-                extra={
-                    "fields": {
-                        "requestId": request.state.request_id,
-                        "method": request.method,
-                        "path": request.url.path,
-                        "status": response.status_code,
-                        "durationMs": round(elapsed_ms, 1),
-                    }
-                },
-            )
+        response.headers["X-Response-Time"] = f"{(time.perf_counter() - start) * 1000:.2f}ms"
+        _log_access(request, response.status_code, start)
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+def _log_access(request: Request, status: int, start: float) -> None:
+    """One structured line per request (probes skipped)."""
+    if request.url.path == "/health":
+        return
+    access_log.info(
+        "request",
+        extra={
+            "fields": {
+                "requestId": request.state.request_id,
+                "method": request.method,
+                "path": request.url.path,
+                "status": status,
+                "durationMs": round((time.perf_counter() - start) * 1000, 1),
+            }
+        },
+    )
 
 
 async def _rate_limit(request: Request) -> Decision | None:

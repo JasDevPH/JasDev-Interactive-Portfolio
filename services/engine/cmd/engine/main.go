@@ -22,6 +22,8 @@ import (
 
 	"jasdev/engine/internal/config"
 	"jasdev/engine/internal/dbmigrate"
+	"jasdev/engine/internal/httpx"
+	"jasdev/engine/internal/observability"
 	"jasdev/engine/internal/ratelimit"
 	"jasdev/engine/internal/server"
 	"jasdev/engine/internal/stats"
@@ -85,6 +87,17 @@ func serve() error {
 		return err
 	}
 	logger := newLogger(cfg.LogLevel)
+	env := "production"
+	if os.Getenv("RAILWAY_ENVIRONMENT_NAME") == "" {
+		env = "development"
+	}
+	if on, err := observability.Init(cfg.SentryDSN, env, cfg.SentryRelease, nil); err != nil {
+		logger.Warn("sentry init failed", "err", err.Error())
+	} else if on {
+		httpx.ErrorReporter = observability.Report
+		defer observability.Flush()
+		logger.Info("sentry error tracking on")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
