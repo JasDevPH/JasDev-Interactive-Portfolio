@@ -25,7 +25,7 @@ export function ExperienceTimeline({
             <span className="size-1.5 rounded-full bg-primary" />
           </span>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h3 className="font-semibold tracking-tight">{e.role}</h3>
+            <h3 className="font-display font-bold tracking-tight">{e.role}</h3>
             <Badge variant="outline">{e.type}</Badge>
           </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-muted-foreground">

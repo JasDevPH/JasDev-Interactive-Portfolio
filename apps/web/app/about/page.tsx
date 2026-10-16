@@ -5,6 +5,8 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 
 import { ExperienceTimeline } from '@/components/experience-timeline';
+import { ClosingBanner } from '@/components/home/closing-banner';
+import { Reveal } from '@/components/motion/reveal';
 import { Container } from '@/components/section';
 import { Button } from '@/components/ui/button';
 import { awards, experience, profile, skillGroups } from '@/lib/profile';
@@ -12,155 +14,183 @@ import { site } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'About',
-  description: `${profile.fullName}, ${site.role.toLowerCase()} from ${profile.location}: experience, education, awards and skills.`,
+  description: `${profile.fullName}, ${site.role.toLowerCase()} from ${profile.location}: background, experience, awards, education and skills.`,
   alternates: { canonical: '/about' },
 };
 
-function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+function Section({
+  id,
+  n,
+  title,
+  children,
+}: {
+  id: string;
+  n: string;
+  title: string;
+  children: ReactNode;
+}) {
   return (
-    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24 border-t pt-10">
-      <h2
-        id={`${id}-heading`}
-        className="text-sm font-semibold uppercase tracking-wide text-muted-foreground"
-      >
-        {title}
-      </h2>
-      <div className="mt-6">{children}</div>
+    <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24 border-t py-16">
+      <Container>
+        <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
+          <div>
+            <p className="font-mono text-xs text-primary">{n}</p>
+            <h2 id={`${id}-heading`} className="mt-1 font-display text-2xl font-bold sm:text-3xl">
+              {title}
+            </h2>
+          </div>
+          <div className="min-w-0">{children}</div>
+        </div>
+      </Container>
     </section>
   );
 }
 
+/**
+ * About (redesign brief Q18, Q26): large portrait with a professional background, then
+ * experience, awards, education, compact skills, and the résumé and contact call to action.
+ */
 export default function AboutPage() {
   const { education } = profile;
   return (
-    <Container className="py-14 sm:py-20">
-      <div className="grid gap-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-center">
-        <header>
-          <p className="text-sm font-medium text-primary">About</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight sm:text-4xl">
-            Hi, I&apos;m {profile.fullName}.
-          </h1>
-          <div className="mt-6 flex flex-col gap-4 text-pretty leading-relaxed text-muted-foreground">
-            {profile.summary.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-            <p>
-              This site is itself a portfolio piece: the{' '}
-              <Link className="text-primary underline-offset-4 hover:underline" href="/lab">
-                Lab
-              </Link>{' '}
-              runs live demos against real services written in TypeScript, Python and Go, and the{' '}
-              <Link className="text-primary underline-offset-4 hover:underline" href="/projects">
-                projects
-              </Link>{' '}
-              page documents the systems I have shipped.
-            </p>
-          </div>
-          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-            <li className="flex items-center gap-2">
-              <MapPin aria-hidden className="size-4 text-primary" />
-              {profile.location}
-            </li>
-            <li className="flex items-center gap-2">
-              <Mail aria-hidden className="size-4 text-primary" />
-              <a
-                className="underline-offset-4 hover:text-foreground hover:underline"
-                href={`mailto:${profile.email}`}
-              >
-                {profile.email}
-              </a>
-            </li>
-          </ul>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg">
-              <a href="/resume.pdf" download="Resume_Jay_Arnon_Sinahunon.pdf">
-                <Download aria-hidden /> Download résumé (PDF)
-              </a>
-            </Button>
-            <Button asChild size="lg" variant="outline">
-              <Link href="/contact">Get in touch</Link>
-            </Button>
-          </div>
-        </header>
-
-        <aside className="flex flex-col gap-4" aria-label="Education">
-          <Image
-            src={profile.photo}
-            alt={`Portrait of ${profile.fullName}`}
-            width={800}
-            height={1000}
-            priority
-            sizes="(min-width: 1024px) 420px, (min-width: 640px) 384px, 100vw"
-            className="aspect-4/5 w-full max-w-sm self-center rounded-xl border object-cover shadow-sm lg:max-w-none"
-          />
-          <div className="flex gap-4 rounded-xl border bg-card p-5">
-            <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
-              <GraduationCap aria-hidden className="size-5" />
-            </span>
-            <div>
-              <p className="font-medium">{education.degree}</p>
-              <p className="text-sm text-muted-foreground">
-                {education.school} · {education.period}
+    <>
+      <header className="dark bg-background text-foreground">
+        <Container className="grid gap-12 py-16 sm:py-20 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">
+          <div>
+            <p className="font-mono text-xs text-muted-foreground">ABOUT</p>
+            <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight sm:text-7xl">
+              Hi, I&apos;m Jay<span className="text-primary">.</span>
+            </h1>
+            <div className="mt-8 flex max-w-2xl flex-col gap-4 text-lg leading-relaxed text-muted-foreground text-pretty">
+              <p>
+                I&apos;m <span className="text-foreground">{profile.fullName}</span>, a full-stack
+                developer based in {profile.location}, finishing a {education.degree} at{' '}
+                {education.school} with a specialization in {education.specialization.toLowerCase()}
+                .
               </p>
-              <p className="mt-3 text-sm">
-                <span className="text-muted-foreground">Specialization: </span>
-                {education.specialization}
+              <p>
+                Over the past year I have taken systems from requirements to production: a
+                multi-tenant HR platform with Xendit onboarding and a RAG-powered AI mediator during
+                my internship at Creciendo Philippines, a Webflow-integrated CMS with Stripe
+                payments for Basepoint Engineering, and a payroll and attendance platform for JEG
+                Ventures.
               </p>
-              <p className="mt-1 text-sm text-pretty">
-                <span className="text-muted-foreground">Thesis: </span>
-                {education.thesis}
+              <p>
+                I work across the stack, from Next.js and React interfaces to TypeScript, Python and
+                Go services on PostgreSQL and MongoDB, and I care about the parts users never see:
+                security, tests and clean deploys. This site is one example: the{' '}
+                <Link className="text-primary underline-offset-4 hover:underline" href="/lab">
+                  Lab
+                </Link>{' '}
+                runs live demos against real services.
               </p>
             </div>
-          </div>
-        </aside>
-      </div>
-
-      <div className="mt-14 flex flex-col gap-12">
-        <Section id="experience" title="Experience">
-          <ExperienceTimeline items={experience} />
-        </Section>
-
-        <Section id="awards" title="Awards & achievements">
-          <ul className="grid gap-3 sm:grid-cols-2">
-            {awards.map((a) => (
-              <li
-                key={`${a.title}-${a.event}`}
-                className="flex gap-4 rounded-xl border bg-card p-4"
-              >
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
-                  <Award aria-hidden className="size-4" />
-                </span>
-                <span>
-                  <span className="block font-medium">{a.title}</span>
-                  <span className="mt-0.5 block text-sm text-muted-foreground">
-                    {a.event} · {a.date}
-                  </span>
-                </span>
+            <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              <li className="flex items-center gap-2">
+                <MapPin aria-hidden className="size-4 text-primary" />
+                {profile.location}
               </li>
-            ))}
-          </ul>
-        </Section>
+              <li className="flex items-center gap-2">
+                <Mail aria-hidden className="size-4 text-primary" />
+                <a
+                  className="underline-offset-4 hover:text-foreground hover:underline"
+                  href={site.links.email}
+                >
+                  {profile.email}
+                </a>
+              </li>
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button asChild size="lg" className="rounded-full">
+                <a href={site.links.resume} download="Resume_Jay_Arnon_Sinahunon.pdf">
+                  <Download aria-hidden /> Download résumé (PDF)
+                </a>
+              </Button>
+              <Button asChild size="lg" variant="outline" className="rounded-full">
+                <Link href="/contact">Get in touch</Link>
+              </Button>
+            </div>
+          </div>
+          <figure className="relative mx-auto w-full max-w-md lg:max-w-none">
+            <div aria-hidden className="absolute -inset-4 rounded-4xl bg-primary/25 blur-3xl" />
+            <Image
+              src={profile.photo}
+              alt={`Portrait of ${profile.fullName}`}
+              width={800}
+              height={1000}
+              priority
+              sizes="(min-width: 1024px) 30rem, (min-width: 640px) 28rem, 100vw"
+              className="relative aspect-4/5 w-full rounded-3xl border object-cover"
+            />
+            <figcaption className="mt-3 font-mono text-xs text-muted-foreground">
+              {profile.fullName.toUpperCase()} · {site.role.toUpperCase()}
+            </figcaption>
+          </figure>
+        </Container>
+      </header>
 
-        <Section id="skills" title="Technical skills">
-          <dl className="grid gap-5 sm:grid-cols-2">
-            {skillGroups.map((g) => (
-              <div key={g.label}>
-                <dt className="text-sm font-medium">{g.label}</dt>
-                <dd className="mt-2 flex flex-wrap gap-1.5">
-                  {g.items.map((s) => (
-                    <span
-                      key={s}
-                      className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs text-secondary-foreground"
-                    >
-                      {s}
-                    </span>
-                  ))}
-                </dd>
+      <Section id="experience" n="01" title="Experience">
+        <ExperienceTimeline items={experience} />
+      </Section>
+
+      <Section id="awards" n="02" title="Awards">
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {awards.map((a, i) => (
+            <li key={`${a.title}-${a.event}`}>
+              <Reveal delay={i * 0.04} className="h-full">
+                <div className="flex h-full gap-4 rounded-2xl border p-5">
+                  <Award aria-hidden className="mt-1 size-5 shrink-0 text-primary" />
+                  <div>
+                    <p className="font-display text-lg font-bold">{a.title}</p>
+                    <p className="mt-0.5 text-sm text-muted-foreground">
+                      {a.event} · {a.date}
+                    </p>
+                  </div>
+                </div>
+              </Reveal>
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      <Section id="education" n="03" title="Education">
+        <div className="flex gap-4 rounded-2xl border p-6">
+          <GraduationCap aria-hidden className="mt-1 size-6 shrink-0 text-primary" />
+          <div>
+            <p className="font-display text-xl font-bold">{education.degree}</p>
+            <p className="text-muted-foreground">
+              {education.school} · {education.period}
+            </p>
+            <dl className="mt-4 grid gap-3 text-sm">
+              <div>
+                <dt className="font-mono text-xs text-muted-foreground uppercase">
+                  Specialization
+                </dt>
+                <dd className="mt-0.5">{education.specialization}</dd>
               </div>
-            ))}
-          </dl>
-        </Section>
-      </div>
-    </Container>
+              <div>
+                <dt className="font-mono text-xs text-muted-foreground uppercase">Thesis</dt>
+                <dd className="mt-0.5 text-pretty">{education.thesis}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+      </Section>
+
+      <Section id="skills" n="04" title="Skills">
+        <dl className="divide-y border-y" data-testid="skills">
+          {skillGroups.map((g) => (
+            <div key={g.label} className="grid gap-1 py-4 sm:grid-cols-[12rem_1fr] sm:gap-6">
+              <dt className="font-mono text-xs text-muted-foreground uppercase sm:pt-0.5">
+                {g.label}
+              </dt>
+              <dd className="text-sm leading-relaxed">{g.items.join(' · ')}</dd>
+            </div>
+          ))}
+        </dl>
+      </Section>
+
+      <ClosingBanner />
+    </>
   );
 }

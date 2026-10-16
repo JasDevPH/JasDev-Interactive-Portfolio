@@ -110,6 +110,23 @@ test.describe('case study', () => {
   });
 });
 
+test.describe('about', () => {
+  test('portrait, intro, experience, awards, education, skills and the résumé', async ({
+    page,
+  }) => {
+    await page.goto('/about');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText("Hi, I'm Jay");
+    await expect(page.getByRole('img', { name: /Portrait of/ })).toBeVisible();
+    for (const name of ['Experience', 'Awards', 'Education', 'Skills']) {
+      await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
+    }
+    await expect(page.getByRole('link', { name: /Download résumé/ }).first()).toHaveAttribute(
+      'href',
+      '/resume.pdf',
+    );
+  });
+});
+
 test.describe('theme', () => {
   test('toggles between light and dark and persists across navigation', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
