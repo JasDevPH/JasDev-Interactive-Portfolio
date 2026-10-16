@@ -26,6 +26,8 @@ export function Hero() {
             fill
             preload
             fetchPriority="high"
+            // Shown at 45% opacity in greyscale behind the text: a lighter file looks the same.
+            quality={55}
             sizes="(min-width: 640px) 55vw, 100vw"
             className="object-cover object-[50%_15%] opacity-45 grayscale sm:opacity-80"
           />

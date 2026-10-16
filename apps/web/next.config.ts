@@ -22,6 +22,16 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   // Shared zod schemas are published as TypeScript source.
   transpilePackages: ['@jasdev/contracts'],
+  images: {
+    // AVIF first (smaller than WebP at the same quality), WebP as the fallback.
+    formats: ['image/avif', 'image/webp'],
+    // 55 is used by the dimmed, greyscale hero portrait; 75 is the default elsewhere.
+    qualities: [55, 75],
+  },
+  experimental: {
+    // Inline the (small) stylesheet into the HTML: no render-blocking CSS request.
+    inlineCss: true,
+  },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },
