@@ -33,7 +33,7 @@ export function Hero() {
           <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
         </div>
 
-        <Container className="flex min-h-[calc(100svh-6.25rem)] flex-col justify-end py-14 sm:py-16">
+        <Container className="flex min-h-[calc(100svh-6.25rem)] flex-col justify-center py-14 sm:py-16">
           <p className="font-mono text-xs text-muted-foreground uppercase">
             {profile.fullName} / {site.role} / Antipolo City, PH
           </p>
