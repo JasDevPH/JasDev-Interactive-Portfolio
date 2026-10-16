@@ -13,20 +13,20 @@ import { avoidEmptyPrerender, getProjects } from '@/lib/catalog';
 import { awards, experience, profile } from '@/lib/profile';
 import { processStages, site, skills } from '@/lib/site';
 
-import { name as nameA, VariantA } from './_prototype-home/variant-a';
-import { name as nameB, VariantB } from './_prototype-home/variant-b';
-import { name as nameC, VariantC } from './_prototype-home/variant-c';
+import { name as nameD, VariantD } from './_prototype-home/variant-d';
+import { name as nameE, VariantE } from './_prototype-home/variant-e';
+import { name as nameF, VariantF } from './_prototype-home/variant-f';
 
 export const revalidate = 60;
 
 // PROTOTYPE (branch prototype/home-redesign): three redesign variants on this route, picked
-// with ?variant=A|B|C; no param shows the current home page. See docs/redesign-brief.md.
-const VARIANTS = { A: VariantA, B: VariantB, C: VariantC } as const;
+// with ?variant=D|E|F (A-C were rejected); no param shows the current home page. See docs/redesign-brief.md.
+const VARIANTS = { D: VariantD, E: VariantE, F: VariantF } as const;
 const SWITCHER = [
   { key: 'current', name: 'Current site' },
-  { key: 'A', name: nameA },
-  { key: 'B', name: nameB },
-  { key: 'C', name: nameC },
+  { key: 'D', name: nameD },
+  { key: 'E', name: nameE },
+  { key: 'F', name: nameF },
 ];
 const FEATURED_SLUGS = ['black-fox-inspection', 'payroll-attendance-system', 'cortex-path'];
 

@@ -1,0 +1,388 @@
+'use client';
+
+/**
+ * PROTOTYPE variant F, "Kinetic": Unbounded display type, electric lime on near-black, a live
+ * ticker, a headline whose noun keeps changing, a custom cursor, a horizontal case-study
+ * carousel, hover-expanding Lab rows and a sticky step counter for the process.
+ */
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion, useSpring } from 'motion/react';
+import { Unbounded } from 'next/font/google';
+import Image from 'next/image';
+import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+
+import { Container } from '@/components/section';
+import { cn } from '@/lib/utils';
+
+import { CountUp, Magnetic, Reveal } from './motion-kit';
+import { INTRO, useLiveStatus, type HomeData } from './shared';
+
+const display = Unbounded({ subsets: ['latin'], weight: ['400', '600', '800'], display: 'swap' });
+export const name = 'Kinetic';
+
+const LIME = 'text-[#c6f432]';
+const NOUNS = ['web platforms', 'payment flows', 'secure APIs', 'AI features', 'dashboards'];
+
+function CyclingWord() {
+  const reduce = useReducedMotion();
+  const [i, setI] = useState(0);
+  useEffect(() => {
+    if (reduce) return;
+    const id = setInterval(() => setI((n) => (n + 1) % NOUNS.length), 2200);
+    return () => clearInterval(id);
+  }, [reduce]);
+  return (
+    <span className="relative inline-grid overflow-hidden align-bottom">
+      <AnimatePresence mode="popLayout" initial={false}>
+        <motion.span
+          key={NOUNS[i]}
+          className={cn('col-start-1 row-start-1 whitespace-nowrap', LIME)}
+          initial={{ y: '100%' }}
+          animate={{ y: 0 }}
+          exit={{ y: '-100%' }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {NOUNS[i]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  );
+}
+
+/** Lime dot that trails the pointer inside the variant (mouse only, not touch). */
+function Cursor({ area }: { area: React.RefObject<HTMLDivElement | null> }) {
+  const reduce = useReducedMotion();
+  const x = useSpring(-100, { stiffness: 500, damping: 40 });
+  const y = useSpring(-100, { stiffness: 500, damping: 40 });
+  const [big, setBig] = useState(false);
+  useEffect(() => {
+    const el = area.current;
+    if (!el || reduce || !window.matchMedia('(pointer: fine)').matches) return;
+    const move = (e: PointerEvent) => {
+      x.set(e.clientX);
+      y.set(e.clientY);
+      setBig(Boolean((e.target as HTMLElement).closest('a, button')));
+    };
+    const leave = () => {
+      x.set(-100);
+      y.set(-100);
+    };
+    el.addEventListener('pointermove', move);
+    el.addEventListener('pointerleave', leave);
+    return () => {
+      el.removeEventListener('pointermove', move);
+      el.removeEventListener('pointerleave', leave);
+    };
+  }, [area, reduce, x, y]);
+  if (reduce) return null;
+  return (
+    <motion.div
+      aria-hidden
+      className="pointer-events-none fixed top-0 left-0 z-[90] rounded-full bg-[#c6f432] mix-blend-difference"
+      style={{ x, y, translateX: '-50%', translateY: '-50%' }}
+      animate={{ width: big ? 56 : 14, height: big ? 56 : 14 }}
+      transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+    />
+  );
+}
+
+export function VariantF(d: HomeData) {
+  const { services, allUp } = useLiveStatus();
+  const root = useRef<HTMLDivElement>(null);
+  const [step, setStep] = useState(0);
+  const [openLab, setOpenLab] = useState<string | null>(d.skills[0]?.id ?? null);
+
+  // Which process stage is in the middle of the screen drives the big sticky counter.
+  useEffect(() => {
+    const items = root.current?.querySelectorAll<HTMLElement>('[data-stage]');
+    if (!items?.length) return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries)
+          if (e.isIntersecting) setStep(Number(e.target.getAttribute('data-stage')));
+      },
+      { rootMargin: '-45% 0px -45% 0px' },
+    );
+    items.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  const ticker = [
+    allUp ? 'ALL SYSTEMS OPERATIONAL' : 'CHECKING SYSTEMS',
+    ...(services ?? []).map(
+      (s) => `${s.name.toUpperCase()} (${s.lang}) ${s.ms !== null ? `${s.ms}MS` : 'DOWN'}`,
+    ),
+    'NEXT.JS',
+    'GO',
+    'PYTHON',
+    'POSTGRES',
+    'MONGODB',
+    'REDIS',
+    'STRIPE',
+  ];
+
+  return (
+    <div ref={root} className="lg:cursor-none [&_a]:lg:cursor-none">
+      <Cursor area={root} />
+
+      {/* Live ticker */}
+      <div className="overflow-hidden border-b border-white/10 bg-[#c6f432] py-2 text-black">
+        <div className="flex w-max gap-10 font-mono text-xs font-semibold [animation:prototype-ticker_40s_linear_infinite] motion-reduce:[animation:none]">
+          {[...ticker, ...ticker].map((t, i) => (
+            <span key={`${t}-${i}`} className="flex items-center gap-10">
+              {t} <span aria-hidden>✦</span>
+            </span>
+          ))}
+        </div>
+      </div>
+
+      {/* Hero */}
+      <section className="relative isolate overflow-hidden bg-[#0a0a0a] text-white">
+        <div className="absolute inset-y-0 right-0 -z-10 w-full sm:w-[55%]">
+          <Image
+            src={d.photo}
+            alt={`Portrait of ${d.name}`}
+            fill
+            priority
+            sizes="(min-width: 640px) 55vw, 100vw"
+            className="object-cover object-[50%_15%] opacity-45 grayscale sm:opacity-80"
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0a0a0a] via-[#0a0a0a]/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent" />
+        </div>
+        <Container className="flex min-h-[calc(100svh-6.5rem)] flex-col justify-end py-16">
+          <p className="font-mono text-xs text-white/60">
+            {d.name.toUpperCase()} / FULL-STACK DEVELOPER / ANTIPOLO CITY, PH
+          </p>
+          <h1
+            className={cn(
+              display.className,
+              'mt-6 max-w-5xl text-[1.65rem] leading-[1.1] font-extrabold tracking-tight sm:text-6xl lg:text-[4.25rem]',
+            )}
+          >
+            I build <span className="whitespace-nowrap">production-grade</span> <CyclingWord />
+            <br />
+            from requirements to deployment.
+          </h1>
+          <div className="mt-10 flex flex-wrap items-end justify-between gap-8">
+            <p className="max-w-md text-white/65 text-pretty">{INTRO}</p>
+            <div className="flex flex-wrap gap-4">
+              <Magnetic>
+                <Link
+                  href="/projects"
+                  className="grid size-32 place-items-center rounded-full border border-white/30 p-4 text-center text-sm font-semibold transition-colors hover:bg-white hover:text-black"
+                >
+                  Hiring?
+                  <br />
+                  See how I engineer
+                </Link>
+              </Magnetic>
+              <Magnetic>
+                <Link
+                  href="/contact"
+                  className="grid size-32 place-items-center rounded-full bg-[#c6f432] p-4 text-center text-sm font-semibold text-black"
+                >
+                  Have a project?
+                  <br />
+                  Let&apos;s scope it
+                </Link>
+              </Magnetic>
+            </div>
+          </div>
+        </Container>
+      </section>
+
+      {/* Selected work: horizontal carousel */}
+      <section className="bg-[#0a0a0a] pb-24 text-white">
+        <Container className="flex items-end justify-between pt-10">
+          <h2 className={cn(display.className, 'text-3xl font-extrabold sm:text-5xl')}>
+            Selected work
+          </h2>
+          <p className="hidden font-mono text-xs text-white/50 sm:block">DRAG OR SCROLL →</p>
+        </Container>
+        <div className="mt-10 flex snap-x snap-mandatory scroll-px-[max(1rem,calc((100vw_-_72rem)/2_+_1.5rem))] gap-6 overflow-x-auto px-[max(1rem,calc((100vw_-_72rem)/2_+_1.5rem))] pb-4 [scrollbar-width:none]">
+          {d.featured.map((p) => (
+            <Link
+              key={p.slug}
+              href={`/projects/${p.slug}`}
+              className="group w-[85vw] shrink-0 snap-start sm:w-[38rem]"
+            >
+              <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-white/5">
+                {p.images[0] && (
+                  <Image
+                    src={p.images[0].src}
+                    alt={p.images[0].alt}
+                    fill
+                    sizes="(min-width: 640px) 608px, 85vw"
+                    className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                  />
+                )}
+                <span className="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-[#c6f432] text-black opacity-0 transition-opacity group-hover:opacity-100">
+                  <ArrowUpRight className="size-5" />
+                </span>
+              </div>
+              <div className="mt-5 flex items-start justify-between gap-6">
+                <div>
+                  <h3 className={cn(display.className, 'text-2xl font-semibold')}>{p.title}</h3>
+                  <p className="mt-1 text-sm text-white/55 line-clamp-2">{p.summary}</p>
+                </div>
+                {p.metrics[0] && (
+                  <div className="shrink-0 text-right">
+                    <CountUp
+                      value={p.metrics[0].value}
+                      className={cn(display.className, 'text-3xl font-extrabold', LIME)}
+                    />
+                    <p className="text-xs text-white/50">{p.metrics[0].label}</p>
+                  </div>
+                )}
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Lab teaser: hover-expanding rows */}
+      <section className="py-24">
+        <Container>
+          <Reveal>
+            <h2 className={cn(display.className, 'text-3xl font-extrabold sm:text-5xl')}>
+              Try it live<span className="text-[#9bc21f]">.</span>
+            </h2>
+          </Reveal>
+          <ul className="mt-10 border-t">
+            {d.skills.map((s, i) => {
+              const open = openLab === s.id;
+              return (
+                <li key={s.id} className="border-b" onMouseEnter={() => setOpenLab(s.id)}>
+                  <Link href={s.href} onFocus={() => setOpenLab(s.id)} className="block py-5">
+                    <span className="flex items-center gap-6">
+                      <span className="font-mono text-xs text-muted-foreground">0{i + 1}</span>
+                      <span
+                        className={cn(
+                          display.className,
+                          'flex-1 text-xl font-semibold transition-colors sm:text-3xl',
+                          open && 'text-[#7ea316] dark:text-[#c6f432]',
+                        )}
+                      >
+                        {s.title}
+                      </span>
+                      <ArrowRight
+                        className={cn('size-6 transition-transform', open && '-rotate-45')}
+                      />
+                    </span>
+                    <motion.span
+                      className="block overflow-hidden pl-12"
+                      initial={false}
+                      animate={{ height: open ? 'auto' : 0, opacity: open ? 1 : 0 }}
+                      transition={{ duration: 0.3 }}
+                    >
+                      <span className="block pt-3 text-muted-foreground">{s.blurb}</span>
+                      <span className="mt-2 block font-mono text-xs text-muted-foreground">
+                        {s.stack.join(' · ')}
+                      </span>
+                    </motion.span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </Container>
+      </section>
+
+      {/* How I work: sticky counter */}
+      <section className="border-t py-24">
+        <Container className="grid gap-10 lg:grid-cols-[22rem_1fr]">
+          <div className="lg:sticky lg:top-24 lg:h-fit">
+            <h2 className={cn(display.className, 'text-3xl font-extrabold sm:text-5xl')}>
+              How I work
+            </h2>
+            <p
+              className={cn(
+                display.className,
+                'mt-6 hidden text-[10rem] leading-none font-extrabold text-[#7ea316] tabular-nums lg:block dark:text-[#c6f432]',
+              )}
+            >
+              {String(step + 1).padStart(2, '0')}
+            </p>
+            <p className="hidden font-mono text-xs text-muted-foreground lg:block">OF 08</p>
+          </div>
+          <ol className="space-y-4">
+            {d.stages.map((s, i) => (
+              <li
+                key={s.id}
+                data-stage={i}
+                className={cn(
+                  'rounded-2xl border p-7 transition-colors duration-300',
+                  step === i ? 'border-foreground bg-card' : 'opacity-60',
+                )}
+              >
+                <p className="font-mono text-xs text-muted-foreground lg:hidden">0{i + 1}</p>
+                <h3 className={cn(display.className, 'text-xl font-semibold')}>{s.title}</h3>
+                <p className="mt-2 text-muted-foreground">{s.summary}</p>
+              </li>
+            ))}
+          </ol>
+        </Container>
+      </section>
+
+      {/* Experience + awards */}
+      <section className="border-t py-24">
+        <Container>
+          <h2 className={cn(display.className, 'text-3xl font-extrabold sm:text-5xl')}>
+            Track record
+          </h2>
+          <ul className="mt-10 divide-y border-y">
+            {d.experience.map((e) => (
+              <li key={e.id} className="grid gap-2 py-6 md:grid-cols-[12rem_1fr_1.2fr] md:gap-8">
+                <span className="font-mono text-xs text-muted-foreground">{e.period}</span>
+                <span className={cn(display.className, 'font-semibold')}>
+                  {e.role}
+                  <span className="block text-sm font-normal text-muted-foreground">
+                    {e.company}
+                  </span>
+                </span>
+                <span className="text-sm text-muted-foreground">{e.headline}</span>
+              </li>
+            ))}
+          </ul>
+          <div className="mt-10 flex flex-wrap gap-3">
+            {d.awards.map((a) => (
+              <span key={`${a.title}-${a.event}`} className="rounded-full border px-4 py-2 text-sm">
+                <span className="font-semibold">{a.title}</span> · {a.event}
+              </span>
+            ))}
+          </div>
+        </Container>
+      </section>
+
+      {/* CTA: giant marquee */}
+      <section className="overflow-hidden bg-[#c6f432] py-20 text-black">
+        <div
+          className={cn(
+            display.className,
+            'flex w-max gap-12 text-6xl font-extrabold whitespace-nowrap [animation:prototype-ticker_25s_linear_infinite] motion-reduce:[animation:none] sm:text-8xl',
+          )}
+        >
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i}>LET&apos;S BUILD IT ✦</span>
+          ))}
+        </div>
+        <Container className="mt-12 flex flex-wrap items-center justify-between gap-6">
+          <p className="max-w-md font-medium">
+            Confirmation right away. A personal reply within 1–2 business days.
+          </p>
+          <Magnetic>
+            <Link
+              href="/contact"
+              className="inline-flex h-14 items-center gap-2 rounded-full bg-black px-9 text-lg font-semibold text-[#c6f432]"
+            >
+              Get in touch <ArrowRight className="size-5" />
+            </Link>
+          </Magnetic>
+        </Container>
+      </section>
+      <style>{`@keyframes prototype-ticker { from { transform: translateX(0) } to { transform: translateX(-50%) } }`}</style>
+    </div>
+  );
+}
