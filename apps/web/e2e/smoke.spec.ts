@@ -206,6 +206,15 @@ test('SEO routes respond', async ({ request }) => {
   }
 });
 
+test('llms.txt is Markdown for AI assistants', async ({ request }) => {
+  const res = await request.get('/llms.txt');
+  expect(res.status()).toBe(200);
+  expect(res.headers()['content-type']).toContain('text/markdown');
+  const body = await res.text();
+  expect(body.startsWith('# Jay Arnon Sinahunon')).toBe(true);
+  expect(body).toContain('## Case studies');
+});
+
 test.describe('SEO metadata', () => {
   const meta = (page: import('@playwright/test').Page, key: string) =>
     page.locator(`meta[property="${key}"], meta[name="${key}"]`).first();
