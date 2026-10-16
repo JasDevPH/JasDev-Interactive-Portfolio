@@ -3,25 +3,55 @@
 import { motion, useReducedMotion, useSpring } from 'motion/react';
 import { useEffect, useState } from 'react';
 
+import { cn } from '@/lib/utils';
+
+/** Canvas used once per hovered element to normalise any CSS colour (rgb, oklab, color()…). */
+let probe: CanvasRenderingContext2D | null = null;
+
+/** True when the nearest solid background under `el` is the site's blue (buttons, banners). */
+export function isOnBlue(el: Element | null): boolean {
+  probe ??= document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  if (!probe) return false;
+  for (let node = el; node && node !== document.body; node = node.parentElement) {
+    const bg = getComputedStyle(node).backgroundColor;
+    if (!bg || bg === 'transparent' || bg === 'rgba(0, 0, 0, 0)') continue;
+    probe.clearRect(0, 0, 1, 1);
+    probe.fillStyle = bg;
+    probe.fillRect(0, 0, 1, 1);
+    const [r = 0, g = 0, b = 0, a = 0] = probe.getImageData(0, 0, 1, 1).data;
+    if (a < 128) continue; // faint tints do not count as the surface
+    return b > 180 && b - r > 90 && b - g > 40;
+  }
+  return false;
+}
+
 /**
- * Accent dot that trails the mouse and grows over links. Purely decorative: the system cursor
- * stays visible, it never shows for touch, and it is off under reduced motion.
+ * Accent dot that trails the mouse and grows over links (prototype F). On the home page it
+ * stands in for the system cursor on desktop; it turns white over the blue buttons and banners
+ * so it stays visible. It never shows for touch or reduced motion.
  */
 export function CursorDot() {
   const reduce = useReducedMotion();
   const x = useSpring(-100, { stiffness: 500, damping: 40 });
   const y = useSpring(-100, { stiffness: 500, damping: 40 });
   const [big, setBig] = useState(false);
+  const [onBlue, setOnBlue] = useState(false);
   const [enabled, setEnabled] = useState(false);
 
   useEffect(() => {
     if (reduce || !window.matchMedia('(pointer: fine)').matches) return;
+    let last: Element | null = null;
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       setEnabled(true);
       x.set(e.clientX);
       y.set(e.clientY);
-      setBig(Boolean((e.target as Element | null)?.closest?.('a, button')));
+      const target = e.target as Element | null;
+      // Colour lookups only when the hovered element changes, not on every pixel of movement.
+      if (target === last) return;
+      last = target;
+      setBig(Boolean(target?.closest?.('a, button')));
+      setOnBlue(isOnBlue(target));
     };
     const leave = () => setEnabled(false);
     window.addEventListener('pointermove', move);
@@ -43,7 +73,18 @@ export function CursorDot() {
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none fixed top-0 left-0 z-[90] rounded-full bg-primary/80 ring-2 ring-white/30"
+      data-testid="cursor-dot"
+      data-on-blue={onBlue}
+      className={cn(
+        'pointer-events-none fixed top-0 left-0 z-[90] rounded-full ring-2 transition-colors duration-200',
+        // Over blue: white so it stays visible; as a ring when enlarged over a button, so the
+        // button's label stays readable through it.
+        onBlue
+          ? big
+            ? 'bg-white/20 ring-white'
+            : 'bg-white/90 ring-primary/40'
+          : 'bg-primary/80 ring-white/30',
+      )}
       style={{ x, y, translateX: '-50%', translateY: '-50%' }}
       animate={{ width: big ? 56 : 14, height: big ? 56 : 14 }}
       transition={{ type: 'spring', stiffness: 400, damping: 30 }}
