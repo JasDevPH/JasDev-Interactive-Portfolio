@@ -4,12 +4,13 @@ import Link from 'next/link';
 
 import { BentoGrid } from '@/components/bento-grid';
 import { ExperienceTimeline } from '@/components/experience-timeline';
+import { ProcessTimeline } from '@/components/process-timeline';
 import { ProjectCard } from '@/components/project-card';
 import { Container, SectionHeading } from '@/components/section';
 import { Button } from '@/components/ui/button';
 import { avoidEmptyPrerender, getProjects } from '@/lib/catalog';
 import { experience, profile } from '@/lib/profile';
-import { site, skills } from '@/lib/site';
+import { processStages, site, skills } from '@/lib/site';
 
 export const revalidate = 60;
 
@@ -133,6 +134,23 @@ export default async function HomePage() {
           <div className="mt-10 max-w-3xl">
             <ExperienceTimeline items={experience} compact />
           </div>
+        </Container>
+      </section>
+
+      <section aria-labelledby="process-heading" className="border-t bg-muted/40 py-20">
+        <Container>
+          <SectionHeading
+            id="process-heading"
+            eyebrow="How I work"
+            title="From requirements to production"
+            description="Eight stages, from the first conversation to a monitored release, with security built into every stage instead of added at the end."
+          />
+          <div className="mt-10">
+            <ProcessTimeline stages={processStages} />
+          </div>
+          <p className="mt-6 text-xs text-muted-foreground">
+            Stages modeled on ISO/IEC/IEEE 12207 and the NIST Secure Software Development Framework.
+          </p>
         </Container>
       </section>
 

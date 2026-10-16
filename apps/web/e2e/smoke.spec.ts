@@ -8,6 +8,10 @@ test.describe('home', () => {
     await expect(page.getByTestId('skill-tile')).toHaveCount(7);
     await expect(page.getByRole('heading', { name: 'Featured projects' })).toBeVisible();
     await expect(page.getByTestId('project-card').first()).toBeVisible();
+    await expect(
+      page.getByRole('heading', { name: 'From requirements to production' }),
+    ).toBeVisible();
+    await expect(page.getByTestId('process-stage')).toHaveCount(8);
   });
 
   test('skill tiles link to Lab demos', async ({ page }) => {

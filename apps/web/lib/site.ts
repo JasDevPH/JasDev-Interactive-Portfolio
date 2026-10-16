@@ -95,3 +95,73 @@ export const skills: SkillTile[] = [
     size: 'sm',
   },
 ];
+
+/**
+ * Delivery process shown on the home page. Stages are modeled on the ISO/IEC/IEEE 12207
+ * life-cycle processes, with security throughout (NIST SSDF, OWASP ASVS).
+ */
+export type ProcessStage = {
+  id: string;
+  title: string;
+  summary: string;
+  deliverables: string[];
+};
+
+export const processStages: ProcessStage[] = [
+  {
+    id: 'discovery',
+    title: 'Discovery & Requirements Analysis',
+    summary:
+      'Stakeholder interviews and a review of the business process turn goals into measurable requirements, user stories and acceptance criteria.',
+    deliverables: ['Requirements spec', 'User stories', 'Acceptance criteria'],
+  },
+  {
+    id: 'planning',
+    title: 'Technology Assessment & Planning',
+    summary:
+      'Frameworks, services and hosting are weighed against the requirements, budget, risk and long-term maintenance before the stack is chosen.',
+    deliverables: ['Stack decision record', 'Risk register'],
+  },
+  {
+    id: 'architecture',
+    title: 'Solution Architecture',
+    summary:
+      'Design for scale and change before writing code: service boundaries, data model, API contracts, caching strategy and a threat model.',
+    deliverables: ['Architecture diagram', 'API spec (OpenAPI)', 'Threat model'],
+  },
+  {
+    id: 'proposal',
+    title: 'Proposal & Estimation',
+    summary:
+      'A development proposal with scope, milestones, timeline, cost and explicit out-of-scope items, agreed before work begins.',
+    deliverables: ['Statement of work', 'Milestone plan'],
+  },
+  {
+    id: 'development',
+    title: 'Iterative Development',
+    summary:
+      'Short iterations that ship working increments, with code review and automated CI checks on every change and regular demos.',
+    deliverables: ['Working increments', 'CI pipeline'],
+  },
+  {
+    id: 'testing',
+    title: 'Quality Assurance & Testing',
+    summary:
+      'Unit, integration and end-to-end tests, accessibility and performance checks, then user acceptance testing.',
+    deliverables: ['Automated test suite', 'UAT sign-off'],
+  },
+  {
+    id: 'security',
+    title: 'Security & Performance Validation',
+    summary:
+      'A security review against OWASP ASVS, dependency audits, penetration testing, and load and stress tests to find limits before users do.',
+    deliverables: ['Security report', 'Load-test results'],
+  },
+  {
+    id: 'deployment',
+    title: 'Deployment & Handover',
+    summary:
+      'Automated, repeatable releases with infrastructure as code, monitoring and rollback, plus documentation and handover.',
+    deliverables: ['Production release', 'Runbook & docs'],
+  },
+];
