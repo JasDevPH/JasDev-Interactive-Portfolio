@@ -93,6 +93,25 @@ Prerequisites: Docker running, and the images built locally (`make full` once). 
    - `scripts/prod.sh urls && scripts/smoke-prod.sh`
    - Then make a payment in the Lab: Payments, then Pay, until it shows paid.
 
+## Email: contact form + dashboard inbox (Resend)
+
+The contact form confirms each message to the visitor from `contact@`, emails the owner, and
+the dashboard **Inbox** page reads and answers the conversations. Without these variables the
+form still works (messages are stored) and the Inbox page answers 503.
+
+1. **Domain.** Verify the domain for sending in Resend (DKIM and SPF records in Vercel DNS).
+   Turn on receiving (`PATCH /domains/{id}` with `{"capabilities":{"receiving":"enabled"}}`),
+   then add its MX record: `vercel dns add <domain> '' MX inbound-smtp.<region>.amazonaws.com 10`.
+   The domain must have no other MX records.
+2. **Inbox.** `resend inboxes create --email-address contact@<domain> --from-name "<your name>"`.
+   Put its id in `RESEND_INBOX_ID` and the address in `CONTACT_INBOX_ADDRESS`.
+3. **Key.** `resend api-keys create --name portfolio-gateway --permission full_access`
+   (inboxes reject sending-only keys). Pipe the token into
+   `railway variable set RESEND_API_KEY --stdin --service gateway` without printing it.
+4. **Webhook.** `resend webhooks create --endpoint https://<gateway>/webhooks/resend --events inbox.email.received`.
+   Pipe its signing secret into `RESEND_WEBHOOK_SECRET` the same way. Visitor replies then
+   email the owner (`CONTACT_NOTIFY_EMAIL`) with a link to the inbox (`DASHBOARD_URL`).
+
 ## Schema changes
 
 The running services never hold the migrator credentials. Before deploying code that needs a new

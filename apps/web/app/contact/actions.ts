@@ -61,7 +61,11 @@ export async function submitContact(_prev: ContactState, form: FormData): Promis
       signal: AbortSignal.timeout(8_000),
     });
     if (res.status === 202) {
-      return { status: 'success', message: "Thanks! Your message is on its way. I'll reply soon." };
+      return {
+        status: 'success',
+        message:
+          "Thanks! Your message is on its way. A confirmation is coming to your inbox, and I'll reply soon.",
+      };
     }
     if (res.status === 429) {
       return {

@@ -100,5 +100,9 @@ export const contactMessages = pgTable(
     ipHash: text('ip_hash').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('contact_messages_created_idx').on(t.createdAt)],
+  (t) => [
+    index('contact_messages_created_idx').on(t.createdAt),
+    // The dashboard inbox shows earlier contact-form messages from a conversation's address.
+    index('contact_messages_email_idx').on(sql`lower(${t.email})`),
+  ],
 );

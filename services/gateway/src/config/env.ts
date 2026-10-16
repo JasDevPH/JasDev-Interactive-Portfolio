@@ -89,6 +89,20 @@ const EnvSchema = z
       .union([z.literal(''), z.string().min(32, 'must be at least 32 characters')])
       .default(''),
 
+    // ---- Email: contact notifications + the dashboard inbox (Resend) ----
+    /** Full-access key (inboxes reject sending-only keys). Empty = email features off. */
+    RESEND_API_KEY: z.string().trim().default(''),
+    RESEND_API_URL: z.url().default('https://api.resend.com'),
+    /** The Resend Inbox behind CONTACT_INBOX_ADDRESS; replies to visitors are sent from it. */
+    RESEND_INBOX_ID: z.string().trim().default(''),
+    CONTACT_INBOX_ADDRESS: z.union([z.literal(''), z.email()]).default(''),
+    /** Where new inquiries and visitor replies are announced (the site owner). */
+    CONTACT_NOTIFY_EMAIL: z.union([z.literal(''), z.email()]).default(''),
+    /** Signing secret of the Resend webhook that reports received emails. */
+    RESEND_WEBHOOK_SECRET: z.union([z.literal(''), z.string().regex(/^whsec_/)]).default(''),
+    /** Linked from notification emails ("Reply in the dashboard"). */
+    DASHBOARD_URL: z.url().default('http://localhost:5173'),
+
     // ---- Lab (Phase 9) ----
     /** Internal catalog URL; the gateway forwards privileged Lab actions (cache invalidation). */
     CATALOG_URL: z.url().default('http://localhost:8000'),
@@ -151,6 +165,8 @@ export type Config = {
   contact: { rateLimit: { windowSeconds: number; max: number }; webServiceKey: string | undefined };
   catalog: { url: string; serviceKey: string | undefined };
   webRevalidateUrl: string | undefined;
+  /** undefined when RESEND_API_KEY, RESEND_INBOX_ID or CONTACT_INBOX_ADDRESS is missing. */
+  email: EmailConfig | undefined;
   stripe: {
     mode: 'simulated' | 'stripe';
     secretKey: string;
@@ -161,6 +177,16 @@ export type Config = {
     cancelUrl: string;
     checkoutRateLimit: { windowSeconds: number; max: number };
   };
+};
+
+export type EmailConfig = {
+  apiKey: string;
+  apiUrl: string;
+  inboxId: string;
+  inboxAddress: string;
+  notifyTo: string | undefined;
+  webhookSecret: string | undefined;
+  dashboardUrl: string;
 };
 
 export class ConfigError extends Error {
@@ -224,6 +250,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       webServiceKey: e.WEB_SERVICE_KEY || undefined,
     },
     webRevalidateUrl: e.WEB_REVALIDATE_URL || undefined,
+    email:
+      e.RESEND_API_KEY && e.RESEND_INBOX_ID && e.CONTACT_INBOX_ADDRESS
+        ? {
+            apiKey: e.RESEND_API_KEY,
+            apiUrl: e.RESEND_API_URL.replace(/\/+$/, ''),
+            inboxId: e.RESEND_INBOX_ID,
+            inboxAddress: e.CONTACT_INBOX_ADDRESS.toLowerCase(),
+            notifyTo: e.CONTACT_NOTIFY_EMAIL || undefined,
+            webhookSecret: e.RESEND_WEBHOOK_SECRET || undefined,
+            dashboardUrl: e.DASHBOARD_URL.replace(/\/+$/, ''),
+          }
+        : undefined,
     catalog: {
       url: e.CATALOG_URL.replace(/\/+$/, ''),
       serviceKey: e.CATALOG_SERVICE_API_KEY || undefined,

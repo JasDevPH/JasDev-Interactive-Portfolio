@@ -1,10 +1,15 @@
 import {
+  InboxReplyResponse,
+  InboxThread,
+  InboxThreadDetail,
   Order,
   Project,
   ProjectList,
   PublicOrder,
   ReadyStatus,
   VisitStats,
+  type InboxFolder,
+  type InboxThreadPatch,
   type ProjectInput,
   type ProjectPatch,
 } from '@jasdev/contracts';
@@ -12,6 +17,7 @@ import { z } from 'zod';
 
 import { ApiRequestError, type AuthClient, type Mode } from './auth';
 import { config, type ServiceId, SERVICES } from './config';
+import { demoThread, demoThreads } from './demo-inbox';
 
 /** A row of the orders table. Demo mode shows the public anonymized feed (no ids). */
 export type OrderRow = Omit<Order, 'id' | 'stripeSessionId' | 'updatedAt'> & {
@@ -79,6 +85,41 @@ export function createApi(auth: AuthClient) {
       if (mode !== 'admin') demoWrite();
       const res = await auth.fetch(`/admin/projects/${encodeURIComponent(slug)}`, {
         method: 'DELETE',
+      });
+      if (!res.ok) throw await ApiRequestError.from(res);
+    },
+
+    async inboxThreads(mode: Mode, folder: InboxFolder): Promise<InboxThread[]> {
+      if (mode !== 'admin') return demoThreads(folder);
+      const res = await auth.fetch(`/admin/inbox?folder=${folder}`);
+      return json(res, z.array(InboxThread));
+    },
+
+    async inboxThread(mode: Mode, id: string): Promise<InboxThreadDetail> {
+      if (mode !== 'admin') {
+        const demo = demoThread(id);
+        if (!demo) throw new ApiRequestError(404, 'NOT_FOUND', 'No such conversation');
+        return demo;
+      }
+      return json(await auth.fetch(`/admin/inbox/${encodeURIComponent(id)}`), InboxThreadDetail);
+    },
+
+    async replyToThread(mode: Mode, id: string, text: string): Promise<{ id: string }> {
+      if (mode !== 'admin') demoWrite();
+      const res = await auth.fetch(`/admin/inbox/${encodeURIComponent(id)}/reply`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text }),
+      });
+      return json(res, InboxReplyResponse);
+    },
+
+    async updateThread(mode: Mode, id: string, patch: InboxThreadPatch): Promise<void> {
+      if (mode !== 'admin') demoWrite();
+      const res = await auth.fetch(`/admin/inbox/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(patch),
       });
       if (!res.ok) throw await ApiRequestError.from(res);
     },

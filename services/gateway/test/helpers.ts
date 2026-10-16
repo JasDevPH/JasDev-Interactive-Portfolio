@@ -37,6 +37,8 @@ export async function makeTestApp(
     /** Override payment settings (mode, simulatedWebhookUrl, ...). */
     stripe?: Partial<Config['stripe']>;
     paymentsProvider?: PaymentsProvider;
+    /** Email (Resend) settings; off unless a test opts in with a fake Resend URL. */
+    email?: Config['email'];
   } = {},
 ): Promise<TestContext> {
   const base = loadConfig();
@@ -57,6 +59,8 @@ export async function makeTestApp(
     catalog: { ...base.catalog, ...overrides.catalog },
     // Never call a real website from tests unless a test opts in.
     webRevalidateUrl: overrides.webRevalidateUrl,
+    // Never send real email from tests, even when the developer .env has a Resend key.
+    email: overrides.email,
     contact: {
       rateLimit: { ...base.contact.rateLimit, max: overrides.contactMax ?? 1000 },
       webServiceKey: overrides.webServiceKey,

@@ -8,6 +8,8 @@ import { pinoHttp } from 'pino-http';
 import { createAuthService } from './auth/service.ts';
 import type { Config } from './config/env.ts';
 import { createDb } from './db/client.ts';
+import { createContactMailer } from './email/contactMail.ts';
+import { createResendClient } from './email/resend.ts';
 import { createTokenService } from './lib/tokens.ts';
 import { corsAllowlist } from './middleware/cors.ts';
 import { errorHandler, notFound } from './middleware/errors.ts';
@@ -20,12 +22,14 @@ import { createSimulatedProvider, simulatedCheckoutRouter } from './payments/sim
 import { authRouter, loginLimitKey } from './routes/auth.ts';
 import { requireRole } from './middleware/requireRole.ts';
 import { adminRouter } from './routes/admin.ts';
+import { adminInboxRouter } from './routes/adminInbox.ts';
 import { benchRouter } from './routes/bench.ts';
 import { clientIp, contactRouter } from './routes/contact.ts';
 import { labDemosRouter, labRateLimitRouter } from './routes/labDemos.ts';
 import { healthRouter } from './routes/health.ts';
 import { labRouter } from './routes/lab.ts';
 import { paymentsRouter, stripeWebhookRouter } from './routes/payments.ts';
+import { resendWebhookRouter } from './routes/resendWebhook.ts';
 
 export type AppDeps = {
   config: Config;
@@ -61,6 +65,14 @@ export function createApp({
     cancelUrl: config.stripe.cancelUrl,
   });
 
+  const resend = config.email
+    ? createResendClient({ apiKey: config.email.apiKey, apiUrl: config.email.apiUrl })
+    : undefined;
+  const mailer =
+    resend && config.email
+      ? createContactMailer({ resend, email: config.email, logger })
+      : undefined;
+
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', config.trustProxy);
@@ -88,6 +100,11 @@ export function createApp({
       logger,
     }),
   );
+
+  // Same reason (raw body for the Svix signature): before the JSON parser.
+  if (config.email && mailer) {
+    app.use(resendWebhookRouter({ email: config.email, mailer, logger }));
+  }
 
   app.use(express.json({ limit: config.jsonBodyLimit }));
 
@@ -159,6 +176,15 @@ export function createApp({
     }),
   );
   app.use(
+    adminInboxRouter({
+      db,
+      logger,
+      adminOnly: [authenticate, requireRole('admin')],
+      resend,
+      email: config.email,
+    }),
+  );
+  app.use(
     labDemosRouter({
       pool,
       redis,
@@ -189,6 +215,7 @@ export function createApp({
       }),
       webServiceKey: config.contact.webServiceKey,
       ipHashSecret: config.auth.jwtSecret,
+      mailer,
     }),
   );
   app.use(

@@ -1,5 +1,12 @@
 import { createFileRoute, Link, Outlet, redirect, useNavigate } from '@tanstack/react-router';
-import { ExternalLink, FolderKanban, LayoutDashboard, LogOut, ReceiptText } from 'lucide-react';
+import {
+  ExternalLink,
+  FolderKanban,
+  Inbox,
+  LayoutDashboard,
+  LogOut,
+  ReceiptText,
+} from 'lucide-react';
 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -18,6 +25,7 @@ export const Route = createFileRoute('/_app')({
 
 const nav = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
+  { to: '/inbox', label: 'Inbox', icon: Inbox },
   { to: '/orders', label: 'Orders', icon: ReceiptText },
   { to: '/projects', label: 'Projects', icon: FolderKanban },
 ] as const;

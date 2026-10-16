@@ -126,7 +126,14 @@ WEB_SERVICE_KEY=$WEB_SERVICE_KEY
 WEB_REVALIDATE_URL=$WEB_URL/api/revalidate
 CATALOG_URL=http://catalog.railway.internal:8000
 CATALOG_SERVICE_API_KEY=$CATALOG_SERVICE_API_KEY
+DASHBOARD_URL=$DASHBOARD_URL
 EOF
+  # Email (Resend) only when filled in: an empty line here would wipe a value set by hand.
+  local v
+  for v in RESEND_API_KEY RESEND_INBOX_ID CONTACT_INBOX_ADDRESS CONTACT_NOTIFY_EMAIL \
+    RESEND_WEBHOOK_SECRET; do
+    if [ -n "${!v:-}" ]; then echo "$v=${!v}"; fi
+  done
 }
 catalog_vars() {
   cat <<EOF
