@@ -2,6 +2,7 @@ import { createApp } from './app.ts';
 import { startPurgeJob } from './auth/purge.ts';
 import { ConfigError, loadConfig } from './config/env.ts';
 import { createDb, createPool } from './db/client.ts';
+import { startNightlyJob } from './jobs/nightly.ts';
 import { createLogger } from './lib/logger.ts';
 import { createRedis } from './lib/redis.ts';
 
@@ -27,12 +28,20 @@ function main(): void {
   redis.on('error', (err) => logger.warn({ err: err.message }, 'redis error'));
 
   const app = createApp({ config, logger, pool, redis });
+  const db = createDb(pool);
   const stopPurge = startPurgeJob({
-    db: createDb(pool),
+    db,
     redis,
     logger,
     ttlHours: config.purge.demoUserTtlHours,
     intervalMinutes: config.purge.intervalMinutes,
+  });
+  const nightly = startNightlyJob({
+    db,
+    redis,
+    logger,
+    hourUtc: config.purge.nightlyHourUtc,
+    retentionDays: config.purge.paymentRetentionDays,
   });
   const server = app.listen(config.port, () => {
     logger.info({ port: config.port, env: config.nodeEnv }, 'gateway listening');
@@ -44,6 +53,7 @@ function main(): void {
     shuttingDown = true;
     logger.info({ signal }, 'shutting down');
     stopPurge();
+    nightly.stop();
 
     const force = setTimeout(() => {
       logger.error('graceful shutdown timed out, forcing exit');

@@ -100,9 +100,19 @@ func serve() error {
 	}
 	defer func() { _ = rdb.Close() }()
 
+	store := stats.NewStore(pool, rdb, cfg.StatsCacheTTL, "engine", logger)
+	go (&stats.Nightly{
+		Store:         store,
+		RDB:           rdb,
+		Logger:        logger,
+		HourUTC:       cfg.NightlyHourUTC,
+		RetentionDays: cfg.VisitRetentionDays,
+		LockPrefix:    "lock:engine:nightly",
+	}).Run(ctx)
+
 	handler := server.New(server.Deps{
 		Logger:      logger,
-		Stats:       stats.NewStore(pool, rdb, cfg.StatsCacheTTL, "engine", logger),
+		Stats:       store,
 		PingDB:      pool.Ping,
 		PingRedis:   func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
 		Timeout:     cfg.HandlerTimeout,

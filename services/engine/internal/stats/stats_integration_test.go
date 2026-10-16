@@ -191,3 +191,42 @@ func TestStatsWorkWhenRedisIsDown(t *testing.T) {
 		t.Fatalf("visits with redis down: hit=%v total=%d err=%v", hit, v.Total, err)
 	}
 }
+
+func TestNightlyPurgesOldVisitsOncePerDay(t *testing.T) {
+	e := setup(t)
+	ctx := context.Background()
+	oldPath, newPath := "/"+e.prefix+"-old", "/"+e.prefix+"-new"
+	if _, err := e.app.Exec(ctx,
+		`INSERT INTO visits (path, created_at) VALUES ($1, now() - interval '100 days'), ($2, now() - interval '5 days')`,
+		oldPath, newPath); err != nil {
+		t.Fatal(err)
+	}
+	lockPrefix := "lock:test:" + e.prefix
+	t.Cleanup(func() { _ = e.rdb.Del(ctx, lockPrefix+":2026-10-16").Err() })
+
+	at := func(ts string) func() time.Time {
+		return func() time.Time { v, _ := time.Parse(time.RFC3339, ts); return v }
+	}
+	job := func(now func() time.Time) *stats.Nightly {
+		return &stats.Nightly{Store: e.store(e.rdb), RDB: e.rdb, Logger: e.logger, HourUTC: 18,
+			RetentionDays: 90, LockPrefix: lockPrefix, Now: now}
+	}
+
+	if job(at("2026-10-16T17:00:00Z")).Tick(ctx) {
+		t.Fatal("ran before the configured hour")
+	}
+	if !job(at("2026-10-16T18:30:00Z")).Tick(ctx) {
+		t.Fatal("did not run at the configured hour")
+	}
+	if job(at("2026-10-16T22:00:00Z")).Tick(ctx) {
+		t.Fatal("ran twice on the same day")
+	}
+
+	count := func(path string) (n int) {
+		_ = e.app.QueryRow(ctx, `SELECT count(*) FROM visits WHERE path = $1`, path).Scan(&n)
+		return n
+	}
+	if count(oldPath) != 0 || count(newPath) != 1 {
+		t.Fatalf("old=%d new=%d, want 0 and 1", count(oldPath), count(newPath))
+	}
+}

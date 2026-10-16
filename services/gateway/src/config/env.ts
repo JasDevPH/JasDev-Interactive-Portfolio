@@ -56,6 +56,10 @@ const EnvSchema = z
     REGISTER_RATE_LIMIT_WINDOW_SECONDS: intFromString(1, 86_400).default(3600),
     DEMO_USER_TTL_HOURS: intFromString(1, 720).default(24),
     PURGE_INTERVAL_MINUTES: intFromString(1, 1440).default(15),
+    /** Nightly cleanup of Lab payment data: the UTC hour it runs (18 = 02:00 Manila). */
+    NIGHTLY_CLEANUP_HOUR_UTC: intFromString(0, 23).default(18),
+    /** Days to keep test-mode orders and webhook event ids. */
+    DEMO_PAYMENT_RETENTION_DAYS: intFromString(1, 3650).default(30),
 
     // ---- Payments (Phase 5): Stripe TEST MODE ONLY, or a built-in simulation ----
     /**
@@ -165,7 +169,12 @@ export type Config = {
     loginRateLimit: { windowSeconds: number; max: number };
     registerRateLimit: { windowSeconds: number; max: number };
   };
-  purge: { demoUserTtlHours: number; intervalMinutes: number };
+  purge: {
+    demoUserTtlHours: number;
+    intervalMinutes: number;
+    nightlyHourUtc: number;
+    paymentRetentionDays: number;
+  };
   contact: { rateLimit: { windowSeconds: number; max: number }; webServiceKey: string | undefined };
   catalog: { url: string; serviceKey: string | undefined };
   webRevalidateUrl: string | undefined;
@@ -247,7 +256,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
         max: e.REGISTER_RATE_LIMIT_MAX,
       },
     },
-    purge: { demoUserTtlHours: e.DEMO_USER_TTL_HOURS, intervalMinutes: e.PURGE_INTERVAL_MINUTES },
+    purge: {
+      demoUserTtlHours: e.DEMO_USER_TTL_HOURS,
+      intervalMinutes: e.PURGE_INTERVAL_MINUTES,
+      nightlyHourUtc: e.NIGHTLY_CLEANUP_HOUR_UTC,
+      paymentRetentionDays: e.DEMO_PAYMENT_RETENTION_DAYS,
+    },
     contact: {
       rateLimit: {
         windowSeconds: e.CONTACT_RATE_LIMIT_WINDOW_SECONDS,

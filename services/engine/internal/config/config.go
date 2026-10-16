@@ -22,6 +22,9 @@ type Config struct {
 	RateLimitMax    int      // per-IP requests per window (same defaults as the gateway)
 	RateLimitWindow time.Duration
 	TrustProxy      int // X-Forwarded-For hops to trust (1 on Railway)
+	// Nightly cleanup: the UTC hour it runs and how many days of visits to keep.
+	NightlyHourUTC     int
+	VisitRetentionDays int
 }
 
 // Load reads configuration from getenv (os.Getenv in production; a map in tests).
@@ -45,16 +48,18 @@ func Load(getenv func(string) string) (Config, error) {
 	}
 
 	cfg := Config{
-		Port:            integer("ENGINE_PORT", 8080, 1, 65535),
-		LogLevel:        strings.ToLower(str("LOG_LEVEL", "info")),
-		DatabaseURL:     str("DATABASE_URL", ""),
-		RedisURL:        str("REDIS_URL", ""),
-		StatsCacheTTL:   time.Duration(integer("STATS_CACHE_TTL_SECONDS", 30, 1, 3600)) * time.Second,
-		HandlerTimeout:  10 * time.Second,
-		ShutdownTimeout: 10 * time.Second,
-		RateLimitMax:    integer("RATE_LIMIT_MAX", 120, 1, 100_000),
-		RateLimitWindow: time.Duration(integer("RATE_LIMIT_WINDOW_SECONDS", 60, 1, 86_400)) * time.Second,
-		TrustProxy:      integer("TRUST_PROXY", 0, 0, 10),
+		Port:               integer("ENGINE_PORT", 8080, 1, 65535),
+		LogLevel:           strings.ToLower(str("LOG_LEVEL", "info")),
+		DatabaseURL:        str("DATABASE_URL", ""),
+		RedisURL:           str("REDIS_URL", ""),
+		StatsCacheTTL:      time.Duration(integer("STATS_CACHE_TTL_SECONDS", 30, 1, 3600)) * time.Second,
+		HandlerTimeout:     10 * time.Second,
+		ShutdownTimeout:    10 * time.Second,
+		RateLimitMax:       integer("RATE_LIMIT_MAX", 120, 1, 100_000),
+		RateLimitWindow:    time.Duration(integer("RATE_LIMIT_WINDOW_SECONDS", 60, 1, 86_400)) * time.Second,
+		TrustProxy:         integer("TRUST_PROXY", 0, 0, 10),
+		NightlyHourUTC:     integer("NIGHTLY_CLEANUP_HOUR_UTC", 18, 0, 23),
+		VisitRetentionDays: integer("VISIT_RETENTION_DAYS", 90, 31, 3650),
 	}
 	for _, o := range strings.Split(str("CORS_ORIGINS", ""), ",") {
 		if o = strings.TrimRight(strings.TrimSpace(o), "/"); o != "" {

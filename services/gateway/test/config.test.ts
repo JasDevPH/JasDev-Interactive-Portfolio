@@ -80,6 +80,11 @@ describe('loadConfig', () => {
       cookiePartitioned: false,
     });
     expect(auth.loginRateLimit).toEqual({ windowSeconds: 900, max: 5 });
-    expect(purge).toEqual({ demoUserTtlHours: 24, intervalMinutes: 15 });
+    expect(purge).toEqual({
+      demoUserTtlHours: 24,
+      intervalMinutes: 15,
+      nightlyHourUtc: 18,
+      paymentRetentionDays: 30,
+    });
   });
 });
