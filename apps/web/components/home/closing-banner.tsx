@@ -20,7 +20,7 @@ export function ClosingBanner({ resume = false }: { resume?: boolean }) {
       </h2>
       <div
         aria-hidden
-        className="flex w-max animate-[ticker_25s_linear_infinite] gap-12 font-display text-6xl font-extrabold whitespace-nowrap motion-reduce:animate-none sm:text-8xl"
+        className="flex w-max animate-[ticker_25s_linear_infinite] gap-12 font-display text-4xl font-extrabold whitespace-nowrap motion-reduce:animate-none sm:text-7xl md:text-8xl"
       >
         {Array.from({ length: 6 }, (_, i) => (
           <span key={i}>LET&apos;S BUILD IT ✦</span>
