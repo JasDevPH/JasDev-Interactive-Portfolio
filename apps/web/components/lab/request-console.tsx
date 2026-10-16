@@ -46,9 +46,9 @@ export function RequestConsole({
       data-testid="request-console"
     >
       <div className="flex items-center justify-between gap-2 border-b px-4 py-2.5">
-        <h4 className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground">
+        <h3 className="font-mono text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {title} <span className="normal-case">({entries.length})</span>
-        </h4>
+        </h3>
         {onClear && entries.length > 0 && (
           <Button variant="ghost" size="sm" onClick={onClear} aria-label="Clear request console">
             <Trash2 aria-hidden /> Clear

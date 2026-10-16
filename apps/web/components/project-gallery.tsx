@@ -28,7 +28,7 @@ export function ProjectGallery({ images }: { images: Project['images'] }) {
                     i === 0 ? '(min-width: 1024px) 48rem, 100vw' : '(min-width: 640px) 24rem, 100vw'
                   }
                   className="object-cover object-top transition-transform duration-300 group-hover:scale-[1.015]"
-                  priority={i === 0}
+                  preload={i === 0}
                 />
               </span>
             </a>

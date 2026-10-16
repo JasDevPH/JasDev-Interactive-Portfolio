@@ -21,7 +21,8 @@ export function CyclingWord({
   const word = words[reduce ? 0 : i] ?? '';
   return (
     <span className="relative inline-grid overflow-hidden align-bottom">
-      <AnimatePresence mode="popLayout" initial={false}>
+      {/* Both words share one grid cell (col-start-1 row-start-1), so no layout measuring is needed. */}
+      <AnimatePresence initial={false}>
         <motion.span
           key={word}
           className={className}

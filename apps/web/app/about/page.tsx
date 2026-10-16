@@ -79,7 +79,10 @@ export default function AboutPage() {
                 I work across the stack, from Next.js and React interfaces to TypeScript, Python and
                 Go services on PostgreSQL and MongoDB, and I care about the parts users never see:
                 security, tests and clean deploys. This site is one example: the{' '}
-                <Link className="text-brand underline-offset-4 hover:underline" href="/lab">
+                <Link
+                  className="text-brand underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+                  href="/lab"
+                >
                   Lab
                 </Link>{' '}
                 runs live demos against real services.
@@ -118,7 +121,8 @@ export default function AboutPage() {
               alt={`Portrait of ${profile.fullName}`}
               width={800}
               height={1000}
-              priority
+              preload
+              fetchPriority="high"
               sizes="(min-width: 1024px) 30rem, (min-width: 640px) 28rem, 100vw"
               className="relative aspect-4/5 w-full rounded-3xl border object-cover"
             />

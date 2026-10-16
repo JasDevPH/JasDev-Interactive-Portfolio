@@ -54,8 +54,8 @@ export function ProcessSteps({ stages }: { stages: ProcessStage[] }) {
             data-stage={i}
             data-testid="process-stage"
             className={cn(
-              'rounded-2xl border p-6 transition-[opacity,border-color,background-color] duration-300 sm:p-7',
-              active === i ? 'border-foreground/60 bg-card' : 'lg:opacity-60',
+              'rounded-2xl border p-6 transition-[border-color,background-color] duration-300 sm:p-7',
+              active === i ? 'border-brand/70 bg-card' : 'border-border',
             )}
           >
             <p className="font-mono text-xs text-muted-foreground">

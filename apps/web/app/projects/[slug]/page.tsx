@@ -128,7 +128,8 @@ export default async function CaseStudyPage({ params }: Props) {
                 src={hero.src}
                 alt={hero.alt}
                 fill
-                priority
+                preload
+                fetchPriority="high"
                 sizes="(min-width: 1152px) 72rem, 100vw"
                 className="object-cover object-top"
               />
@@ -265,7 +266,7 @@ export default async function CaseStudyPage({ params }: Props) {
             href="/contact?topic=project"
             className="group rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8"
           >
-            <span className="font-mono text-xs opacity-80">HAVE A SIMILAR PROJECT?</span>
+            <span className="font-mono text-xs">HAVE A SIMILAR PROJECT?</span>
             <span className="mt-2 flex items-center justify-between gap-4 font-display text-2xl font-bold">
               Let&apos;s scope it
               <ArrowRight

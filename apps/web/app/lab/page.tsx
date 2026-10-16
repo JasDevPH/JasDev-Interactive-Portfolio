@@ -112,7 +112,10 @@ export default function LabPage() {
                 Server components with typed API clients validated by shared zod contracts, zero
                 layout shift, light and dark themes, and reduced-motion support throughout. Browse
                 the{' '}
-                <Link className="text-brand underline-offset-4 hover:underline" href="/projects">
+                <Link
+                  className="text-brand underline decoration-brand/50 underline-offset-4 hover:decoration-brand"
+                  href="/projects"
+                >
                   case studies
                 </Link>{' '}
                 to see it in action.

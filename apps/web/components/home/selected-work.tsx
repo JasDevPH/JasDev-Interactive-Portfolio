@@ -152,7 +152,7 @@ export function SelectedWork({ projects, total }: { projects: Project[]; total: 
               aria-hidden
               className="absolute -right-24 -bottom-24 size-80 rounded-full bg-white/20 blur-2xl transition-transform duration-700 group-hover:scale-125"
             />
-            <span className="relative font-mono text-xs opacity-80">THE FULL ARCHIVE</span>
+            <span className="relative font-mono text-xs">THE FULL ARCHIVE</span>
             <div className="relative flex items-end justify-between gap-6">
               <p className="font-display text-6xl leading-none font-extrabold sm:text-8xl">
                 +{more}

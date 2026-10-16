@@ -24,7 +24,8 @@ export function Hero() {
             src={profile.photo}
             alt=""
             fill
-            priority
+            preload
+            fetchPriority="high"
             sizes="(min-width: 640px) 55vw, 100vw"
             className="object-cover object-[50%_15%] opacity-40 grayscale sm:opacity-75"
           />

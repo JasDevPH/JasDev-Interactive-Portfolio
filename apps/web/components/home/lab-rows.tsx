@@ -1,14 +1,16 @@
 'use client';
 
 import { ArrowRight } from 'lucide-react';
-import { motion } from 'motion/react';
 import Link from 'next/link';
 import { useState } from 'react';
 
 import type { SkillTile } from '@/lib/site';
 import { cn } from '@/lib/utils';
 
-/** One row per live Lab demo; hovering or focusing a row opens its description. */
+/**
+ * One row per live Lab demo; hovering or focusing a row opens its description. The open/close
+ * is a CSS grid-rows transition (0fr -> 1fr), so nothing measures layout in JavaScript.
+ */
 export function LabRows({ demos }: { demos: SkillTile[] }) {
   const [open, setOpen] = useState(demos[0]?.id ?? '');
   return (
@@ -40,17 +42,19 @@ export function LabRows({ demos }: { demos: SkillTile[] }) {
                   className={cn('size-6 transition-transform', isOpen && '-rotate-45 text-brand')}
                 />
               </span>
-              <motion.span
-                className="block overflow-hidden pl-12"
-                initial={false}
-                animate={{ height: isOpen ? 'auto' : 0, opacity: isOpen ? 1 : 0 }}
-                transition={{ duration: 0.3 }}
+              <span
+                className={cn(
+                  'grid pl-12 transition-[grid-template-rows,opacity] duration-300 ease-out',
+                  isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0',
+                )}
               >
-                <span className="block pt-3 text-muted-foreground">{d.blurb}</span>
-                <span className="mt-2 block font-mono text-xs text-muted-foreground">
-                  {d.stack.join(' · ')}
+                <span className="overflow-hidden">
+                  <span className="block pt-3 text-muted-foreground">{d.blurb}</span>
+                  <span className="mt-2 block font-mono text-xs text-muted-foreground">
+                    {d.stack.join(' · ')}
+                  </span>
                 </span>
-              </motion.span>
+              </span>
             </Link>
           </li>
         );
