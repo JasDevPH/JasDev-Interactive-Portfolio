@@ -10,18 +10,28 @@ export const site = {
   description:
     'Portfolio and live Lab of Jay Arnon Sinahunon (JasDev), a full-stack developer from Antipolo City, Philippines, working with Next.js, TypeScript, Python, Go, Postgres, MongoDB and Redis.',
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
+  /** Home page headline (redesign brief Q10). */
+  headline: 'I build production-grade web platforms, from requirements to deployment.',
   links: {
     github: 'https://github.com/JasDevPH',
+    linkedin: 'https://www.linkedin.com/in/jay-arnon-sinahunon-418031278/',
     email: 'mailto:jaysinahunon41@gmail.com',
+    resume: '/resume.pdf',
   },
 } as const;
 
+/** Case studies shown large on the home page, in order (redesign brief Q21). */
+export const homeFeatured = [
+  'black-fox-inspection',
+  'payroll-attendance-system',
+  'cortex-path',
+] as const;
+
+/** Main navigation. Contact is the header's call-to-action button, not a link here. */
 export const nav = [
-  { href: '/', label: 'Home' },
-  { href: '/projects', label: 'Projects' },
+  { href: '/projects', label: 'Work' },
   { href: '/lab', label: 'Lab' },
   { href: '/about', label: 'About' },
-  { href: '/contact', label: 'Contact' },
 ] as const;
 
 export type SkillTile = {

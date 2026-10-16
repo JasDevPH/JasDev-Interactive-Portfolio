@@ -1,22 +1,36 @@
 import { expect, test } from '@playwright/test';
 
 test.describe('home', () => {
-  test('loads with hero, skill tiles and featured projects', async ({ page }) => {
+  test('loads with hero, both paths, selected work, Lab rows and the process', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle(/JasDev/);
-    await expect(page.getByRole('heading', { level: 1 })).toContainText('production-grade');
-    await expect(page.getByTestId('skill-tile')).toHaveCount(7);
-    await expect(page.getByRole('heading', { name: 'Featured projects' })).toBeVisible();
-    await expect(page.getByTestId('project-card').first()).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: 'From requirements to production' }),
-    ).toBeVisible();
+    // The accessible headline is the stable sentence, not the cycling animation.
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
+      'I build production-grade web platforms, from requirements to deployment.',
+    );
+    await expect(page.getByTestId('path-hiring')).toHaveAttribute('href', '/projects');
+    await expect(page.getByTestId('path-project')).toHaveAttribute('href', '/contact');
+    await expect(page.getByRole('heading', { name: 'Selected work' })).toBeVisible();
+    await expect(page.getByTestId('work-card').first()).toBeVisible();
+    await expect(page.getByTestId('view-more-projects')).toHaveAttribute('href', '/projects');
+    await expect(page.getByTestId('lab-row')).toHaveCount(7);
+    await expect(page.getByRole('heading', { name: 'How I work' })).toBeVisible();
     await expect(page.getByTestId('process-stage')).toHaveCount(8);
   });
 
-  test('skill tiles link to Lab demos', async ({ page }) => {
+  test('header: Work, Lab, About and the Get in touch button', async ({ page }) => {
     await page.goto('/');
-    await page.getByTestId('skill-tile').first().click();
+    const header = page.getByRole('banner');
+    for (const name of ['Work', 'Lab', 'About']) {
+      await expect(header.getByRole('link', { name, exact: true })).toBeVisible();
+    }
+    await header.getByRole('link', { name: 'Get in touch' }).click();
+    await expect(page).toHaveURL(/\/contact$/);
+  });
+
+  test('Lab rows link to Lab demos', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('lab-row').first().click();
     await expect(page).toHaveURL(/\/lab#payments$/);
     await expect(page.locator('#payments')).toBeVisible();
   });
@@ -106,7 +120,7 @@ test.describe('theme', () => {
     await page.getByTestId('theme-toggle').click();
     await expect(html).toHaveClass(/dark/);
 
-    await page.getByRole('link', { name: 'Projects', exact: true }).first().click();
+    await page.getByRole('link', { name: 'Work', exact: true }).first().click();
     await expect(page).toHaveURL(/\/projects$/);
     await expect(html).toHaveClass(/dark/);
 
