@@ -215,6 +215,19 @@ test('llms.txt is Markdown for AI assistants', async ({ request }) => {
   expect(body).toContain('## Case studies');
 });
 
+test('ARD manifest and its OpenAPI document are served to agents', async ({ request }) => {
+  for (const path of ['/.well-known/ard.json', '/.well-known/ai-catalog.json']) {
+    const res = await request.get(path);
+    expect(res.status(), path).toBe(200);
+    expect(res.headers()['access-control-allow-origin'], path).toBe('*');
+    const manifest = (await res.json()) as { entries: { url: string }[] };
+    expect(manifest.entries.length, path).toBeGreaterThan(0);
+  }
+  const openapi = await request.get('/openapi/projects.json');
+  expect(openapi.status()).toBe(200);
+  expect(((await openapi.json()) as { openapi: string }).openapi).toBe('3.1.0');
+});
+
 test.describe('SEO metadata', () => {
   const meta = (page: import('@playwright/test').Page, key: string) =>
     page.locator(`meta[property="${key}"], meta[name="${key}"]`).first();
