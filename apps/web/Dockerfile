@@ -2,7 +2,7 @@
 # Build context: repository root (see infra/docker-compose.yml).
 # Next.js `output: 'standalone'` bundles only the files the server needs.
 
-FROM node:24.21-alpine AS build
+FROM node:26.11-alpine AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 ENV NEXT_TELEMETRY_DISABLED=1
@@ -31,7 +31,7 @@ ENV NEXT_PUBLIC_GATEWAY_URL=$NEXT_PUBLIC_GATEWAY_URL \
 # rendering instead of prerendering an empty catalog (see lib/catalog.ts).
 RUN pnpm --filter @jasdev/web build
 
-FROM node:24.21-alpine AS runtime
+FROM node:26.11-alpine AS runtime
 # The runtime never uses npm/corepack: drop them (and their bundled deps) to shrink the attack
 # surface, and pick up Alpine security fixes released after the base image.
 RUN apk upgrade --no-cache \
