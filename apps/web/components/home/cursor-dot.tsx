@@ -77,12 +77,12 @@ export function CursorDot() {
       data-on-blue={onBlue}
       className={cn(
         'pointer-events-none fixed top-0 left-0 z-[90] rounded-full ring-2 transition-colors duration-200',
-        // Over blue: white so it stays visible; as a ring when enlarged over a button, so the
-        // button's label stays readable through it.
+        // Over blue: white with a blue border so it stays visible; when enlarged over a button
+        // it is a white-edged ring (inside the blue border) so the label stays readable.
         onBlue
           ? big
-            ? 'bg-white/20 ring-white'
-            : 'bg-white/90 ring-primary/40'
+            ? 'border-2 border-white bg-white/20 ring-primary'
+            : 'bg-white ring-primary'
           : 'bg-primary/80 ring-white/30',
       )}
       style={{ x, y, translateX: '-50%', translateY: '-50%' }}
