@@ -50,6 +50,30 @@ Out of scope: the dashboard app.
 | Q25 | LinkedIn | https://www.linkedin.com/in/jay-arnon-sinahunon-418031278/ (footer, About, Contact) |
 | Q26 | Personal details | None: the About intro is a professional background only (overrides "what you enjoy" in Q18) |
 
+## Prototype outcome
+
+- Round 1 (A Editorial, B Blueprint, C Swiss bold): rejected on overall feel, hero layout, fonts and colors.
+- Round 2 went interactive / immersive: D Constellation, E Aurora, F Kinetic.
+- **Chosen: F Kinetic**, which overrides Q6 (visual direction), Q12 (typography), Q13 (color) and Q9 (motion):
+  - Unbounded display type, Geist body.
+  - Bright blue accent `#1f7bff` (`#0b5ed7` for text on light backgrounds, white text on blue) on near-black.
+  - Live ticker and a headline whose noun cycles.
+  - Custom cursor.
+  - Selected work as a pinned row that scrolls sideways, ending in a "View all projects" card.
+  - Hover-expanding Lab rows.
+  - Sticky step counter for How I work.
+  - Scrolling "LET'S BUILD IT" banner.
+- Source: `apps/web/app/_prototype-home/variant-f.tsx` on `prototype/home-redesign` (`79dcd67`).
+
+## Backups (to pull UI back if needed)
+
+| What | Git (GitHub) | Vercel (sign-in required) |
+|---|---|---|
+| Live UI before the redesign | branch `backup/live-ui-2026-10-16`, tag `ui-backup/live-2026-10-16` (`c7c3fb8`) | https://jasdev-live-backup.vercel.app (production build `jasdev-79mbmqxcl`) |
+| Prototype D Constellation | branch `backup/design-constellation`, tag `ui-backup/constellation-2026-10-16` (`79dcd67`, `variant-d.tsx`) | https://jasdev-constellation-backup.vercel.app/?variant=D |
+
+To restore a file from a backup: `git checkout ui-backup/live-2026-10-16 -- <path>`.
+
 ## Next step
 
-Build the three home page prototypes (Q15) on a throwaway branch, shared as a Vercel preview (Q20).
+Rebuild F Kinetic properly on the main branch, in the Q8 order: header and footer → Home → Work → About → Contact → Lab.
