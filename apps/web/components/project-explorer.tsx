@@ -86,7 +86,7 @@ export function ProjectExplorer({ projects, stacks, initial }: Props) {
         </div>
 
         <fieldset>
-          <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <legend className="mb-2 font-mono text-xs text-muted-foreground uppercase">
             Category
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -103,7 +103,7 @@ export function ProjectExplorer({ projects, stacks, initial }: Props) {
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          <legend className="mb-2 font-mono text-xs text-muted-foreground uppercase">
             Tech stack
           </legend>
           <div className="flex flex-wrap gap-2">
@@ -123,7 +123,11 @@ export function ProjectExplorer({ projects, stacks, initial }: Props) {
       </div>
 
       <div className="mt-6 flex items-center justify-between gap-4">
-        <p className="text-sm text-muted-foreground" aria-live="polite" data-testid="result-count">
+        <p
+          className="font-mono text-xs text-muted-foreground uppercase"
+          aria-live="polite"
+          data-testid="result-count"
+        >
           {visible.length} {visible.length === 1 ? 'project' : 'projects'}
           {anyFilter && ' match your filters'}
         </p>
@@ -141,7 +145,7 @@ export function ProjectExplorer({ projects, stacks, initial }: Props) {
         )}
       </div>
 
-      <motion.ul layout className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <motion.ul layout className="mt-6 grid gap-x-6 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
         <AnimatePresence mode="popLayout" initial={false}>
           {visible.map((p) => (
             <motion.li
