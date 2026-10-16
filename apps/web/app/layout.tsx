@@ -16,13 +16,12 @@ const geistMono = Geist_Mono({
   display: 'swap',
 });
 
-/** Display face for headlines (Kinetic redesign). */
-const unbounded = Unbounded({
-  variable: '--font-unbounded',
-  subsets: ['latin'],
-  weight: ['500', '700', '800'],
-  display: 'swap',
-});
+/**
+ * Display face for headlines (Kinetic redesign). Loaded as the single variable font file:
+ * lighter than one file per weight, and avoids a Turbopack per-weight resolution failure on
+ * Vercel builds.
+ */
+const unbounded = Unbounded({ variable: '--font-unbounded', subsets: ['latin'], display: 'swap' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
