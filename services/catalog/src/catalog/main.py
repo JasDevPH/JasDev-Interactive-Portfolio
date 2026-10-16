@@ -12,6 +12,7 @@ from catalog.cache import Cache
 from catalog.config import Settings
 from catalog.db import create_mongo_client, ensure_indexes
 from catalog.errors import install_error_handlers
+from catalog.logs import configure_logging
 from catalog.middleware import install_middleware
 from catalog.ratelimit import RateLimiter
 from catalog.routes import bench, health, projects
@@ -38,10 +39,7 @@ def build_state(settings: Settings) -> AppState:
 
 def create_app(settings: Settings | None = None, state: AppState | None = None) -> FastAPI:
     settings = settings or (state.settings if state else Settings())
-    logging.basicConfig(
-        level=settings.log_level,
-        format='{"time":"%(asctime)s","level":"%(levelname)s","logger":"%(name)s","msg":"%(message)s"}',
-    )
+    configure_logging(settings.log_level)
     owns_state = state is None
 
     @asynccontextmanager

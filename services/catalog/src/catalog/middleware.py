@@ -1,5 +1,6 @@
 """Request id, timing and service headers, a request body size limit and the per-IP rate limit."""
 
+import logging
 import re
 import time
 import uuid
@@ -10,6 +11,8 @@ from fastapi import FastAPI, Request, Response
 from catalog.errors import error_response
 from catalog.ratelimit import EXEMPT_PATHS, Decision, client_ip
 from catalog.state import get_state, has_service_key
+
+access_log = logging.getLogger("catalog.access")
 
 SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 MAX_BODY_BYTES = 100 * 1024
@@ -46,7 +49,21 @@ def install_middleware(app: FastAPI) -> None:
 
         response.headers["X-Request-Id"] = request.state.request_id
         response.headers["X-Service"] = "catalog"
-        response.headers["X-Response-Time"] = f"{(time.perf_counter() - start) * 1000:.2f}ms"
+        elapsed_ms = (time.perf_counter() - start) * 1000
+        response.headers["X-Response-Time"] = f"{elapsed_ms:.2f}ms"
+        if request.url.path != "/health":
+            access_log.info(
+                "request",
+                extra={
+                    "fields": {
+                        "requestId": request.state.request_id,
+                        "method": request.method,
+                        "path": request.url.path,
+                        "status": response.status_code,
+                        "durationMs": round(elapsed_ms, 1),
+                    }
+                },
+            )
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
 
