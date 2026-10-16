@@ -1,10 +1,17 @@
+import type { ContactTopic } from '@jasdev/contracts';
 import type { Logger } from 'pino';
 
 import type { EmailConfig } from '../config/env.ts';
 import type { ResendClient } from './resend.ts';
 import { autoReply, newInquiry, newReply } from './templates.ts';
 
-export type Inquiry = { id: string; name: string; email: string; message: string };
+export type Inquiry = {
+  id: string;
+  topic: ContactTopic;
+  name: string;
+  email: string;
+  message: string;
+};
 
 /**
  * Emails around the contact form. Failures are logged, never thrown: the message is already

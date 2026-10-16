@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { ContactTopic } from './contact.ts';
+
 /** Dashboard inbox (`/admin/inbox`): conversations in the contact@ Resend Inbox. */
 
 export const InboxFolder = z.enum(['inbox', 'archive']);
@@ -22,6 +24,8 @@ export const InboxThread = z.strictObject({
   awaitingReply: z.boolean(),
   folder: z.enum(['inbox', 'sent', 'archive', 'spam', 'trash']),
   lastActivityAt: z.iso.datetime().nullable(),
+  /** Topic of the latest contact-form message from this address; null for plain emails. */
+  topic: ContactTopic.nullable(),
 });
 export type InboxThread = z.infer<typeof InboxThread>;
 
@@ -41,6 +45,7 @@ export type InboxMessage = z.infer<typeof InboxMessage>;
 /** A contact-form submission from the same address, stored by the gateway. */
 export const InboxInquiry = z.strictObject({
   id: z.uuid(),
+  topic: ContactTopic,
   name: z.string(),
   message: z.string(),
   createdAt: z.iso.datetime(),

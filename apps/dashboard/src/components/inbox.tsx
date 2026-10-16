@@ -1,4 +1,10 @@
-import type { InboxFolder, InboxMessage, InboxThread } from '@jasdev/contracts';
+import {
+  CONTACT_TOPIC_LABELS,
+  type ContactTopic,
+  type InboxFolder,
+  type InboxMessage,
+  type InboxThread,
+} from '@jasdev/contracts';
 import {
   Archive,
   ArchiveRestore,
@@ -12,7 +18,7 @@ import {
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
 
 import { Loading, QueryError } from '@/components/page';
-import { Badge } from '@/components/ui/badge';
+import { Badge, type Tone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Label, Textarea } from '@/components/ui/input';
 import { ApiRequestError } from '@/lib/auth';
@@ -46,6 +52,22 @@ export function splitQuoted(text: string): { body: string; quoted: string } {
 }
 
 const displayName = (p: { name: string; email: string }) => p.name || p.email;
+
+const TOPIC_TONE: Record<ContactTopic, Tone> = {
+  project: 'primary',
+  job: 'success',
+  other: 'neutral',
+};
+
+/** What the contact-form message was about, so the inbox sorts at a glance. */
+export function TopicBadge({ topic }: { topic: ContactTopic | null }) {
+  if (!topic) return null;
+  return (
+    <Badge tone={TOPIC_TONE[topic]} data-testid="topic-badge">
+      {CONTACT_TOPIC_LABELS[topic]}
+    </Badge>
+  );
+}
 
 export function InboxView({
   folder,
@@ -168,6 +190,7 @@ function ThreadRow({
         <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">
           {thread.subject || '(no subject)'}
         </span>
+        <TopicBadge topic={thread.topic} />
         {thread.awaitingReply && <Badge tone="warning">New inquiry</Badge>}
         {thread.messageCount > 1 && (
           <span className="text-xs text-muted-foreground">{thread.messageCount}</span>
@@ -254,7 +277,8 @@ function ThreadView({ id, onBack }: { id: string; onBack: () => void }) {
               {[...inquiries].reverse().map((q) => (
                 <li key={q.id}>
                   <p className="text-sm whitespace-pre-wrap">{q.message}</p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                    <TopicBadge topic={q.topic} />
                     {q.name} · {timeAgo(q.createdAt)}
                   </p>
                 </li>

@@ -262,7 +262,7 @@ export default async function CaseStudyPage({ params }: Props) {
             </Link>
           )}
           <Link
-            href="/contact"
+            href="/contact?topic=project"
             className="group rounded-2xl bg-primary p-6 text-primary-foreground sm:p-8"
           >
             <span className="font-mono text-xs opacity-80">HAVE A SIMILAR PROJECT?</span>

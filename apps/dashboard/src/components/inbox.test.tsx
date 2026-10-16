@@ -20,6 +20,7 @@ const thread: InboxThread = {
   awaitingReply: false,
   folder: 'inbox',
   lastActivityAt: new Date().toISOString(),
+  topic: 'project',
 };
 
 const detail: InboxThreadDetail = {
@@ -27,6 +28,7 @@ const detail: InboxThreadDetail = {
   inquiries: [
     {
       id: '00000000-0000-4000-8000-000000000001',
+      topic: 'project',
       name: 'Ada Lovelace',
       message: 'Loved the Lab demos!',
       createdAt: new Date().toISOString(),
@@ -87,6 +89,7 @@ describe('InboxView (admin)', () => {
     const row = await screen.findByTestId('thread-row');
     expect(within(row).getByText('Ada Lovelace')).toBeInTheDocument();
     expect(within(row).getByLabelText('Unread')).toBeInTheDocument();
+    expect(within(row).getByTestId('topic-badge')).toHaveTextContent('Project inquiry');
     await user.click(row);
 
     const view = await screen.findByTestId('thread-view');

@@ -59,7 +59,7 @@ export function contactRouter({
         `${issue?.path.join('.') || 'body'}: ${issue?.message ?? 'invalid body'}`,
       );
     }
-    const { name, email, message, website } = parsed.data;
+    const { topic, name, email, message, website } = parsed.data;
     const ip = clientIp(req, webServiceKey);
 
     // Honeypot: bots fill every field. Answer exactly like a success so they learn nothing.
@@ -72,12 +72,12 @@ export function contactRouter({
     const ipHash = createHmac('sha256', ipHashSecret).update(ip).digest('hex');
     const [row] = await db
       .insert(contactMessages)
-      .values({ name, email, message, ipHash })
+      .values({ topic, name, email, message, ipHash })
       .returning({ id: contactMessages.id });
     logger.info({ requestId: getRequestId(res) }, 'contact message stored');
     res.status(202).end();
     // After the response: the visitor never waits on (or sees failures of) the email provider.
-    if (mailer && row) void mailer.inquiryReceived({ id: row.id, name, email, message });
+    if (mailer && row) void mailer.inquiryReceived({ id: row.id, topic, name, email, message });
   });
 
   return router;

@@ -1,3 +1,5 @@
+import { CONTACT_TOPIC_LABELS, type ContactTopic } from '@jasdev/contracts';
+
 import type { Message } from './resend.ts';
 
 /**
@@ -61,23 +63,34 @@ Full-stack developer · jayarnonsinahunon.site`,
 }
 
 /** Sent to the site owner for every new contact-form message. */
+/** Owner notification subject: the topic up front so the inbox sorts at a glance. */
+export function inquirySubject(topic: ContactTopic, name: string): string {
+  return {
+    project: `New project inquiry from ${name}`,
+    job: `New job opportunity from ${name}`,
+    other: `New message from ${name}`,
+  }[topic];
+}
+
 export function newInquiry({
+  topic,
   name,
   email,
   message,
   inboxUrl,
 }: {
+  topic: ContactTopic;
   name: string;
   email: string;
   message: string;
   inboxUrl: string;
 }): Message {
   return {
-    subject: `New inquiry from ${name}`,
-    html: layout(`<p style="margin:0 0 4px;color:#6b7280;font-size:13px">New message from the contact form</p>
+    subject: inquirySubject(topic, name),
+    html: layout(`<p style="margin:0 0 4px;color:#6b7280;font-size:13px">${escapeHtml(CONTACT_TOPIC_LABELS[topic])} Â· contact form</p>
 <p style="margin:0 0 14px;font-size:17px;font-weight:600">${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;</p>${quote(message)}
 <p style="margin:0;color:#6b7280;font-size:13px">An automatic confirmation was sent to the visitor. Reply from the dashboard so the conversation stays in one thread.</p>${button(inboxUrl, 'Reply in the dashboard')}`),
-    text: `New message from the contact form
+    text: `${CONTACT_TOPIC_LABELS[topic]} Â· contact form
 
 ${name} <${email}>
 

@@ -9,7 +9,10 @@ test.describe('home', () => {
       'I build production-grade web platforms, from requirements to deployment.',
     );
     await expect(page.getByTestId('path-hiring')).toHaveAttribute('href', '/projects');
-    await expect(page.getByTestId('path-project')).toHaveAttribute('href', '/contact');
+    await expect(page.getByTestId('path-project')).toHaveAttribute(
+      'href',
+      '/contact?topic=project',
+    );
     await expect(page.getByRole('heading', { name: 'Selected work' })).toBeVisible();
     await expect(page.getByTestId('work-card').first()).toBeVisible();
     await expect(page.getByTestId('view-more-projects')).toHaveAttribute('href', '/projects');
@@ -149,16 +152,29 @@ test.describe('theme', () => {
 test.describe('contact', () => {
   test('shows validation errors without submitting to the gateway', async ({ page }) => {
     await page.goto('/contact');
-    await page.getByLabel('Name').fill('Ada');
-    await page.getByLabel('Email').fill('not-an-email');
-    await page.getByLabel('Message').fill('short');
+    await page.getByLabel('Name', { exact: true }).fill('Ada');
+    await page.getByLabel('Email', { exact: true }).fill('not-an-email');
+    await page.getByLabel('Message', { exact: true }).fill('short');
     await page.getByRole('button', { name: 'Send message' }).click();
     // (Next.js also renders a hidden route announcer with role=alert, so match by text.)
     await expect(
       page.getByRole('alert').filter({ hasText: 'Please fix the highlighted fields' }),
     ).toBeVisible();
     await expect(page.getByText('Please enter a valid email')).toBeVisible();
-    await expect(page.getByLabel('Email')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.getByLabel('Email', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+    // The topic is required too.
+    await expect(page.getByText('Please choose what this is about')).toBeVisible();
+  });
+
+  test('a topic link preselects the choice, and the page says what happens next', async ({
+    page,
+  }) => {
+    await page.goto('/contact?topic=project');
+    await expect(page.getByTestId('topic-project')).toBeChecked();
+    await expect(page.getByTestId('topic-job')).not.toBeChecked();
+    await expect(page.getByRole('heading', { name: 'What happens next' })).toBeVisible();
+    await page.goto('/contact?topic=nonsense');
+    await expect(page.getByTestId('topic-project')).not.toBeChecked();
   });
 
   test('honeypot field is hidden from people and assistive tech', async ({ page }) => {

@@ -3,11 +3,14 @@
 import { ContactRequest } from '@jasdev/contracts';
 import { headers } from 'next/headers';
 
+type Field = 'topic' | 'name' | 'email' | 'message';
+const FIELDS: readonly Field[] = ['topic', 'name', 'email', 'message'];
+
 export type ContactState = {
   status: 'idle' | 'success' | 'error';
   message?: string;
-  fieldErrors?: Partial<Record<'name' | 'email' | 'message', string>>;
-  values?: { name: string; email: string; message: string };
+  fieldErrors?: Partial<Record<Field, string>>;
+  values?: { topic: string; name: string; email: string; message: string };
 };
 
 /** First public hop of X-Forwarded-For (set by Vercel / the local Next server). */
@@ -24,21 +27,20 @@ async function visitorIp(): Promise<string | undefined> {
  */
 export async function submitContact(_prev: ContactState, form: FormData): Promise<ContactState> {
   const raw = {
+    topic: String(form.get('topic') ?? ''),
     name: String(form.get('name') ?? ''),
     email: String(form.get('email') ?? ''),
     message: String(form.get('message') ?? ''),
     website: String(form.get('website') ?? ''),
   };
-  const values = { name: raw.name, email: raw.email, message: raw.message };
+  const values = { topic: raw.topic, name: raw.name, email: raw.email, message: raw.message };
 
   const parsed = ContactRequest.safeParse(raw);
   if (!parsed.success) {
     const fieldErrors: ContactState['fieldErrors'] = {};
     for (const issue of parsed.error.issues) {
-      const key = issue.path[0];
-      if ((key === 'name' || key === 'email' || key === 'message') && !fieldErrors[key]) {
-        fieldErrors[key] = issue.message;
-      }
+      const key = FIELDS.find((f) => f === issue.path[0]);
+      if (key && !fieldErrors[key]) fieldErrors[key] = issue.message;
     }
     return { status: 'error', message: 'Please fix the highlighted fields.', fieldErrors, values };
   }

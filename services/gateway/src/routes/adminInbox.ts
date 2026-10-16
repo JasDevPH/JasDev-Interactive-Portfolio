@@ -1,4 +1,5 @@
 import {
+  ContactTopic,
   InboxFolder,
   InboxReplyRequest,
   InboxThreadPatch,
@@ -23,6 +24,9 @@ import {
 } from '../email/resend.ts';
 import { replyBody } from '../email/templates.ts';
 import { HttpError } from '../lib/errors.ts';
+
+/** Rows written before topics existed (or edited by hand) read as "other". */
+const asTopic = (v: string): ContactTopic => ContactTopic.catch('other').parse(v);
 
 const ThreadId = z.string().regex(/^[A-Za-z0-9-]{1,100}$/);
 const FOLDERS = ['inbox', 'sent', 'archive', 'spam', 'trash'] as const;
@@ -107,6 +111,7 @@ export function adminInboxRouter({
       awaitingReply: folder === 'sent' && t.email_count <= 1,
       folder,
       lastActivityAt: iso(t.received_at),
+      topic: null,
     };
   }
 
@@ -131,29 +136,39 @@ export function adminInboxRouter({
     const threads = list.data
       .map((t) => toThread(t, email.inboxAddress))
       .sort((a, b) => (b.lastActivityAt ?? '').localeCompare(a.lastActivityAt ?? ''));
-    await nameFromInquiries(threads.map((t) => t.counterpart));
+    await fromInquiries(threads);
     res.setHeader('Cache-Control', 'no-store');
     res.json(threads);
   });
 
   /**
-   * Threads we start (the confirmation) only carry the visitor's bare address. Fill in the
-   * name they typed in the contact form, newest submission first.
+   * Enrich threads from the visitor's latest contact-form message: the topic (Project inquiry,
+   * Job opportunity, Something else) and, for threads we started with the bare address, the
+   * name they typed.
    */
-  async function nameFromInquiries(people: { name: string; email: string }[]): Promise<void> {
-    const missing = [...new Set(people.filter((p) => !p.name && p.email).map((p) => p.email))];
-    if (missing.length === 0) return;
+  async function fromInquiries(threads: InboxThread[]): Promise<void> {
+    const emails = [...new Set(threads.map((t) => t.counterpart.email).filter(Boolean))];
+    if (emails.length === 0) return;
     const rows = await db
-      .select({ email: contactMessages.email, name: contactMessages.name })
+      .select({
+        email: contactMessages.email,
+        name: contactMessages.name,
+        topic: contactMessages.topic,
+      })
       .from(contactMessages)
-      .where(inArray(sql`lower(${contactMessages.email})`, missing))
+      .where(inArray(sql`lower(${contactMessages.email})`, emails))
       .orderBy(desc(contactMessages.createdAt));
-    const names = new Map<string, string>();
+    const latest = new Map<string, { name: string; topic: string }>();
     for (const r of rows) {
       const key = r.email.toLowerCase();
-      if (!names.has(key)) names.set(key, r.name);
+      if (!latest.has(key)) latest.set(key, r);
     }
-    for (const p of people) if (!p.name) p.name = names.get(p.email) ?? '';
+    for (const t of threads) {
+      const hit = latest.get(t.counterpart.email);
+      if (!hit) continue;
+      if (!t.counterpart.name) t.counterpart.name = hit.name;
+      t.topic = asTopic(hit.topic);
+    }
   }
 
   const sentAt = (e: ResendThreadEmail) => e.received_at ?? e.created_at ?? '';
@@ -201,12 +216,16 @@ export function adminInboxRouter({
           .orderBy(desc(contactMessages.createdAt))
           .limit(10)
       : [];
-    if (!thread.counterpart.name && rows[0]) thread.counterpart.name = rows[0].name;
+    if (rows[0]) {
+      if (!thread.counterpart.name) thread.counterpart.name = rows[0].name;
+      thread.topic = asTopic(rows[0].topic);
+    }
     const body: InboxThreadDetail = {
       thread,
       messages: emails.map(toMessage),
       inquiries: rows.map((r) => ({
         id: r.id,
+        topic: asTopic(r.topic),
         name: r.name,
         message: r.message,
         createdAt: r.createdAt.toISOString(),

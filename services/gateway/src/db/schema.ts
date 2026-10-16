@@ -94,6 +94,8 @@ export const contactMessages = pgTable(
     id: uuid('id')
       .primaryKey()
       .default(sql`gen_random_uuid()`),
+    /** project | job | other (contract ContactTopic). Old rows default to other. */
+    topic: text('topic').notNull().default('other'),
     name: text('name').notNull(),
     email: text('email').notNull(),
     message: text('message').notNull(),

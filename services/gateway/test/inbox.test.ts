@@ -176,9 +176,12 @@ const asAdmin = (r: request.Test) => r.set('Authorization', `Bearer ${adminToken
 
 describe('contact form emails', () => {
   it('sends the visitor a confirmation from the inbox and notifies the owner', async () => {
-    const res = await request(ctx.app)
-      .post('/contact')
-      .send({ name: 'Ada Lovelace', email: visitor, message: 'Loved the Lab <b>demos</b>!' });
+    const res = await request(ctx.app).post('/contact').send({
+      topic: 'project',
+      name: 'Ada Lovelace',
+      email: visitor,
+      message: 'Loved the Lab <b>demos</b>!',
+    });
     expect(res.status).toBe(202);
     await waitForCalls(3);
 
@@ -195,7 +198,7 @@ describe('contact form emails', () => {
     expect(notify?.body).toMatchObject({
       from: `Portfolio inbox <${INBOX}>`,
       to: [OWNER],
-      subject: 'New inquiry from Ada Lovelace',
+      subject: 'New project inquiry from Ada Lovelace',
     });
     expect(notify?.body.text).toContain('https://dashboard.portfolio.test/inbox');
     expect(notify?.key).toMatch(/^contact-notify-/);
@@ -206,7 +209,7 @@ describe('contact form emails', () => {
     const addr = `${marker}-down@example.test`;
     const res = await request(ctx.app)
       .post('/contact')
-      .send({ name: 'Ada', email: addr, message: 'Is anyone there?' });
+      .send({ topic: 'other', name: 'Ada', email: addr, message: 'Is anyone there?' });
     expect(res.status).toBe(202);
     const { rows } = await ctx.pool.query('SELECT 1 FROM contact_messages WHERE email = $1', [
       addr,
@@ -233,20 +236,25 @@ describe('admin inbox', () => {
       counterpart: { name: 'Grace Hopper', email: 'grace@example.test' },
       unread: true,
       awaitingReply: false,
+      topic: null, // a plain email, no contact-form message
     });
     // Only the automatic confirmation so far: flagged as waiting for a first answer.
     expect(threads[1]).toMatchObject({
       // The bare address gets the name typed in the contact form (stored by the first test).
       counterpart: { name: 'Ada Lovelace', email: visitor },
       awaitingReply: true,
+      topic: 'project', // from the first contact-form test
       folder: 'sent',
     });
   });
 
   it('opens a thread: messages, earlier contact-form messages, and marks it read', async () => {
-    await request(ctx.app)
-      .post('/contact')
-      .send({ name: 'Ada Lovelace', email: visitor, message: 'Second message from Ada.' });
+    await request(ctx.app).post('/contact').send({
+      topic: 'job',
+      name: 'Ada Lovelace',
+      email: visitor,
+      message: 'Second message from Ada.',
+    });
     calls.length = 0;
     const res = await asAdmin(request(ctx.app).get('/admin/inbox/thr-1'));
     expect(res.status).toBe(200);
@@ -254,6 +262,12 @@ describe('admin inbox', () => {
     expect(detail.messages[0]).toMatchObject({ direction: 'outbound', id: 'em-auto' });
     expect(detail.messages[0]?.text).toContain('Thanks for your message.');
     expect(detail.inquiries.map((i) => i.message)).toContain('Second message from Ada.');
+    // Newest contact-form message first: its topic labels the conversation.
+    expect(detail.inquiries[0]).toMatchObject({
+      topic: 'job',
+      message: 'Second message from Ada.',
+    });
+    expect(detail.thread.topic).toBe('job');
     expect(calls).toContainEqual(
       expect.objectContaining({ method: 'PATCH', body: { read: true } }),
     );

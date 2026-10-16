@@ -1,13 +1,21 @@
 'use client';
 
-import { CheckCircle2, Loader2, Send } from 'lucide-react';
+import { CONTACT_TOPIC_LABELS, CONTACT_TOPICS, type ContactTopic } from '@jasdev/contracts';
+import { Briefcase, CheckCircle2, Lightbulb, Loader2, MessageCircle, Send } from 'lucide-react';
 import { useActionState } from 'react';
 
 import { submitContact, type ContactState } from '@/app/contact/actions';
 import { Button } from '@/components/ui/button';
 import { Input, Label, Textarea } from '@/components/ui/input';
+import { cn } from '@/lib/utils';
 
 const initial: ContactState = { status: 'idle' };
+
+const TOPIC_META: Record<ContactTopic, { icon: typeof Briefcase; hint: string }> = {
+  project: { icon: Lightbulb, hint: 'A site, app or system to build' },
+  job: { icon: Briefcase, hint: 'A full-time or contract role' },
+  other: { icon: MessageCircle, hint: 'Questions, feedback, a hello' },
+};
 
 function FieldError({ id, error }: { id: string; error?: string | undefined }) {
   if (!error) return null;
@@ -18,15 +26,16 @@ function FieldError({ id, error }: { id: string; error?: string | undefined }) {
   );
 }
 
-export function ContactForm() {
+export function ContactForm({ defaultTopic }: { defaultTopic?: ContactTopic | undefined }) {
   const [state, action, pending] = useActionState(submitContact, initial);
   const errors = state.fieldErrors ?? {};
+  const chosen = state.values?.topic ?? defaultTopic ?? '';
 
   if (state.status === 'success') {
     return (
       <div
         role="status"
-        className="flex flex-col items-start gap-3 rounded-xl border bg-card p-8"
+        className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-8"
         data-testid="contact-success"
       >
         <CheckCircle2 aria-hidden className="size-8 text-success" />
@@ -40,8 +49,45 @@ export function ContactForm() {
     <form
       action={action}
       noValidate
-      className="flex flex-col gap-5 rounded-xl border bg-card p-6 sm:p-8"
+      className="flex flex-col gap-6 rounded-2xl border bg-card p-6 sm:p-8"
     >
+      <fieldset
+        aria-invalid={Boolean(errors.topic)}
+        aria-describedby={errors.topic ? 'topic-error' : undefined}
+      >
+        <legend className="text-sm font-medium">What&apos;s this about?</legend>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          {CONTACT_TOPICS.map((t) => {
+            const { icon: Icon, hint } = TOPIC_META[t];
+            return (
+              <label key={t} className="relative block cursor-pointer">
+                <input
+                  type="radio"
+                  name="topic"
+                  value={t}
+                  required
+                  defaultChecked={chosen === t}
+                  className="peer sr-only"
+                  data-testid={`topic-${t}`}
+                />
+                <span
+                  className={cn(
+                    'flex h-full flex-col gap-1 rounded-xl border p-4 transition-colors',
+                    'peer-checked:border-primary peer-checked:bg-accent peer-focus-visible:ring-[3px] peer-focus-visible:ring-ring/50',
+                    'hover:border-primary/50',
+                  )}
+                >
+                  <Icon aria-hidden className="size-5 text-primary" />
+                  <span className="font-semibold">{CONTACT_TOPIC_LABELS[t]}</span>
+                  <span className="text-xs text-muted-foreground">{hint}</span>
+                </span>
+              </label>
+            );
+          })}
+        </div>
+        <FieldError id="topic-error" error={errors.topic} />
+      </fieldset>
+
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-2">
           <Label htmlFor="name">Name</Label>
@@ -104,7 +150,7 @@ export function ContactForm() {
         </p>
       )}
 
-      <Button type="submit" size="lg" disabled={pending} className="self-start">
+      <Button type="submit" size="lg" disabled={pending} className="self-start rounded-full">
         {pending ? <Loader2 aria-hidden className="animate-spin" /> : <Send aria-hidden />}
         {pending ? 'Sending…' : 'Send message'}
       </Button>

@@ -19,10 +19,12 @@ const details: InboxThreadDetail[] = [
       awaitingReply: false,
       folder: 'inbox',
       lastActivityAt: at(2),
+      topic: 'project',
     },
     inquiries: [
       {
         id: '00000000-0000-4000-8000-000000000001',
+        topic: 'project',
         name: 'Maria Santos',
         message:
           'Hi Jay! We run a small resort in Batangas and need an online booking system with payment verification. Is that something you take on?',
@@ -72,10 +74,12 @@ const details: InboxThreadDetail[] = [
       awaitingReply: true,
       folder: 'sent',
       lastActivityAt: at(5),
+      topic: 'job',
     },
     inquiries: [
       {
         id: '00000000-0000-4000-8000-000000000002',
+        topic: 'job',
         name: 'Daniel Cruz',
         message:
           'Hello, I am hiring a full-stack developer (Next.js + Postgres) for a six-month contract. Are you open to remote work?',
@@ -105,10 +109,12 @@ const details: InboxThreadDetail[] = [
       awaitingReply: false,
       folder: 'archive',
       lastActivityAt: at(240),
+      topic: 'other',
     },
     inquiries: [
       {
         id: '00000000-0000-4000-8000-000000000003',
+        topic: 'other',
         name: 'Lea Reyes',
         message: 'Loved the Lab page. How did you build the polyglot race?',
         createdAt: at(250),

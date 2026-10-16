@@ -10,6 +10,7 @@ import { makeTestApp, type TestContext } from './helpers.ts';
 const WEB_KEY = 'web-service-key-for-tests-0123456789abcdef';
 const marker = `t-${Date.now()}`;
 const msg = (over: Record<string, unknown> = {}) => ({
+  topic: 'project',
   name: 'Ada Lovelace',
   email: `${marker}@example.test`,
   message: 'Loved the Lab demos, let us talk!',

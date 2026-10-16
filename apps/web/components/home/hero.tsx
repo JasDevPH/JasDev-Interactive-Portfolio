@@ -66,7 +66,7 @@ export function Hero() {
               </Magnetic>
               <Magnetic>
                 <Link
-                  href="/contact"
+                  href="/contact?topic=project"
                   className="grid size-32 place-items-center rounded-full bg-primary p-4 text-center text-sm font-semibold text-primary-foreground shadow-[0_0_40px_-6px] shadow-primary"
                   data-testid="path-project"
                 >

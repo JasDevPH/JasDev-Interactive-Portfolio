@@ -933,11 +933,17 @@ components:
                 type: integer
               result:
                 type: string
+    ContactTopic:
+      type: string
+      enum: [project, job, other]
+      description: What the message is about (Project inquiry, Job opportunity, Something else).
     ContactRequest:
       type: object
       additionalProperties: false
-      required: [name, email, message]
+      required: [topic, name, email, message]
       properties:
+        topic:
+          $ref: '#/components/schemas/ContactTopic'
         name:
           type: string
           minLength: 1
@@ -1129,7 +1135,17 @@ components:
       type: object
       additionalProperties: false
       required:
-        [id, subject, counterpart, messageCount, unread, awaitingReply, folder, lastActivityAt]
+        [
+          id,
+          subject,
+          counterpart,
+          messageCount,
+          unread,
+          awaitingReply,
+          folder,
+          lastActivityAt,
+          topic,
+        ]
       properties:
         id:
           type: string
@@ -1151,6 +1167,11 @@ components:
         lastActivityAt:
           type: [string, 'null']
           format: date-time
+        topic:
+          description: Topic of the latest contact-form message from this address; null for plain emails.
+          oneOf:
+            - $ref: '#/components/schemas/ContactTopic'
+            - type: 'null'
     InboxMessage:
       type: object
       additionalProperties: false
@@ -1180,11 +1201,13 @@ components:
     InboxInquiry:
       type: object
       additionalProperties: false
-      required: [id, name, message, createdAt]
+      required: [id, topic, name, message, createdAt]
       properties:
         id:
           type: string
           format: uuid
+        topic:
+          $ref: '#/components/schemas/ContactTopic'
         name:
           type: string
         message:
