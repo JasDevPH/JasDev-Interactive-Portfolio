@@ -23,12 +23,11 @@ export const site = {
   },
 } as const;
 
-/** Case studies shown large on the home page, in order (redesign brief Q21). */
-export const homeFeatured = [
-  'black-fox-inspection',
-  'payroll-attendance-system',
-  'cortex-path',
-] as const;
+/**
+ * Case studies shown large on the home page and at the top of Work, in order (redesign brief
+ * Q21; Leave Tracker replaced Black Fox Inspection on 2026-10-16).
+ */
+export const homeFeatured = ['leave-tracker', 'payroll-attendance-system', 'cortex-path'] as const;
 
 /** Main navigation. Contact is the header's call-to-action button, not a link here. */
 export const nav = [
