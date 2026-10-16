@@ -236,7 +236,8 @@ describe('admin inbox', () => {
     });
     // Only the automatic confirmation so far: flagged as waiting for a first answer.
     expect(threads[1]).toMatchObject({
-      counterpart: { email: visitor },
+      // The bare address gets the name typed in the contact form (stored by the first test).
+      counterpart: { name: 'Ada Lovelace', email: visitor },
       awaitingReply: true,
       folder: 'sent',
     });

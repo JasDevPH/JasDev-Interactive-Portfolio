@@ -6,7 +6,7 @@ import {
   type InboxThread,
   type InboxThreadDetail,
 } from '@jasdev/contracts';
-import { desc, eq, sql } from 'drizzle-orm';
+import { desc, eq, inArray, sql } from 'drizzle-orm';
 import { Router, type RequestHandler } from 'express';
 import type { Logger } from 'pino';
 import { z } from 'zod';
@@ -131,9 +131,30 @@ export function adminInboxRouter({
     const threads = list.data
       .map((t) => toThread(t, email.inboxAddress))
       .sort((a, b) => (b.lastActivityAt ?? '').localeCompare(a.lastActivityAt ?? ''));
+    await nameFromInquiries(threads.map((t) => t.counterpart));
     res.setHeader('Cache-Control', 'no-store');
     res.json(threads);
   });
+
+  /**
+   * Threads we start (the confirmation) only carry the visitor's bare address. Fill in the
+   * name they typed in the contact form, newest submission first.
+   */
+  async function nameFromInquiries(people: { name: string; email: string }[]): Promise<void> {
+    const missing = [...new Set(people.filter((p) => !p.name && p.email).map((p) => p.email))];
+    if (missing.length === 0) return;
+    const rows = await db
+      .select({ email: contactMessages.email, name: contactMessages.name })
+      .from(contactMessages)
+      .where(inArray(sql`lower(${contactMessages.email})`, missing))
+      .orderBy(desc(contactMessages.createdAt));
+    const names = new Map<string, string>();
+    for (const r of rows) {
+      const key = r.email.toLowerCase();
+      if (!names.has(key)) names.set(key, r.name);
+    }
+    for (const p of people) if (!p.name) p.name = names.get(p.email) ?? '';
+  }
 
   const sentAt = (e: ResendThreadEmail) => e.received_at ?? e.created_at ?? '';
 
@@ -180,6 +201,7 @@ export function adminInboxRouter({
           .orderBy(desc(contactMessages.createdAt))
           .limit(10)
       : [];
+    if (!thread.counterpart.name && rows[0]) thread.counterpart.name = rows[0].name;
     const body: InboxThreadDetail = {
       thread,
       messages: emails.map(toMessage),
