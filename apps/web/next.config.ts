@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { withSentryConfig } from '@sentry/nextjs/config';
 import type { NextConfig } from 'next';
 
 // The monorepo keeps one .env at the root. Load it before Next reads process.env
@@ -37,4 +38,19 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+/**
+ * Source maps for Sentry: uploaded after the production build, then deleted from the output so
+ * they are never served. Only when SENTRY_AUTH_TOKEN is set (Vercel production builds);
+ * local and CI builds are untouched.
+ */
+export default process.env.SENTRY_AUTH_TOKEN
+  ? withSentryConfig(nextConfig, {
+      ...(process.env.SENTRY_ORG ? { org: process.env.SENTRY_ORG } : {}),
+      project: process.env.SENTRY_PROJECT_WEB ?? 'portfolio-web',
+      authToken: process.env.SENTRY_AUTH_TOKEN,
+      sourcemaps: { deleteSourcemapsAfterUpload: true },
+      widenClientFileUpload: true,
+      telemetry: false,
+      silent: !process.env.CI,
+    })
+  : nextConfig;

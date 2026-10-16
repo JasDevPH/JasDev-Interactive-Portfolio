@@ -106,6 +106,12 @@ cmd_seed_admin() {
 # Optional values: printed only when set, so an empty line never wipes a value set by hand.
 optional() { if [ -n "${2:-}" ]; then echo "$1=$2"; fi; }
 
+# Source-map upload at build time (Vercel). The token is stored as a sensitive variable.
+sentry_build_vars() {
+  optional SENTRY_AUTH_TOKEN "${SENTRY_AUTH_TOKEN:-}"
+  optional SENTRY_ORG "${SENTRY_ORG:-}"
+}
+
 gateway_vars() {
   cat <<EOF
 NODE_ENV=production
@@ -185,6 +191,7 @@ EOF
   optional NEXT_PUBLIC_TURNSTILE_SITE_KEY "${TURNSTILE_SITE_KEY:-}"
   optional SENTRY_DSN "${SENTRY_DSN_WEB:-}"
   optional NEXT_PUBLIC_SENTRY_DSN "${SENTRY_DSN_WEB:-}"
+  sentry_build_vars
 }
 dashboard_vars() {
   cat <<EOF
@@ -195,6 +202,7 @@ VITE_ENGINE_URL=$ENGINE_URL
 VITE_WEB_URL=$WEB_URL
 EOF
   optional VITE_SENTRY_DSN "${SENTRY_DSN_DASHBOARD:-}"
+  sentry_build_vars
 }
 
 require_urls() {
@@ -243,7 +251,7 @@ cmd_vercel_vars() {
       [ -n "$kv" ] || continue
       key=${kv%%=*}
       flag=--no-sensitive
-      [ "$key" = WEB_SERVICE_KEY ] && flag=--sensitive
+      case "$key" in WEB_SERVICE_KEY | SENTRY_AUTH_TOKEN) flag=--sensitive ;; esac
       printf '%s' "${kv#*=}" |
         vercel env add "$key" production --force "$flag" --cwd "apps/$app" > /dev/null 2>&1
       echo "  set $key"
