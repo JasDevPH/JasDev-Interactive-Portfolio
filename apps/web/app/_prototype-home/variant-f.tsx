@@ -6,7 +6,15 @@
  * carousel, hover-expanding Lab rows and a sticky step counter for the process.
  */
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { AnimatePresence, motion, useReducedMotion, useSpring } from 'motion/react';
+import {
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+  useTransform,
+} from 'motion/react';
 import { Unbounded } from 'next/font/google';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -84,6 +92,84 @@ function Cursor({ area }: { area: React.RefObject<HTMLDivElement | null> }) {
       animate={{ width: big ? 56 : 14, height: big ? 56 : 14 }}
       transition={{ type: 'spring', stiffness: 400, damping: 30 }}
     />
+  );
+}
+
+const GUTTER = 'px-[max(1rem,calc((100vw_-_72rem)/2_+_1.5rem))]';
+
+/**
+ * Pinned section: while it is on screen, scrolling down slides the track left until the last
+ * card is in view, then the page carries on. The scroll distance equals the hidden width, so
+ * one pixel down moves the cards one pixel sideways. Reduced motion: a plain swipeable row.
+ */
+function ScrollCarousel({ children }: { children: React.ReactNode }) {
+  const reduce = useReducedMotion();
+  const wrap = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [distance, setDistance] = useState(0);
+  const dist = useMotionValue(0);
+  const { scrollYProgress } = useScroll({ target: wrap, offset: ['start start', 'end end'] });
+  const x = useTransform([scrollYProgress, dist], ([p, d]) => -(p as number) * (d as number));
+
+  useEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const measure = () => {
+      const hidden = Math.max(0, el.scrollWidth - window.innerWidth);
+      setDistance(hidden);
+      dist.set(hidden);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [dist]);
+
+  const heading = (
+    <Container className="flex items-end justify-between">
+      <h2 className={cn(display.className, 'text-3xl font-extrabold sm:text-5xl')}>
+        Selected work
+      </h2>
+      <p className="hidden font-mono text-xs text-white/50 sm:block">KEEP SCROLLING →</p>
+    </Container>
+  );
+
+  if (reduce) {
+    return (
+      <section className="bg-[#0a0a0a] py-16 text-white">
+        {heading}
+        <div ref={track} className={cn('mt-10 flex gap-6 overflow-x-auto pb-4', GUTTER)}>
+          {children}
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section
+      ref={wrap}
+      className="relative bg-[#0a0a0a] text-white"
+      style={{ height: `calc(100vh + ${distance}px)` }}
+    >
+      <div className="sticky top-0 flex h-screen flex-col justify-center overflow-hidden pt-16">
+        {heading}
+        <motion.div ref={track} style={{ x }} className={cn('mt-10 flex w-max gap-6', GUTTER)}>
+          {children}
+        </motion.div>
+        <Container className="mt-10">
+          <div className="h-1 overflow-hidden rounded-full bg-white/10">
+            <motion.div
+              className="h-full origin-left bg-[#c6f432]"
+              style={{ scaleX: scrollYProgress }}
+            />
+          </div>
+        </Container>
+      </div>
+    </section>
   );
 }
 
@@ -193,54 +279,47 @@ export function VariantF(d: HomeData) {
         </Container>
       </section>
 
-      {/* Selected work: horizontal carousel */}
-      <section className="bg-[#0a0a0a] pb-24 text-white">
-        <Container className="flex items-end justify-between pt-10">
-          <h2 className={cn(display.className, 'text-3xl font-extrabold sm:text-5xl')}>
-            Selected work
-          </h2>
-          <p className="hidden font-mono text-xs text-white/50 sm:block">DRAG OR SCROLL →</p>
-        </Container>
-        <div className="mt-10 flex snap-x snap-mandatory scroll-px-[max(1rem,calc((100vw_-_72rem)/2_+_1.5rem))] gap-6 overflow-x-auto px-[max(1rem,calc((100vw_-_72rem)/2_+_1.5rem))] pb-4 [scrollbar-width:none]">
-          {d.featured.map((p) => (
-            <Link
-              key={p.slug}
-              href={`/projects/${p.slug}`}
-              className="group w-[85vw] shrink-0 snap-start sm:w-[38rem]"
-            >
-              <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-white/5">
-                {p.images[0] && (
-                  <Image
-                    src={p.images[0].src}
-                    alt={p.images[0].alt}
-                    fill
-                    sizes="(min-width: 640px) 608px, 85vw"
-                    className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
+      {/* Selected work: scrolling down moves the cards sideways */}
+      <ScrollCarousel>
+        {d.featured.map((p) => (
+          <Link
+            key={p.slug}
+            href={`/projects/${p.slug}`}
+            className="group w-[80vw] shrink-0 sm:w-[38rem]"
+            draggable={false}
+          >
+            <div className="relative aspect-[16/10] overflow-hidden rounded-xl bg-white/5">
+              {p.images[0] && (
+                <Image
+                  src={p.images[0].src}
+                  alt={p.images[0].alt}
+                  fill
+                  sizes="(min-width: 640px) 608px, 85vw"
+                  className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
+                />
+              )}
+              <span className="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-[#c6f432] text-black opacity-0 transition-opacity group-hover:opacity-100">
+                <ArrowUpRight className="size-5" />
+              </span>
+            </div>
+            <div className="mt-5 flex items-start justify-between gap-6">
+              <div>
+                <h3 className={cn(display.className, 'text-2xl font-semibold')}>{p.title}</h3>
+                <p className="mt-1 text-sm text-white/55 line-clamp-2">{p.summary}</p>
+              </div>
+              {p.metrics[0] && (
+                <div className="shrink-0 text-right">
+                  <CountUp
+                    value={p.metrics[0].value}
+                    className={cn(display.className, 'text-3xl font-extrabold', LIME)}
                   />
-                )}
-                <span className="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-[#c6f432] text-black opacity-0 transition-opacity group-hover:opacity-100">
-                  <ArrowUpRight className="size-5" />
-                </span>
-              </div>
-              <div className="mt-5 flex items-start justify-between gap-6">
-                <div>
-                  <h3 className={cn(display.className, 'text-2xl font-semibold')}>{p.title}</h3>
-                  <p className="mt-1 text-sm text-white/55 line-clamp-2">{p.summary}</p>
+                  <p className="text-xs text-white/50">{p.metrics[0].label}</p>
                 </div>
-                {p.metrics[0] && (
-                  <div className="shrink-0 text-right">
-                    <CountUp
-                      value={p.metrics[0].value}
-                      className={cn(display.className, 'text-3xl font-extrabold', LIME)}
-                    />
-                    <p className="text-xs text-white/50">{p.metrics[0].label}</p>
-                  </div>
-                )}
-              </div>
-            </Link>
-          ))}
-        </div>
-      </section>
+              )}
+            </div>
+          </Link>
+        ))}
+      </ScrollCarousel>
 
       {/* Lab teaser: hover-expanding rows */}
       <section className="py-24">
