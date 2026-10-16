@@ -39,7 +39,7 @@ export function ProcessSteps({ stages }: { stages: ProcessStage[] }) {
         </p>
         <p
           aria-hidden
-          className="mt-6 hidden font-display text-[10rem] leading-none font-extrabold text-primary tabular-nums lg:block"
+          className="mt-6 hidden font-display text-[10rem] leading-none font-extrabold text-brand tabular-nums lg:block"
         >
           {String(active + 1).padStart(2, '0')}
         </p>

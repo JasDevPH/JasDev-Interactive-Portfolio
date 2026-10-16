@@ -131,21 +131,16 @@ test.describe('about', () => {
 });
 
 test.describe('theme', () => {
-  test('toggles between light and dark and persists across navigation', async ({ page }) => {
+  test('the site is always dark, whatever the visitor prefers, with no toggle', async ({
+    page,
+  }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto('/');
-    const html = page.locator('html');
-    await expect(html).not.toHaveClass(/dark/);
-
-    await page.getByTestId('theme-toggle').click();
-    await expect(html).toHaveClass(/dark/);
-
-    await page.getByRole('link', { name: 'Work', exact: true }).first().click();
-    await expect(page).toHaveURL(/\/projects$/);
-    await expect(html).toHaveClass(/dark/);
-
-    await page.getByTestId('theme-toggle').click();
-    await expect(html).not.toHaveClass(/dark/);
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(page.getByTestId('theme-toggle')).toHaveCount(0);
+    // Blue buttons carry white text (Kinetic design).
+    const button = page.getByRole('banner').getByRole('link', { name: 'Get in touch' });
+    await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
   });
 });
 

@@ -19,7 +19,7 @@ export function SectionHeading({
 }) {
   return (
     <div className="max-w-2xl">
-      {eyebrow && <p className="text-sm font-medium text-primary">{eyebrow}</p>}
+      {eyebrow && <p className="text-sm font-medium text-brand">{eyebrow}</p>}
       <h2 id={id} className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
         {title}
       </h2>

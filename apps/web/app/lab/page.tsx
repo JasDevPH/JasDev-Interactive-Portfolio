@@ -29,7 +29,7 @@ export default function LabPage() {
         <Container className="py-16 sm:py-20">
           <p className="font-mono text-xs text-muted-foreground">LAB · LIVE SKILL DEMOS</p>
           <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight sm:text-8xl">
-            Lab<span className="text-primary">.</span>
+            Lab<span className="text-brand">.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground text-pretty">
             Every panel calls the real gateway (Express), catalog (FastAPI) and engine (Go)
@@ -53,7 +53,7 @@ export default function LabPage() {
                   href={`#${id}`}
                   className="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm text-muted-foreground outline-none hover:border-primary hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50"
                 >
-                  <span className="font-mono text-[10px] text-primary">
+                  <span className="font-mono text-[10px] text-brand">
                     {String(i + 1).padStart(2, '0')}
                   </span>
                   {label}
@@ -112,7 +112,7 @@ export default function LabPage() {
                 Server components with typed API clients validated by shared zod contracts, zero
                 layout shift, light and dark themes, and reduced-motion support throughout. Browse
                 the{' '}
-                <Link className="text-primary underline-offset-4 hover:underline" href="/projects">
+                <Link className="text-brand underline-offset-4 hover:underline" href="/projects">
                   case studies
                 </Link>{' '}
                 to see it in action.

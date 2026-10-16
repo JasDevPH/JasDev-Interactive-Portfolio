@@ -17,7 +17,7 @@ export function LabHeading({
   return (
     <>
       <p className="font-mono text-xs text-muted-foreground uppercase">
-        <span className="text-primary">{labNumber(id)}</span> · {eyebrow}
+        <span className="text-brand">{labNumber(id)}</span> · {eyebrow}
       </p>
       <h2
         id={`${id}-title`}

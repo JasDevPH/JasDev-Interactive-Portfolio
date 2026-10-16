@@ -132,7 +132,7 @@ export function SelectedWork({ projects, total }: { projects: Project[]; total: 
                 <div className="shrink-0 text-right">
                   <CountUp
                     value={p.metrics[0].value}
-                    className="font-display text-3xl font-extrabold text-primary"
+                    className="font-display text-3xl font-extrabold text-brand"
                   />
                   <p className="text-xs text-muted-foreground">{p.metrics[0].label}</p>
                 </div>

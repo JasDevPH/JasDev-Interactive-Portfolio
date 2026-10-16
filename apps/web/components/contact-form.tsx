@@ -77,7 +77,7 @@ export function ContactForm({ defaultTopic }: { defaultTopic?: ContactTopic | un
                     'hover:border-primary/50',
                   )}
                 >
-                  <Icon aria-hidden className="size-5 text-primary" />
+                  <Icon aria-hidden className="size-5 text-brand" />
                   <span className="font-semibold">{CONTACT_TOPIC_LABELS[t]}</span>
                   <span className="text-xs text-muted-foreground">{hint}</span>
                 </span>

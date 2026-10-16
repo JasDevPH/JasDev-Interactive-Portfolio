@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 
-import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { profile } from '@/lib/profile';
 import { nav } from '@/lib/site';
@@ -15,7 +14,7 @@ function isActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Name (home) · Work · Lab · About · "Get in touch" (the site's main action) · theme. */
+/** Name (home) · Work · Lab · About · "Get in touch" (the site's main action). */
 export function SiteHeader() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -29,7 +28,7 @@ export function SiteHeader() {
           aria-label={`${profile.fullName}, home`}
         >
           {profile.fullName}
-          <span className="text-primary">.</span>
+          <span className="text-brand">.</span>
         </Link>
 
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
@@ -54,7 +53,6 @@ export function SiteHeader() {
               Get in touch <ArrowRight aria-hidden />
             </Link>
           </Button>
-          <ThemeToggle />
           <Button
             variant="ghost"
             size="icon"

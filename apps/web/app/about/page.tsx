@@ -34,7 +34,7 @@ function Section({
       <Container>
         <div className="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)]">
           <div>
-            <p className="font-mono text-xs text-primary">{n}</p>
+            <p className="font-mono text-xs text-brand">{n}</p>
             <h2 id={`${id}-heading`} className="mt-1 font-display text-2xl font-bold sm:text-3xl">
               {title}
             </h2>
@@ -59,7 +59,7 @@ export default function AboutPage() {
           <div>
             <p className="font-mono text-xs text-muted-foreground">ABOUT</p>
             <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight sm:text-7xl">
-              Hi, I&apos;m Jay<span className="text-primary">.</span>
+              Hi, I&apos;m Jay<span className="text-brand">.</span>
             </h1>
             <div className="mt-8 flex max-w-2xl flex-col gap-4 text-lg leading-relaxed text-muted-foreground text-pretty">
               <p>
@@ -79,7 +79,7 @@ export default function AboutPage() {
                 I work across the stack, from Next.js and React interfaces to TypeScript, Python and
                 Go services on PostgreSQL and MongoDB, and I care about the parts users never see:
                 security, tests and clean deploys. This site is one example: the{' '}
-                <Link className="text-primary underline-offset-4 hover:underline" href="/lab">
+                <Link className="text-brand underline-offset-4 hover:underline" href="/lab">
                   Lab
                 </Link>{' '}
                 runs live demos against real services.
@@ -87,11 +87,11 @@ export default function AboutPage() {
             </div>
             <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
               <li className="flex items-center gap-2">
-                <MapPin aria-hidden className="size-4 text-primary" />
+                <MapPin aria-hidden className="size-4 text-brand" />
                 {profile.location}
               </li>
               <li className="flex items-center gap-2">
-                <Mail aria-hidden className="size-4 text-primary" />
+                <Mail aria-hidden className="size-4 text-brand" />
                 <a
                   className="underline-offset-4 hover:text-foreground hover:underline"
                   href={site.links.email}
@@ -139,7 +139,7 @@ export default function AboutPage() {
             <li key={`${a.title}-${a.event}`}>
               <Reveal delay={i * 0.04} className="h-full">
                 <div className="flex h-full gap-4 rounded-2xl border p-5">
-                  <Award aria-hidden className="mt-1 size-5 shrink-0 text-primary" />
+                  <Award aria-hidden className="mt-1 size-5 shrink-0 text-brand" />
                   <div>
                     <p className="font-display text-lg font-bold">{a.title}</p>
                     <p className="mt-0.5 text-sm text-muted-foreground">
@@ -155,7 +155,7 @@ export default function AboutPage() {
 
       <Section id="education" n="03" title="Education">
         <div className="flex gap-4 rounded-2xl border p-6">
-          <GraduationCap aria-hidden className="mt-1 size-6 shrink-0 text-primary" />
+          <GraduationCap aria-hidden className="mt-1 size-6 shrink-0 text-brand" />
           <div>
             <p className="font-display text-xl font-bold">{education.degree}</p>
             <p className="text-muted-foreground">

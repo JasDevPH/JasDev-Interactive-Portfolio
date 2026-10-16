@@ -33,7 +33,7 @@ export default async function ContactPage({ searchParams }: Props) {
         <Container className="py-16 sm:py-20">
           <p className="font-mono text-xs text-muted-foreground">CONTACT</p>
           <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight sm:text-7xl">
-            Let&apos;s talk<span className="text-primary">.</span>
+            Let&apos;s talk<span className="text-brand">.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground text-pretty">
             Have a project to build, a role to fill, or a question? Tell me a little about it and
@@ -71,21 +71,21 @@ export default async function ContactPage({ searchParams }: Props) {
             </h2>
             <ul className="mt-4 flex flex-col gap-3 text-sm" aria-label="Contact details">
               <li className="flex items-center gap-3">
-                <Mail aria-hidden className="size-4 shrink-0 text-primary" />
+                <Mail aria-hidden className="size-4 shrink-0 text-brand" />
                 <a
-                  className="font-medium underline-offset-4 hover:text-primary hover:underline"
+                  className="font-medium underline-offset-4 hover:text-brand hover:underline"
                   href={site.links.email}
                 >
                   {profile.email}
                 </a>
               </li>
               <li className="flex items-center gap-3">
-                <MapPin aria-hidden className="size-4 shrink-0 text-primary" />
+                <MapPin aria-hidden className="size-4 shrink-0 text-brand" />
                 {profile.location}
               </li>
               <li className="flex gap-4 pt-2">
                 <a
-                  className="inline-flex items-center gap-1 underline-offset-4 hover:text-primary hover:underline"
+                  className="inline-flex items-center gap-1 underline-offset-4 hover:text-brand hover:underline"
                   href={site.links.linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
@@ -93,7 +93,7 @@ export default async function ContactPage({ searchParams }: Props) {
                   LinkedIn <ArrowUpRight aria-hidden className="size-3.5" />
                 </a>
                 <a
-                  className="inline-flex items-center gap-1 underline-offset-4 hover:text-primary hover:underline"
+                  className="inline-flex items-center gap-1 underline-offset-4 hover:text-brand hover:underline"
                   href={site.links.github}
                   target="_blank"
                   rel="noopener noreferrer"

@@ -45,7 +45,7 @@ export default async function HomePage() {
         <Container>
           <Reveal>
             <h2 id="lab-heading" className="font-display text-3xl font-extrabold sm:text-5xl">
-              Try it live<span className="text-primary">.</span>
+              Try it live<span className="text-brand">.</span>
             </h2>
             <p className="mt-3 max-w-xl text-muted-foreground">
               Every demo calls a real, deployed backend and shows each request in a live console.

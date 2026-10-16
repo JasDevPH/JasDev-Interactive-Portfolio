@@ -44,9 +44,9 @@ export function ProjectCard({
       </span>
       <span className="mt-4 font-mono text-xs text-muted-foreground uppercase">
         {categoryLabel[project.category]} · {project.year}
-        {project.featured && <span className="text-primary"> · Featured</span>}
+        {project.featured && <span className="text-brand"> · Featured</span>}
       </span>
-      <Heading className="mt-1 font-display text-lg font-bold tracking-tight transition-colors group-hover:text-primary">
+      <Heading className="mt-1 font-display text-lg font-bold tracking-tight transition-colors group-hover:text-brand">
         {project.title}
       </Heading>
       <p className="mt-2 line-clamp-3 text-sm text-muted-foreground">{project.summary}</p>

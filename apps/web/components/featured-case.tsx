@@ -26,7 +26,7 @@ export function FeaturedCase({ project, index }: { project: Project; index: numb
             {String(index + 1).padStart(2, '0')} · {categoryLabel[project.category]} ·{' '}
             {project.year} · {project.role}
           </p>
-          <h3 className="mt-3 font-display text-3xl font-extrabold tracking-tight transition-colors group-hover:text-primary sm:text-4xl">
+          <h3 className="mt-3 font-display text-3xl font-extrabold tracking-tight transition-colors group-hover:text-brand sm:text-4xl">
             {project.title}
           </h3>
           <p className="mt-4 text-muted-foreground text-pretty">
@@ -38,7 +38,7 @@ export function FeaturedCase({ project, index }: { project: Project; index: numb
                 // dt before dd in the markup (valid <dl>), number shown on top.
                 <div key={m.label} className="flex flex-col-reverse">
                   <dt className="text-xs text-muted-foreground">{m.label}</dt>
-                  <dd className="font-display text-4xl font-extrabold text-primary">
+                  <dd className="font-display text-4xl font-extrabold text-brand">
                     <CountUp value={m.value} />
                   </dd>
                 </div>

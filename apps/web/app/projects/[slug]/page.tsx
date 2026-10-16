@@ -48,7 +48,7 @@ function Section({
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-heading`} className="scroll-mt-24 border-t pt-10">
-      <p className="font-mono text-xs text-primary">{String(n).padStart(2, '0')}</p>
+      <p className="font-mono text-xs text-brand">{String(n).padStart(2, '0')}</p>
       <h2 id={`${id}-heading`} className="mt-1 font-display text-2xl font-bold sm:text-3xl">
         {title}
       </h2>
@@ -142,7 +142,7 @@ export default async function CaseStudyPage({ params }: Props) {
           <ol className="sticky top-24 flex flex-col gap-2 font-mono text-xs">
             {sections.map((s, i) => (
               <li key={s.id}>
-                <a href={`#${s.id}`} className="text-muted-foreground hover:text-primary">
+                <a href={`#${s.id}`} className="text-muted-foreground hover:text-brand">
                   {String(i + 1).padStart(2, '0')} {s.title}
                 </a>
               </li>
@@ -209,7 +209,7 @@ export default async function CaseStudyPage({ params }: Props) {
                     className="flex flex-col-reverse border-l-2 border-primary pl-4"
                   >
                     <dt className="text-sm text-muted-foreground">{m.label}</dt>
-                    <dd className="font-display text-4xl font-extrabold text-primary">
+                    <dd className="font-display text-4xl font-extrabold text-brand">
                       <CountUp value={m.value} />
                     </dd>
                   </div>
@@ -224,7 +224,7 @@ export default async function CaseStudyPage({ params }: Props) {
                 <li key={s}>
                   <Link
                     href={`/projects?stack=${encodeURIComponent(s)}`}
-                    className="inline-block rounded-full border px-3 py-1 font-mono text-xs hover:border-primary hover:text-primary"
+                    className="inline-block rounded-full border px-3 py-1 font-mono text-xs hover:border-primary hover:text-brand"
                   >
                     {s}
                   </Link>
@@ -252,7 +252,7 @@ export default async function CaseStudyPage({ params }: Props) {
               className="group rounded-2xl border p-6 transition-colors hover:border-primary sm:p-8"
             >
               <span className="font-mono text-xs text-muted-foreground">NEXT PROJECT</span>
-              <span className="mt-2 flex items-center justify-between gap-4 font-display text-2xl font-bold group-hover:text-primary">
+              <span className="mt-2 flex items-center justify-between gap-4 font-display text-2xl font-bold group-hover:text-brand">
                 {next.title}
                 <ArrowRight
                   aria-hidden

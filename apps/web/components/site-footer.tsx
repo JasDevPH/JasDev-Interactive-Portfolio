@@ -15,7 +15,7 @@ export function SiteFooter() {
         <div>
           <p className="font-display text-lg font-bold tracking-tight">
             {profile.fullName}
-            <span className="text-primary">.</span>
+            <span className="text-brand">.</span>
           </p>
           <p className="mt-2 max-w-sm text-sm text-muted-foreground text-pretty">{site.headline}</p>
           <StatusDot className="mt-6 text-muted-foreground" />
@@ -26,7 +26,7 @@ export function SiteFooter() {
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             {[...nav, { href: '/contact', label: 'Contact' }].map((item) => (
               <li key={item.href}>
-                <Link className="hover:text-primary" href={item.href}>
+                <Link className="hover:text-brand" href={item.href}>
                   {item.label}
                 </Link>
               </li>
@@ -39,7 +39,7 @@ export function SiteFooter() {
           <ul className="mt-3 flex flex-col gap-2 text-sm">
             <li>
               <a
-                className="inline-flex items-center gap-1.5 hover:text-primary"
+                className="inline-flex items-center gap-1.5 hover:text-brand"
                 href={site.links.email}
               >
                 <Mail aria-hidden className="size-3.5" /> {profile.email}
@@ -47,7 +47,7 @@ export function SiteFooter() {
             </li>
             <li>
               <a
-                className="inline-flex items-center gap-1 hover:text-primary"
+                className="inline-flex items-center gap-1 hover:text-brand"
                 href={site.links.github}
                 {...external}
               >
@@ -56,7 +56,7 @@ export function SiteFooter() {
             </li>
             <li>
               <a
-                className="inline-flex items-center gap-1 hover:text-primary"
+                className="inline-flex items-center gap-1 hover:text-brand"
                 href={site.links.linkedin}
                 {...external}
               >
@@ -65,7 +65,7 @@ export function SiteFooter() {
             </li>
             <li>
               <a
-                className="inline-flex items-center gap-1.5 hover:text-primary"
+                className="inline-flex items-center gap-1.5 hover:text-brand"
                 href={site.links.resume}
                 download="Resume_Jay_Arnon_Sinahunon.pdf"
               >

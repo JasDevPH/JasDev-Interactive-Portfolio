@@ -41,7 +41,7 @@ export default async function WorkPage({ searchParams }: { searchParams: SearchP
             {projects.length} PROJECTS · LIVE FROM THE CATALOG SERVICE
           </p>
           <h1 className="mt-4 font-display text-5xl font-extrabold tracking-tight sm:text-8xl">
-            Work<span className="text-primary">.</span>
+            Work<span className="text-brand">.</span>
           </h1>
           <p className="mt-6 max-w-2xl text-lg text-muted-foreground text-pretty">
             Systems I have designed, built and shipped: enterprise platforms in production, client

@@ -30,14 +30,14 @@ export function LabRows({ demos }: { demos: SkillTile[] }) {
                 <span
                   className={cn(
                     'flex-1 font-display text-xl font-bold transition-colors sm:text-3xl',
-                    isOpen && 'text-primary',
+                    isOpen && 'text-brand',
                   )}
                 >
                   {d.title}
                 </span>
                 <ArrowRight
                   aria-hidden
-                  className={cn('size-6 transition-transform', isOpen && '-rotate-45 text-primary')}
+                  className={cn('size-6 transition-transform', isOpen && '-rotate-45 text-brand')}
                 />
               </span>
               <motion.span

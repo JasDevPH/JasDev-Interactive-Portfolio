@@ -20,7 +20,7 @@ export default async function PaymentSuccessPage({ searchParams }: Props) {
   return (
     <Container className="py-14 sm:py-20">
       <p className="font-mono text-xs text-muted-foreground uppercase">
-        <span className="text-primary">01</span> · Lab · Payments
+        <span className="text-brand">01</span> · Lab · Payments
       </p>
       <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">
         Payment result

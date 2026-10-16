@@ -37,7 +37,7 @@ export function ArchitectureDiagram({ layers }: { layers: ArchitectureLayer[] })
             </div>
           </div>
           {i < layers.length - 1 && (
-            <ArrowDown aria-hidden className="my-1.5 size-4 text-primary/70" />
+            <ArrowDown aria-hidden className="my-1.5 size-4 text-brand/70" />
           )}
         </li>
       ))}

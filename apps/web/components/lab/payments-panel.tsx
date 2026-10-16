@@ -154,7 +154,7 @@ export function PaymentsPanel() {
           className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground"
           data-testid="test-card-hint"
         >
-          <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
+          <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-brand" />
           <span>
             Test card <strong className="font-mono text-foreground">4242 4242 4242 4242</strong>,
             any future expiry, any CVC. Use <span className="font-mono">4000 0000 0000 0002</span>{' '}
@@ -167,7 +167,7 @@ export function PaymentsPanel() {
             {lastSession && (
               <Link
                 href={`/lab/payments/success?session_id=${encodeURIComponent(lastSession)}`}
-                className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+                className="inline-flex items-center gap-1 font-medium text-brand underline-offset-4 hover:underline"
               >
                 View webhook timeline <ArrowRight aria-hidden className="size-3.5" />
               </Link>

@@ -42,7 +42,7 @@ export function Hero() {
               I build <span className="whitespace-nowrap">production-grade</span>{' '}
               <CyclingWord
                 words={NOUNS}
-                className="col-start-1 row-start-1 whitespace-nowrap text-primary"
+                className="col-start-1 row-start-1 whitespace-nowrap text-brand"
               />
               <br />
               from requirements to deployment.
