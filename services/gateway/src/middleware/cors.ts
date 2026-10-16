@@ -18,7 +18,13 @@ export function corsAllowlist(allowedOrigins: string[]): RequestHandler {
     },
     credentials: true,
     methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', HEADERS.idempotencyKey, HEADERS.requestId],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      HEADERS.idempotencyKey,
+      HEADERS.requestId,
+      HEADERS.turnstileToken,
+    ],
     exposedHeaders: [
       HEADERS.requestId,
       HEADERS.responseTime,

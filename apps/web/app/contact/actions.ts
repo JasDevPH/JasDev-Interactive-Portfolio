@@ -53,6 +53,9 @@ export async function submitContact(_prev: ContactState, form: FormData): Promis
     headersOut['X-Web-Key'] = key;
     headersOut['X-Client-Ip'] = ip;
   }
+  // Turnstile token from the widget's hidden field; the gateway redeems it.
+  const human = String(form.get('cf-turnstile-response') ?? '').slice(0, 2048);
+  if (human) headersOut['X-Turnstile-Token'] = human;
 
   try {
     const res = await fetch(`${gateway}/contact`, {
@@ -73,6 +76,13 @@ export async function submitContact(_prev: ContactState, form: FormData): Promis
       return {
         status: 'error',
         message: 'Too many messages from your network. Please try again later.',
+        values,
+      };
+    }
+    if (res.status === 403) {
+      return {
+        status: 'error',
+        message: "We couldn't verify you're human. Please wait a moment and send again.",
         values,
       };
     }

@@ -11,6 +11,7 @@ import { LabPanel } from '@/components/lab/panel';
 import { RecentOrders } from '@/components/lab/recent-orders';
 import { RequestConsole } from '@/components/lab/request-console';
 import { useRequestLog } from '@/components/lab/use-request-log';
+import { humanHeader, TurnstileSlot, useTurnstile } from '@/components/turnstile';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { endpoints } from '@/lib/lab/endpoints';
@@ -28,6 +29,7 @@ export function PaymentsPanel() {
   // Simulated mode checks out in an in-page modal instead of leaving the site.
   const [session, setSession] = useState<{ id: string; url: string } | null>(null);
   const [lastSession, setLastSession] = useState<string | null>(null);
+  const human = useTurnstile('checkout');
   const { send } = log;
 
   const loadOrders = useCallback(async () => {
@@ -54,7 +56,11 @@ export function PaymentsPanel() {
     setMessage('');
     // Server-priced: only the tier id is sent. The key makes retries return the same session.
     const res = await send('POST', `${endpoints.gateway}/payments/checkout-session`, {
-      headers: { 'Content-Type': 'application/json', 'Idempotency-Key': crypto.randomUUID() },
+      headers: {
+        'Content-Type': 'application/json',
+        'Idempotency-Key': crypto.randomUUID(),
+        ...humanHeader(await human.getToken()),
+      },
       body: JSON.stringify({ tier }),
     });
     const parsed = CheckoutSessionResponse.safeParse(res.body);
@@ -70,7 +76,9 @@ export function PaymentsPanel() {
     setMessage(
       res.status === 429
         ? 'Checkout rate limit reached; try again later.'
-        : 'Checkout failed (see console).',
+        : res.status === 403
+          ? 'Human verification failed; please try again.'
+          : 'Checkout failed (see console).',
     );
     setBusy(false);
   }
@@ -150,6 +158,7 @@ export function PaymentsPanel() {
           {busy ? <Loader2 aria-hidden className="animate-spin" /> : <CreditCard aria-hidden />}
           Checkout
         </Button>
+        <TurnstileSlot slot={human.container} />
         <p
           className="flex items-start gap-2 rounded-lg border border-dashed p-3 text-xs text-muted-foreground"
           data-testid="test-card-hint"

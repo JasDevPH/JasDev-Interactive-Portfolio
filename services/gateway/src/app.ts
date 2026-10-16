@@ -14,6 +14,7 @@ import { createTokenService } from './lib/tokens.ts';
 import { corsAllowlist } from './middleware/cors.ts';
 import { errorHandler, notFound } from './middleware/errors.ts';
 import { rateLimit } from './middleware/rateLimit.ts';
+import { requireHuman } from './middleware/turnstile.ts';
 import { getRequestId, requestContext } from './middleware/requestContext.ts';
 import { requireAuth } from './middleware/requireAuth.ts';
 import { createStripeProvider, type PaymentsProvider } from './payments/provider.ts';
@@ -125,6 +126,15 @@ export function createApp({
   );
 
   app.use(rateLimit({ redis, logger, ...config.rateLimit }));
+
+  // Turnstile on the three public write endpoints that create rows or send email.
+  const human = requireHuman({
+    secret: config.turnstileSecret,
+    logger,
+    remoteIp: (req) => clientIp(req, config.contact.webServiceKey),
+  });
+  app.post(['/auth/register', '/contact', '/payments/checkout-session'], human);
+
   app.use(benchRouter());
   app.use(
     authRouter({

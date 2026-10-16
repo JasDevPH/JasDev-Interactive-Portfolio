@@ -11,6 +11,8 @@ export const HEADERS = {
   rateLimitRemaining: 'RateLimit-Remaining',
   rateLimitReset: 'RateLimit-Reset',
   retryAfter: 'Retry-After',
+  /** Cloudflare Turnstile token, redeemed by the gateway on register, contact and checkout. */
+  turnstileToken: 'X-Turnstile-Token',
 } as const;
 
 export const SERVICE_NAMES = ['gateway', 'catalog', 'engine'] as const;

@@ -183,6 +183,18 @@ test.describe('contact', () => {
   });
 });
 
+test.describe('turnstile', () => {
+  // Only when the build has a site key (CI and local runs use Cloudflare's always-pass test key).
+  test.skip(!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY, 'no Turnstile site key in this build');
+
+  test('the contact form gets a token for the server action to forward', async ({ page }) => {
+    await page.goto('/contact');
+    await expect(page.locator('form input[name="cf-turnstile-response"]')).toHaveValue(/.+/, {
+      timeout: 15_000,
+    });
+  });
+});
+
 test('security headers are set', async ({ request }) => {
   const res = await request.get('/');
   const h = res.headers();

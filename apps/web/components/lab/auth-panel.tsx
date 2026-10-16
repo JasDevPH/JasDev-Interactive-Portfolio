@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { LabPanel } from '@/components/lab/panel';
 import { RequestConsole } from '@/components/lab/request-console';
 import { useRequestLog } from '@/components/lab/use-request-log';
+import { humanHeader, TurnstileSlot, useTurnstile } from '@/components/turnstile';
 import { Button } from '@/components/ui/button';
 import { endpoints } from '@/lib/lab/endpoints';
 import { cn } from '@/lib/utils';
@@ -44,6 +45,7 @@ export function AuthPanel() {
   const [busy, setBusy] = useState<Busy>(null);
   const [message, setMessage] = useState('');
   const now = useNow(Boolean(inspection));
+  const human = useTurnstile('register');
   const { send } = log;
 
   const inspect = useCallback(
@@ -64,7 +66,7 @@ export function AuthPanel() {
     const demoEmail = `demo-${randomId(4)}@lab.jasdev.dev`;
     const res = await send<{ accessToken?: string }>('POST', `${endpoints.gateway}/auth/register`, {
       ...withCookie,
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...humanHeader(await human.getToken()) },
       body: JSON.stringify({ email: demoEmail, password: `Lab-${randomId(10)}` }),
     });
     if (res.ok && res.body.accessToken) {
@@ -76,7 +78,9 @@ export function AuthPanel() {
       setMessage(
         res.status === 429
           ? 'Registration rate limit reached; try again later.'
-          : 'Registration failed (see console).',
+          : res.status === 403
+            ? 'Human verification failed; please try again.'
+            : 'Registration failed (see console).',
       );
     }
     setBusy(null);
@@ -188,6 +192,7 @@ export function AuthPanel() {
             <LogOut aria-hidden /> Log out
           </Button>
         </div>
+        <TurnstileSlot slot={human.container} />
 
         {message && (
           <p role="status" className="text-sm text-muted-foreground" data-testid="auth-message">

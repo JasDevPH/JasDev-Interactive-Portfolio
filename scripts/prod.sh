@@ -131,7 +131,7 @@ EOF
   # Email (Resend) only when filled in: an empty line here would wipe a value set by hand.
   local v
   for v in RESEND_API_KEY RESEND_INBOX_ID CONTACT_INBOX_ADDRESS CONTACT_NOTIFY_EMAIL \
-    RESEND_WEBHOOK_SECRET; do
+    RESEND_WEBHOOK_SECRET TURNSTILE_SECRET_KEY; do
     if [ -n "${!v:-}" ]; then echo "$v=${!v}"; fi
   done
 }
@@ -174,6 +174,7 @@ WEB_CATALOG_URL=$CATALOG_URL
 WEB_GATEWAY_URL=$GATEWAY_URL
 WEB_SERVICE_KEY=$WEB_SERVICE_KEY
 EOF
+  if [ -n "${TURNSTILE_SITE_KEY:-}" ]; then echo "NEXT_PUBLIC_TURNSTILE_SITE_KEY=$TURNSTILE_SITE_KEY"; fi
 }
 dashboard_vars() {
   cat <<EOF

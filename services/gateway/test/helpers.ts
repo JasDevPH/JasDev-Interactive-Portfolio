@@ -39,6 +39,7 @@ export async function makeTestApp(
     paymentsProvider?: PaymentsProvider;
     /** Email (Resend) settings; off unless a test opts in with a fake Resend URL. */
     email?: Config['email'];
+    turnstileSecret?: string;
   } = {},
 ): Promise<TestContext> {
   const base = loadConfig();
@@ -61,6 +62,8 @@ export async function makeTestApp(
     webRevalidateUrl: overrides.webRevalidateUrl,
     // Never send real email from tests, even when the developer .env has a Resend key.
     email: overrides.email,
+    // Turnstile is off unless a test opts in (it would call Cloudflare otherwise).
+    turnstileSecret: overrides.turnstileSecret,
     contact: {
       rateLimit: { ...base.contact.rateLimit, max: overrides.contactMax ?? 1000 },
       webServiceKey: overrides.webServiceKey,

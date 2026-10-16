@@ -2,9 +2,10 @@
 
 import { CONTACT_TOPIC_LABELS, CONTACT_TOPICS, type ContactTopic } from '@jasdev/contracts';
 import { Briefcase, CheckCircle2, Lightbulb, Loader2, MessageCircle, Send } from 'lucide-react';
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 
 import { submitContact, type ContactState } from '@/app/contact/actions';
+import { TurnstileSlot, useTurnstile } from '@/components/turnstile';
 import { Button } from '@/components/ui/button';
 import { Input, Label, Textarea } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -30,6 +31,13 @@ export function ContactForm({ defaultTopic }: { defaultTopic?: ContactTopic | un
   const [state, action, pending] = useActionState(submitContact, initial);
   const errors = state.fieldErrors ?? {};
   const chosen = state.values?.topic ?? defaultTopic ?? '';
+  // The widget writes its token to a hidden cf-turnstile-response field in this form.
+  const human = useTurnstile('contact', { responseField: true });
+  const { reset } = human;
+  // Tokens are single-use: a fresh one after every attempt.
+  useEffect(() => {
+    if (state.status === 'error') reset();
+  }, [state, reset]);
 
   if (state.status === 'success') {
     return (
@@ -140,6 +148,8 @@ export function ContactForm({ defaultTopic }: { defaultTopic?: ContactTopic | un
         <label htmlFor="website">Website</label>
         <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
       </div>
+
+      <TurnstileSlot slot={human.container} />
 
       {state.status === 'error' && state.message && (
         <p
