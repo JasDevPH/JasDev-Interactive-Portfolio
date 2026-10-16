@@ -1,6 +1,5 @@
 'use client';
 
-import type { Project } from '@jasdev/contracts';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { motion, useMotionValue, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import Image from 'next/image';
@@ -9,6 +8,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { CountUp } from '@/components/motion/count-up';
 import { Container } from '@/components/section';
+import type { WorkCard } from '@/lib/work-card';
 import { cn } from '@/lib/utils';
 
 const GUTTER = 'px-[max(1rem,calc((100vw_-_72rem)/2_+_1.5rem))]';
@@ -82,7 +82,7 @@ function PinnedRow({ heading, children }: { heading: ReactNode; children: ReactN
   );
 }
 
-export function SelectedWork({ projects, total }: { projects: Project[]; total: number }) {
+export function SelectedWork({ projects, total }: { projects: WorkCard[]; total: number }) {
   const more = Math.max(total - projects.length, 0);
   return (
     <div className="dark bg-background text-foreground">

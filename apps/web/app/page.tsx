@@ -10,6 +10,7 @@ import { avoidEmptyPrerender, getProjects } from '@/lib/catalog';
 import { awards, experience } from '@/lib/profile';
 import { pageMetadata } from '@/lib/seo';
 import { homeFeatured, processStages, site, skills } from '@/lib/site';
+import { toWorkCard } from '@/lib/work-card';
 
 export const metadata = pageMetadata({ description: site.description, path: '/' });
 
@@ -32,7 +33,7 @@ export default async function HomePage() {
       <Hero />
 
       {featured.length > 0 ? (
-        <SelectedWork projects={featured} total={projects.length} />
+        <SelectedWork projects={featured.map(toWorkCard)} total={projects.length} />
       ) : (
         <section className="dark bg-background py-20 text-foreground">
           <Container>

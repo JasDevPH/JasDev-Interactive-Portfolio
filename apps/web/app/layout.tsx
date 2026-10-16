@@ -12,10 +12,13 @@ import { site } from '@/lib/site';
 import './globals.css';
 
 const geistSans = Geist({ variable: '--font-geist-sans', subsets: ['latin'], display: 'swap' });
+// Small labels only: not preloaded, so it never competes with the hero image on slow mobile
+// connections (it swaps in moments later with a metric-matched fallback).
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
   subsets: ['latin'],
   display: 'swap',
+  preload: false,
 });
 
 /**
