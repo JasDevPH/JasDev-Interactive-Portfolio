@@ -25,6 +25,13 @@ class Settings(BaseSettings):
     # Browser origins allowed to call read endpoints directly (the Lab). Comma-separated.
     cors_origins: str = ""
 
+    # Per-IP limit on every endpoint except probes (same defaults as the gateway).
+    rate_limit_max: int = Field(default=120, ge=1, le=100_000)
+    rate_limit_window_seconds: int = Field(default=60, ge=1, le=86_400)
+    # Proxy hops in front of the service whose X-Forwarded-For entries are trusted
+    # (1 on Railway). 0 = use the socket address.
+    trust_proxy: int = Field(default=0, ge=0, le=10)
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.cors_origins.split(",") if o.strip()]

@@ -13,6 +13,7 @@ from catalog.config import Settings
 from catalog.db import create_mongo_client, ensure_indexes
 from catalog.errors import install_error_handlers
 from catalog.middleware import install_middleware
+from catalog.ratelimit import RateLimiter
 from catalog.routes import bench, health, projects
 from catalog.state import AppState
 
@@ -26,6 +27,12 @@ def build_state(settings: Settings) -> AppState:
         db=mongo[settings.mongo_db],
         redis=redis,
         cache=Cache(redis, settings.cache_prefix, settings.cache_ttl_seconds),
+        limiter=RateLimiter(
+            redis,
+            f"{settings.cache_prefix}:rl",
+            settings.rate_limit_window_seconds,
+            settings.rate_limit_max,
+        ),
     )
 
 

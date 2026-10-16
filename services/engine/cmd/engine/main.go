@@ -22,6 +22,7 @@ import (
 
 	"jasdev/engine/internal/config"
 	"jasdev/engine/internal/dbmigrate"
+	"jasdev/engine/internal/ratelimit"
 	"jasdev/engine/internal/server"
 	"jasdev/engine/internal/stats"
 )
@@ -106,6 +107,14 @@ func serve() error {
 		PingRedis:   func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
 		Timeout:     cfg.HandlerTimeout,
 		CORSOrigins: cfg.CORSOrigins,
+		RateLimit: (&ratelimit.Limiter{
+			RDB:        rdb,
+			Prefix:     "rl:engine",
+			Window:     cfg.RateLimitWindow,
+			Max:        cfg.RateLimitMax,
+			TrustProxy: cfg.TrustProxy,
+			Logger:     logger,
+		}).Middleware,
 	})
 	srv := &http.Server{
 		Addr:              ":" + strconv.Itoa(cfg.Port),

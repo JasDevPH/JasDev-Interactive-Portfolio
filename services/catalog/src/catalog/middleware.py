@@ -1,4 +1,4 @@
-"""Request id, timing and service headers, plus a request body size limit."""
+"""Request id, timing and service headers, a request body size limit and the per-IP rate limit."""
 
 import re
 import time
@@ -8,6 +8,8 @@ from collections.abc import Awaitable, Callable
 from fastapi import FastAPI, Request, Response
 
 from catalog.errors import error_response
+from catalog.ratelimit import EXEMPT_PATHS, Decision, client_ip
+from catalog.state import get_state, has_service_key
 
 SAFE_REQUEST_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 MAX_BODY_BYTES = 100 * 1024
@@ -30,10 +32,30 @@ def install_middleware(app: FastAPI) -> None:
                 request, "PAYLOAD_TOO_LARGE", "Request body too large"
             )
         else:
-            response = await call_next(request)
+            decision = await _rate_limit(request)
+            if decision is not None and not decision.allowed:
+                response = error_response(
+                    request,
+                    "RATE_LIMITED",
+                    f"Too many requests, retry in {decision.reset_seconds}s",
+                )
+            else:
+                response = await call_next(request)
+            if decision is not None:
+                response.headers.update(decision.headers())
 
         response.headers["X-Request-Id"] = request.state.request_id
         response.headers["X-Service"] = "catalog"
         response.headers["X-Response-Time"] = f"{(time.perf_counter() - start) * 1000:.2f}ms"
         response.headers["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+async def _rate_limit(request: Request) -> Decision | None:
+    """None = not limited: probes, preflights, the gateway (service key), or Redis down."""
+    if request.url.path in EXEMPT_PATHS or request.method == "OPTIONS":
+        return None
+    state = get_state(request)
+    if has_service_key(request, state.settings.catalog_service_api_key.get_secret_value()):
+        return None
+    return await state.limiter.check(client_ip(request, state.settings.trust_proxy))

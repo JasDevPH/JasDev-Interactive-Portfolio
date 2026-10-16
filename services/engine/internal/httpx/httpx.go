@@ -20,6 +20,7 @@ const (
 	CodeBadRequest  = "BAD_REQUEST"
 	CodeNotFound    = "NOT_FOUND"
 	CodeTooLarge    = "PAYLOAD_TOO_LARGE"
+	CodeRateLimited = "RATE_LIMITED"
 	CodeInternal    = "INTERNAL_ERROR"
 	CodeUnavailable = "SERVICE_UNAVAILABLE"
 )
@@ -28,6 +29,7 @@ var statusFor = map[string]int{
 	CodeValidation:  http.StatusBadRequest,
 	CodeBadRequest:  http.StatusBadRequest,
 	CodeNotFound:    http.StatusNotFound,
+	CodeRateLimited: http.StatusTooManyRequests,
 	CodeTooLarge:    http.StatusRequestEntityTooLarge,
 	CodeInternal:    http.StatusInternalServerError,
 	CodeUnavailable: http.StatusServiceUnavailable,

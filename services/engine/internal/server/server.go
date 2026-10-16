@@ -36,6 +36,8 @@ type Deps struct {
 	PingRedis   func(context.Context) error
 	Timeout     time.Duration
 	CORSOrigins []string
+	// RateLimit wraps the routes (per-IP limit); nil = no limit (unit tests).
+	RateLimit func(http.Handler) http.Handler
 }
 
 const (
@@ -62,8 +64,12 @@ func New(d Deps) http.Handler {
 	mux.HandleFunc("GET /bench/concurrency", s.benchConcurrency)
 	mux.HandleFunc("POST /stats/visit", s.recordVisit)
 	mux.HandleFunc("GET /stats/visits", s.visits)
+	var routes http.Handler = httpx.JSONNotFound(mux)
+	if d.RateLimit != nil {
+		routes = d.RateLimit(routes) // inside Middleware: 429s get a request id and are logged
+	}
 	// CORS is outermost so preflights never hit routing and every response carries the headers.
-	return httpx.CORS(httpx.Middleware(httpx.JSONNotFound(mux), d.Logger, d.Timeout), d.CORSOrigins)
+	return httpx.CORS(httpx.Middleware(routes, d.Logger, d.Timeout), d.CORSOrigins)
 }
 
 type handlers struct{ Deps }
