@@ -5,13 +5,15 @@ import type { Metadata } from 'next';
 import { ContactForm } from '@/components/contact-form';
 import { Container } from '@/components/section';
 import { profile } from '@/lib/profile';
+import { pageMetadata } from '@/lib/seo';
 import { site } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Contact',
-  description: 'Get in touch about a project, a full-stack role, or anything else.',
-  alternates: { canonical: '/contact' },
-};
+  description:
+    'Contact Jay Arnon Sinahunon about a project, a full-stack role or anything else. Confirmation right away, a personal reply within 1–2 business days.',
+  path: '/contact',
+});
 
 const NEXT_STEPS = [
   ['Right away', 'A confirmation lands in your inbox from contact@jayarnonsinahunon.site.'],

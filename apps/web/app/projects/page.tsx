@@ -4,14 +4,15 @@ import { FeaturedCase } from '@/components/featured-case';
 import { ProjectExplorer, type ExplorerFilters } from '@/components/project-explorer';
 import { Container } from '@/components/section';
 import { getProjects, getStacks } from '@/lib/catalog';
+import { pageMetadata } from '@/lib/seo';
 import { homeFeatured } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Work',
   description:
-    'Case studies and the full project archive: enterprise systems, client platforms, SaaS and AI tools.',
-  alternates: { canonical: '/projects' },
-};
+    'Case studies by Jay Arnon Sinahunon: a Go leave-management HRIS, a payroll and attendance platform, an AI codebase explorer, and the full project archive.',
+  path: '/projects',
+});
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

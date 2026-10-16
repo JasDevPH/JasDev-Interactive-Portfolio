@@ -8,7 +8,10 @@ import { Reveal } from '@/components/motion/reveal';
 import { Container } from '@/components/section';
 import { avoidEmptyPrerender, getProjects } from '@/lib/catalog';
 import { awards, experience } from '@/lib/profile';
-import { homeFeatured, processStages, skills } from '@/lib/site';
+import { pageMetadata } from '@/lib/seo';
+import { homeFeatured, processStages, site, skills } from '@/lib/site';
+
+export const metadata = pageMetadata({ description: site.description, path: '/' });
 
 export const revalidate = 60;
 

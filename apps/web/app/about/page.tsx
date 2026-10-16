@@ -10,13 +10,16 @@ import { Reveal } from '@/components/motion/reveal';
 import { Container } from '@/components/section';
 import { Button } from '@/components/ui/button';
 import { awards, experience, profile, skillGroups } from '@/lib/profile';
+import { pageMetadata } from '@/lib/seo';
 import { site } from '@/lib/site';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'About',
-  description: `${profile.fullName}, ${site.role.toLowerCase()} from ${profile.location}: background, experience, awards, education and skills.`,
-  alternates: { canonical: '/about' },
-};
+  description:
+    'Jay Arnon Sinahunon, full-stack developer in Antipolo City, Philippines: experience at Creciendo and Basepoint Engineering, awards, education and skills.',
+  path: '/about',
+  type: 'profile',
+});
 
 function Section({
   id,

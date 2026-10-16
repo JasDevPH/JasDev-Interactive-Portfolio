@@ -12,6 +12,7 @@ import { ProjectGallery } from '@/components/project-gallery';
 import { Container } from '@/components/section';
 import { Button } from '@/components/ui/button';
 import { getProject, getProjects } from '@/lib/catalog';
+import { jsonLdScript, metaDescription, pageMetadata, projectJsonLd } from '@/lib/seo';
 
 export const revalidate = 60;
 export const dynamicParams = true;
@@ -26,13 +27,15 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const project = await getProject(slug).catch(() => null);
-  if (!project) return { title: 'Project not found' };
-  return {
+  if (!project) return { title: 'Project not found', robots: { index: false } };
+  const shot = project.images[0];
+  return pageMetadata({
     title: project.title,
-    description: project.summary,
-    alternates: { canonical: `/projects/${project.slug}` },
-    openGraph: { title: project.title, description: project.summary, type: 'article' },
-  };
+    description: metaDescription(project.summary),
+    path: `/projects/${project.slug}`,
+    type: 'article',
+    ...(shot ? { image: { url: shot.src, alt: shot.alt, width: 1440, height: 900 } } : {}),
+  });
 }
 
 function Section({
@@ -88,6 +91,10 @@ export default async function CaseStudyPage({ params }: Props) {
 
   return (
     <article>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={jsonLdScript(projectJsonLd(project))}
+      />
       <header className="dark bg-background text-foreground">
         <Container className="pt-10 pb-14 sm:pb-20">
           <Button asChild variant="ghost" size="sm" className="-ml-3">

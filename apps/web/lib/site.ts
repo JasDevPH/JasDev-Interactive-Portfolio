@@ -2,13 +2,14 @@
  * Site-wide content. Résumé details (experience, education, awards) live in lib/profile.ts.
  */
 export const site = {
-  name: 'JasDev',
-  author: 'Jay',
+  /** Brand used in titles and social previews (redesign: the name leads). */
+  name: 'Jay Arnon Sinahunon',
+  /** Earlier brand, kept as an alternate name so both are recognised. */
+  alternateName: 'JasDev',
   role: 'Full-stack developer',
-  tagline:
-    'From secure APIs and payments to polished, fast interfaces, with a live Lab that proves every skill against real backends.',
+  /** Default meta description (about 155 characters). */
   description:
-    'Portfolio and live Lab of Jay Arnon Sinahunon (JasDev), a full-stack developer from Antipolo City, Philippines, working with Next.js, TypeScript, Python, Go, Postgres, MongoDB and Redis.',
+    'Jay Arnon Sinahunon (JasDev), full-stack developer in Antipolo City, Philippines, building production-grade web platforms from requirements to deployment.',
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
   /** Home hero intro (prototype F copy). */
   heroIntro:

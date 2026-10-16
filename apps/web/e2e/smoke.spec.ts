@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 test.describe('home', () => {
   test('loads with hero, both paths, selected work, Lab rows and the process', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle(/JasDev/);
+    await expect(page).toHaveTitle('Jay Arnon Sinahunon · Full-stack developer');
     // The accessible headline is the stable sentence, not the cycling animation.
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName(
       'I build production-grade web platforms, from requirements to deployment.',
@@ -200,4 +200,49 @@ test('SEO routes respond', async ({ request }) => {
   const og = await request.get('/opengraph-image');
   expect(og.status()).toBe(200);
   expect(og.headers()['content-type']).toBe('image/png');
+  expect(await (await request.get('/robots.txt')).text()).toContain('Disallow: /api/');
+  for (const path of ['/favicon.ico', '/icon.svg', '/apple-icon', '/manifest.webmanifest']) {
+    expect((await request.get(path)).status(), path).toBe(200);
+  }
+});
+
+test.describe('SEO metadata', () => {
+  const meta = (page: import('@playwright/test').Page, key: string) =>
+    page.locator(`meta[property="${key}"], meta[name="${key}"]`).first();
+
+  test('every page has its own title, canonical and social preview', async ({ page }) => {
+    for (const [path, title] of [
+      ['/', 'Jay Arnon Sinahunon · Full-stack developer'],
+      ['/projects', 'Work · Jay Arnon Sinahunon'],
+      ['/about', 'About · Jay Arnon Sinahunon'],
+      ['/contact', 'Contact · Jay Arnon Sinahunon'],
+      ['/lab', 'Lab · Jay Arnon Sinahunon'],
+    ] as const) {
+      await page.goto(path);
+      await expect(page).toHaveTitle(title);
+      await expect(meta(page, 'og:title')).toHaveAttribute('content', title);
+      await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+        'href',
+        new RegExp(`${path === '/' ? '/?' : path}$`),
+      );
+      await expect(meta(page, 'og:image')).toHaveAttribute('content', /opengraph-image/);
+      const description = await meta(page, 'description').getAttribute('content');
+      expect(description?.length ?? 0, `${path} description`).toBeLessThanOrEqual(160);
+    }
+  });
+
+  test('structured data: Person + WebSite site-wide, CreativeWork on case studies', async ({
+    page,
+  }) => {
+    await page.goto('/projects/cortex-path');
+    const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+    const types = blocks.flatMap((b) => {
+      const data = JSON.parse(b) as { '@type'?: string; '@graph'?: { '@type': string }[] };
+      return data['@graph'] ? data['@graph'].map((n) => n['@type']) : [data['@type']];
+    });
+    expect(types).toEqual(expect.arrayContaining(['Person', 'WebSite', 'CreativeWork']));
+    // The case study previews its own screenshot, not the generic image.
+    await expect(meta(page, 'og:image')).toHaveAttribute('content', /\/projects\/cortex-path\//);
+    await expect(meta(page, 'og:type')).toHaveAttribute('content', 'article');
+  });
 });

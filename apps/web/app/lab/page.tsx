@@ -13,13 +13,14 @@ import { Container } from '@/components/section';
 import { StatusDot } from '@/components/status-dot';
 import { endpoints } from '@/lib/lab/endpoints';
 import { LAB_SECTIONS } from '@/lib/lab/sections';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Lab',
   description:
-    'Live demos against real backends: payments, auth and token theft detection, rate limiting, caching, a polyglot race and data stores.',
-  alternates: { canonical: '/lab' },
-};
+    'Live demos on real backends: payments with signed webhooks, JWT rotation and theft detection, rate limiting, caching and a TypeScript, Python and Go race.',
+  path: '/lab',
+});
 
 /** Lab (Kinetic reskin): dark header with live status, sticky demo nav, numbered panels. */
 export default function LabPage() {
