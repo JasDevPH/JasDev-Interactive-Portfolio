@@ -74,6 +74,16 @@ Out of scope: the dashboard app.
 
 To restore a file from a backup: `git checkout ui-backup/live-2026-10-16 -- <path>`.
 
-## Next step
+## Status
 
-Rebuild F Kinetic properly on the main branch, in the Q8 order: header and footer → Home → Work → About → Contact → Lab.
+Shipped to production on 2026-10-16, in the Q8 order:
+
+| Part                        | Commit               |
+| --------------------------- | -------------------- |
+| Theme, header, footer, home | `331f0a8`, `d5162eb` |
+| Work page and case studies  | `1a9f731`            |
+| About                       | `c1f4a46`            |
+| Contact (topic end to end)  | `b95f7cd`            |
+| Lab reskin                  | `3a89ebd`            |
+
+Open follow-ups: re-measure Lighthouse after the heavier hero and motion; the `prototype/home-redesign` branch stays as the throwaway source of the prototypes.
