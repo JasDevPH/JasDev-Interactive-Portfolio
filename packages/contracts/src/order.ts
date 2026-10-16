@@ -59,6 +59,18 @@ export const PaymentTimeline = z.strictObject({
 });
 export type PaymentTimeline = z.infer<typeof PaymentTimeline>;
 
+/** JSON answer of `POST /payments/simulated-checkout/:sessionId/complete` (simulated mode). */
+export const SimulatedCheckoutResult = z.strictObject({
+  eventId: z.string().min(1),
+  eventType: z.string().min(1),
+  deliveredTo: z.string().min(1),
+  deliveryStatus: z.union([z.number().int(), z.string()]),
+  duplicate: z.boolean().optional(),
+  status: OrderStatus,
+  returnUrl: z.url({ protocol: /^https?$/ }),
+});
+export type SimulatedCheckoutResult = z.infer<typeof SimulatedCheckoutResult>;
+
 export const PaymentsMode = z.enum(['simulated', 'stripe']);
 export type PaymentsMode = z.infer<typeof PaymentsMode>;
 

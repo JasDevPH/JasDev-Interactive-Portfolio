@@ -1,10 +1,12 @@
 'use client';
 
 import { CheckoutSessionResponse, PaymentsConfig, PublicOrder } from '@jasdev/contracts';
-import { CreditCard, Info, Loader2, RefreshCw } from 'lucide-react';
+import { ArrowRight, CreditCard, Info, Loader2, RefreshCw } from 'lucide-react';
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { z } from 'zod';
 
+import { CheckoutModal, type CheckoutOutcome } from '@/components/lab/checkout-modal';
 import { LabPanel } from '@/components/lab/panel';
 import { RecentOrders } from '@/components/lab/recent-orders';
 import { RequestConsole } from '@/components/lab/request-console';
@@ -23,6 +25,9 @@ export function PaymentsPanel() {
   const [orders, setOrders] = useState<z.infer<typeof PublicOrder>[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
+  // Simulated mode checks out in an in-page modal instead of leaving the site.
+  const [session, setSession] = useState<{ id: string; url: string } | null>(null);
+  const [lastSession, setLastSession] = useState<string | null>(null);
   const { send } = log;
 
   const loadOrders = useCallback(async () => {
@@ -53,6 +58,10 @@ export function PaymentsPanel() {
       body: JSON.stringify({ tier }),
     });
     const parsed = CheckoutSessionResponse.safeParse(res.body);
+    if (parsed.success && config?.mode === 'simulated') {
+      setSession({ id: parsed.data.sessionId, url: parsed.data.url });
+      return;
+    }
     if (parsed.success) {
       setMessage('Redirecting to checkout…');
       window.location.assign(parsed.data.url);
@@ -66,7 +75,23 @@ export function PaymentsPanel() {
     setBusy(false);
   }
 
+  function closeCheckout(outcome: CheckoutOutcome | 'cancelled') {
+    setLastSession(outcome === 'cancelled' ? null : (session?.id ?? null));
+    setSession(null);
+    setBusy(false);
+    setMessage(
+      {
+        paid: 'Payment successful. The signed webhook marked the order paid.',
+        failed: 'Payment declined. The signed webhook marked the order failed.',
+        pending: 'Payment submitted. The webhook is still on its way.',
+        cancelled: 'Checkout cancelled. No payment was made.',
+      }[outcome],
+    );
+    void loadOrders();
+  }
+
   const simulated = config?.mode === 'simulated';
+  const selectedTier = config?.tiers.find((t) => t.id === tier);
 
   return (
     <LabPanel
@@ -137,9 +162,26 @@ export function PaymentsPanel() {
           </span>
         </p>
         {message && (
-          <p role="status" className="text-sm text-muted-foreground">
-            {message}
+          <p role="status" className="text-sm text-muted-foreground" data-testid="payments-message">
+            {message}{' '}
+            {lastSession && (
+              <Link
+                href={`/lab/payments/success?session_id=${encodeURIComponent(lastSession)}`}
+                className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline"
+              >
+                View webhook timeline <ArrowRight aria-hidden className="size-3.5" />
+              </Link>
+            )}
           </p>
+        )}
+        {session && selectedTier && (
+          <CheckoutModal
+            sessionId={session.id}
+            checkoutUrl={session.url}
+            tier={selectedTier}
+            send={send}
+            onClose={closeCheckout}
+          />
         )}
         <div>
           <div className="mb-2 flex items-center justify-between">

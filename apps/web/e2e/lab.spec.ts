@@ -46,12 +46,18 @@ test('payments: tier -> simulated checkout -> signed webhook -> paid timeline', 
   await shoot(page, 'payments');
 
   await panel.getByTestId('checkout').click();
-  // Simulated checkout page served by the gateway (PAYMENTS_MODE=simulated).
-  await page.waitForURL(/\/payments\/simulated-checkout\/cs_test_sim/);
-  await expect(page.getByText('$15.00')).toBeVisible();
-  await page.getByRole('button', { name: /Pay with 4242/ }).click();
-  await expect(page.getByText(/Delivered to .*: 200/)).toBeVisible();
-  await page.getByRole('link', { name: 'Return to the site' }).click();
+  // Simulated mode (PAYMENTS_MODE=simulated) checks out in an in-page modal.
+  const modal = page.getByTestId('checkout-modal');
+  await expect(modal.getByRole('dialog')).toContainText('$15.00');
+  await modal.getByTestId('sim-pay').click();
+  await expect(modal.getByTestId('sim-pay')).toContainText('Processing');
+  const result = modal.getByTestId('checkout-result');
+  await expect(result).toHaveAttribute('data-status', 'paid', { timeout: 15_000 });
+  await expect(result).toContainText('Payment successful');
+  // Closes on its own after the countdown, back on the Lab with the outcome.
+  await expect(modal).toBeHidden({ timeout: 6_000 });
+  await expect(panel.getByTestId('payments-message')).toContainText('Payment successful');
+  await panel.getByRole('link', { name: /View webhook timeline/ }).click();
 
   await page.waitForURL(/\/lab\/payments\/success\?session_id=cs_test_sim/);
   await expect(page.getByTestId('payment-status')).toContainText('paid', { timeout: 25_000 });

@@ -382,11 +382,16 @@ paths:
                   enum: [paid, declined, resend]
       responses:
         '200':
-          description: HTML result page with the delivery status.
+          description: >-
+            Delivery result: an HTML page by default, or JSON when the request sends
+            `Accept: application/json` (the site's in-page checkout modal).
           content:
             text/html:
               schema:
                 type: string
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatedCheckoutResult'
         '400':
           $ref: './common.yaml#/components/responses/BadRequest'
         '404':
@@ -936,6 +941,31 @@ components:
               currency:
                 type: string
                 pattern: '^[a-z]{3}$'
+    SimulatedCheckoutResult:
+      type: object
+      additionalProperties: false
+      required: [eventId, eventType, deliveredTo, deliveryStatus, status, returnUrl]
+      properties:
+        eventId:
+          type: string
+        eventType:
+          type: string
+        deliveredTo:
+          type: string
+        deliveryStatus:
+          oneOf:
+            - type: integer
+            - type: string
+          description: HTTP status from the webhook target, or "unreachable".
+        duplicate:
+          type: boolean
+        status:
+          type: string
+          enum: [pending, paid, failed]
+          description: Order status right after delivery (Webhook Relay delivery is asynchronous).
+        returnUrl:
+          type: string
+          format: uri
     PaymentTimeline:
       type: object
       additionalProperties: false

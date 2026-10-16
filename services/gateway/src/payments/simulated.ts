@@ -238,6 +238,19 @@ export function simulatedCheckoutRouter({
       // at this instant; deciding the destination here would send paid orders to "cancel".)
       const backUrl = `${successUrl}${successUrl.includes('?') ? '&' : '?'}session_id=${encodeURIComponent(order.stripeSessionId)}`;
       res.setHeader('Cache-Control', 'no-store');
+      // The site's in-page checkout modal asks for JSON; the hosted page below is the no-JS path.
+      if (req.accepts(['html', 'json']) === 'json') {
+        res.json({
+          eventId: event.id,
+          eventType: event.type,
+          deliveredTo: delivery.target,
+          deliveryStatus: delivery.status,
+          ...(delivery.duplicate !== undefined ? { duplicate: delivery.duplicate } : {}),
+          status: after.status,
+          returnUrl: backUrl,
+        });
+        return;
+      }
       // Same reason as the checkout page: the Resend form must carry the real Origin.
       res.setHeader('Referrer-Policy', 'same-origin');
       res.type('html').send(
