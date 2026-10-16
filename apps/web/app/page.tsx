@@ -47,6 +47,7 @@ export default async function HomePage({
       <>
         <Variant
           featured={FEATURED_SLUGS.flatMap((s) => projects.filter((p) => p.slug === s))}
+          projectCount={projects.length}
           skills={skills}
           stages={processStages}
           experience={experience}

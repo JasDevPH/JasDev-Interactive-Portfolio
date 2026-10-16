@@ -1,7 +1,7 @@
 'use client';
 
 /**
- * PROTOTYPE variant F, "Kinetic": Unbounded display type, electric lime on near-black, a live
+ * PROTOTYPE variant F, "Kinetic": Unbounded display type, bright blue on near-black, a live
  * ticker, a headline whose noun keeps changing, a custom cursor, a horizontal case-study
  * carousel, hover-expanding Lab rows and a sticky step counter for the process.
  */
@@ -29,7 +29,7 @@ import { INTRO, useLiveStatus, type HomeData } from './shared';
 const display = Unbounded({ subsets: ['latin'], weight: ['400', '600', '800'], display: 'swap' });
 export const name = 'Kinetic';
 
-const LIME = 'text-[#c6f432]';
+const BLUE = 'text-[#1f7bff]';
 const NOUNS = ['web platforms', 'payment flows', 'secure APIs', 'AI features', 'dashboards'];
 
 function CyclingWord() {
@@ -45,7 +45,7 @@ function CyclingWord() {
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.span
           key={NOUNS[i]}
-          className={cn('col-start-1 row-start-1 whitespace-nowrap', LIME)}
+          className={cn('col-start-1 row-start-1 whitespace-nowrap', BLUE)}
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
           exit={{ y: '-100%' }}
@@ -87,7 +87,7 @@ function Cursor({ area }: { area: React.RefObject<HTMLDivElement | null> }) {
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none fixed top-0 left-0 z-[90] rounded-full bg-[#c6f432] mix-blend-difference"
+      className="pointer-events-none fixed top-0 left-0 z-[90] rounded-full bg-[#1f7bff]/80 ring-2 ring-white/30"
       style={{ x, y, translateX: '-50%', translateY: '-50%' }}
       animate={{ width: big ? 56 : 14, height: big ? 56 : 14 }}
       transition={{ type: 'spring', stiffness: 400, damping: 30 }}
@@ -163,7 +163,7 @@ function ScrollCarousel({ children }: { children: React.ReactNode }) {
         <Container className="mt-10">
           <div className="h-1 overflow-hidden rounded-full bg-white/10">
             <motion.div
-              className="h-full origin-left bg-[#c6f432]"
+              className="h-full origin-left bg-[#1f7bff]"
               style={{ scaleX: scrollYProgress }}
             />
           </div>
@@ -213,7 +213,7 @@ export function VariantF(d: HomeData) {
       <Cursor area={root} />
 
       {/* Live ticker */}
-      <div className="overflow-hidden border-b border-white/10 bg-[#c6f432] py-2 text-black">
+      <div className="overflow-hidden border-b border-white/10 bg-[#1f7bff] py-2 text-white">
         <div className="flex w-max gap-10 font-mono text-xs font-semibold [animation:prototype-ticker_40s_linear_infinite] motion-reduce:[animation:none]">
           {[...ticker, ...ticker].map((t, i) => (
             <span key={`${t}-${i}`} className="flex items-center gap-10">
@@ -267,7 +267,7 @@ export function VariantF(d: HomeData) {
               <Magnetic>
                 <Link
                   href="/contact"
-                  className="grid size-32 place-items-center rounded-full bg-[#c6f432] p-4 text-center text-sm font-semibold text-black"
+                  className="grid size-32 place-items-center rounded-full bg-[#1f7bff] p-4 text-center text-sm font-semibold text-white shadow-[0_0_40px_-6px] shadow-[#1f7bff]"
                 >
                   Have a project?
                   <br />
@@ -298,7 +298,7 @@ export function VariantF(d: HomeData) {
                   className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
                 />
               )}
-              <span className="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-[#c6f432] text-black opacity-0 transition-opacity group-hover:opacity-100">
+              <span className="absolute top-4 right-4 grid size-11 place-items-center rounded-full bg-[#1f7bff] text-white opacity-0 transition-opacity group-hover:opacity-100">
                 <ArrowUpRight className="size-5" />
               </span>
             </div>
@@ -311,7 +311,7 @@ export function VariantF(d: HomeData) {
                 <div className="shrink-0 text-right">
                   <CountUp
                     value={p.metrics[0].value}
-                    className={cn(display.className, 'text-3xl font-extrabold', LIME)}
+                    className={cn(display.className, 'text-3xl font-extrabold', BLUE)}
                   />
                   <p className="text-xs text-white/50">{p.metrics[0].label}</p>
                 </div>
@@ -319,6 +319,43 @@ export function VariantF(d: HomeData) {
             </div>
           </Link>
         ))}
+        {/* End of the row: the way into the full archive */}
+        <Link
+          href="/projects"
+          className="group w-[80vw] shrink-0 sm:w-[38rem]"
+          draggable={false}
+          data-testid="view-more-projects"
+        >
+          <div className="relative flex aspect-[16/10] flex-col justify-between overflow-hidden rounded-xl bg-[#1f7bff] p-8 text-white sm:p-10">
+            <div
+              aria-hidden
+              className="absolute -right-24 -bottom-24 size-80 rounded-full bg-white/15 blur-2xl transition-transform duration-700 group-hover:scale-125"
+            />
+            <span className="relative font-mono text-xs text-white/80">THE FULL ARCHIVE</span>
+            <div className="relative flex items-end justify-between gap-6">
+              <p
+                className={cn(
+                  display.className,
+                  'text-6xl leading-none font-extrabold sm:text-8xl',
+                )}
+              >
+                +{Math.max(d.projectCount - d.featured.length, 0)}
+                <span className="mt-3 block text-lg font-semibold sm:text-2xl">
+                  {d.projectCount - d.featured.length === 1 ? 'more project' : 'more projects'}
+                </span>
+              </p>
+              <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white text-[#0b5ed7] transition-transform duration-300 group-hover:translate-x-1 group-hover:-rotate-45 sm:size-20">
+                <ArrowRight className="size-7" />
+              </span>
+            </div>
+          </div>
+          <div className="mt-5">
+            <h3 className={cn(display.className, 'text-2xl font-semibold')}>View all projects</h3>
+            <p className="mt-1 text-sm text-white/55">
+              Enterprise systems, client sites and AI tools, filterable by stack.
+            </p>
+          </div>
+        </Link>
       </ScrollCarousel>
 
       {/* Lab teaser: hover-expanding rows */}
@@ -326,7 +363,7 @@ export function VariantF(d: HomeData) {
         <Container>
           <Reveal>
             <h2 className={cn(display.className, 'text-3xl font-extrabold sm:text-5xl')}>
-              Try it live<span className="text-[#9bc21f]">.</span>
+              Try it live<span className="text-[#1f7bff]">.</span>
             </h2>
           </Reveal>
           <ul className="mt-10 border-t">
@@ -341,7 +378,7 @@ export function VariantF(d: HomeData) {
                         className={cn(
                           display.className,
                           'flex-1 text-xl font-semibold transition-colors sm:text-3xl',
-                          open && 'text-[#7ea316] dark:text-[#c6f432]',
+                          open && 'text-[#0b5ed7] dark:text-[#1f7bff]',
                         )}
                       >
                         {s.title}
@@ -379,7 +416,7 @@ export function VariantF(d: HomeData) {
             <p
               className={cn(
                 display.className,
-                'mt-6 hidden text-[10rem] leading-none font-extrabold text-[#7ea316] tabular-nums lg:block dark:text-[#c6f432]',
+                'mt-6 hidden text-[10rem] leading-none font-extrabold text-[#0b5ed7] tabular-nums lg:block dark:text-[#1f7bff]',
               )}
             >
               {String(step + 1).padStart(2, '0')}
@@ -436,7 +473,7 @@ export function VariantF(d: HomeData) {
       </section>
 
       {/* CTA: giant marquee */}
-      <section className="overflow-hidden bg-[#c6f432] py-20 text-black">
+      <section className="overflow-hidden bg-[#1f7bff] py-20 text-white">
         <div
           className={cn(
             display.className,
@@ -454,7 +491,7 @@ export function VariantF(d: HomeData) {
           <Magnetic>
             <Link
               href="/contact"
-              className="inline-flex h-14 items-center gap-2 rounded-full bg-black px-9 text-lg font-semibold text-[#c6f432]"
+              className="inline-flex h-14 items-center gap-2 rounded-full bg-white px-9 text-lg font-semibold text-[#0b5ed7]"
             >
               Get in touch <ArrowRight className="size-5" />
             </Link>

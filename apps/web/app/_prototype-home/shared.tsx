@@ -12,6 +12,8 @@ import type { ProcessStage, SkillTile } from '@/lib/site';
 
 export type HomeData = {
   featured: Project[];
+  /** Every published project, for the "view more" link. */
+  projectCount: number;
   skills: SkillTile[];
   stages: ProcessStage[];
   experience: Experience[];
