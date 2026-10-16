@@ -683,3 +683,58 @@ Branch: phase-12-deploy (b1c3cf9 … 98e9791). Runbook: `docs/DEPLOY.md`.
 - **Atlas network access is `0.0.0.0/0`:** Railway Hobby has no static egress IPs. Protected by a scoped user, a strong password and TLS. Railway Pro gives static IPs for a tight allowlist.
 - **Deploy branches:** the Railway services deploy from `phase-12-deploy` until the merge; then they switch to `master`. Vercel production deploys after the merge come from GitHub `master`.
 - **CLIs installed globally on request:** `neonctl` 8.3.5, `@upstash/cli` 1.5.0, Atlas CLI 1.59.1. Railway CLI updated to 5.64.2.
+
+---
+
+## ✅ FINAL CHECKPOINT — Phase 13: Polish & hardening
+
+Branch: phase-13-polish (959f247 … 9520dd9). Deployed: services via `railway up` from the branch, website and dashboard to Vercel production.
+
+### Built
+
+- **Turnstile** on register, contact and checkout.
+  - Gateway `requireHuman` (`services/gateway/src/middleware/turnstile.ts`) redeems `X-Turnstile-Token` with siteverify. It fails closed: 403 for a missing or rejected token, 503 if siteverify is unreachable.
+  - Web `useTurnstile` hook (`apps/web/components/turnstile.tsx`), interaction-only. Used in the Lab auth and payments panels, and in the contact form (forwarded by the server action).
+- **Per-IP limits on the catalog and engine.** Same Redis sliding-window Lua script and headers as the gateway. `TRUST_PROXY` hop handling, because uvicorn and Go otherwise see only Railway's edge proxy.
+  - `services/catalog/src/catalog/ratelimit.py`, `services/engine/internal/ratelimit/`
+- **Nightly cleanup** (18:00 UTC, once per day via a date-keyed Redis lock):
+  - gateway: orders and webhook event ids older than 30 days (`services/gateway/src/jobs/nightly.ts`)
+  - engine: visits older than 90 days (`services/engine/internal/stats/cleanup.go`)
+- **Observability:**
+  - real JSON logs and an access line in the catalog (`logs.py`)
+  - Sentry in all five apps: errors only, no PII or frame locals, credential headers scrubbed, lazy in browsers
+  - hourly uptime workflow (`.github/workflows/uptime.yml`)
+- **Analytics:** Vercel Web Analytics, with query strings stripped (`apps/web/components/analytics.tsx`).
+- **Accessibility:** axe-core WCAG 2.2 A/AA checks on 7 pages at 1280 px and 390 px (`apps/web/e2e/a11y.spec.ts`).
+- **Docs:** root `README.md` (case study, mermaid architecture, security practices, local setup); ADRs 0005 (llms.txt + ARD), 0006 (abuse protection), 0007 (observability).
+
+### Tests run
+
+- **Gateway:** 199 passed. New: Turnstile (10), nightly job (4), Sentry (3).
+- **Catalog:** 117 passed. New: rate limit (11), logs (2), Sentry (2). Ruff and mypy clean.
+- **Engine:** `make test-engine` (`-race`, real Postgres/Redis), all packages ok. New: rate limit, nightly cleanup, Sentry.
+- **Web:** unit 36 passed.
+- **Web e2e:**
+  - smoke 20/20, including a Turnstile token check with Cloudflare's test key
+  - Lab 7/7 against a gateway enforcing Turnstile with test keys
+  - axe 14/14 with zero violations
+- **Dashboard:** 34 passed.
+- **Production:**
+  - `scripts/smoke-prod.sh`: 19/19
+  - catalog and engine send `RateLimit-Limit: 120`
+  - the gateway rejects tokenless writes (403)
+  - siteverify reached with the real secret (`invalid-input-response` for a fake token)
+  - the owner completed a real Lab checkout and a contact message through Turnstile
+- **PageSpeed (owner):**
+  - mobile: 99 performance, 100 accessibility, best practices and SEO, Agentic Browsing 4/4
+  - desktop dropped to 75: Sentry's browser chunk loaded on idle inside the measurement window. Fixed in 9520dd9 (it now loads on the first interaction or error); desktop re-run pending.
+
+### Issues / decisions / deviations
+
+- **Uptime runs hourly, not every 15 minutes.** The repo is private, and 15-minute runs would use about 2,900 Actions minutes a month, over the free quota.
+- **Sentry:**
+  - SDK versions are pinned to releases at least two weeks old (`@sentry/*` 11.2.0, `sentry-sdk` 2.71.0, `sentry-go` v0.49.0).
+  - No source-map upload yet (needs a Sentry auth token in the build).
+  - The catalog test caught frame locals carrying raw ASGI headers; `include_local_variables=False` fixes it.
+- **Visit stats:** the engine's all-time visit total now covers the 90-day retention window.
+- **Deploy branches:** the services were deployed from this branch with `railway up`; after the merge, Railway (on `master`) and Vercel deploy from `master` as before. The uptime workflow can only be dispatched once it is on `master`.
