@@ -10,6 +10,9 @@ export const site = {
   description:
     'Portfolio and live Lab of Jay Arnon Sinahunon (JasDev), a full-stack developer from Antipolo City, Philippines, working with Next.js, TypeScript, Python, Go, Postgres, MongoDB and Redis.',
   url: process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000',
+  /** Home hero intro (prototype F copy). */
+  heroIntro:
+    'Full-stack developer in Antipolo City, Philippines. I turn business requirements into secure, scalable systems: TypeScript, Python and Go services, Postgres and MongoDB, deployed and monitored.',
   /** Home page headline (redesign brief Q10). */
   headline: 'I build production-grade web platforms, from requirements to deployment.',
   links: {

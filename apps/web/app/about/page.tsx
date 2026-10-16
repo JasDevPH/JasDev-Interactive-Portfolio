@@ -194,7 +194,7 @@ export default function AboutPage() {
         </dl>
       </Section>
 
-      <ClosingBanner />
+      <ClosingBanner resume />
     </>
   );
 }

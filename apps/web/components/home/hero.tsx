@@ -27,7 +27,7 @@ export function Hero() {
             preload
             fetchPriority="high"
             sizes="(min-width: 640px) 55vw, 100vw"
-            className="object-cover object-[50%_15%] opacity-40 grayscale sm:opacity-75"
+            className="object-cover object-[50%_15%] opacity-45 grayscale sm:opacity-80"
           />
           <div className="absolute inset-0 bg-gradient-to-r from-background via-background/60 to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-transparent" />
@@ -35,7 +35,7 @@ export function Hero() {
 
         <Container className="flex min-h-[calc(100svh-6.25rem)] flex-col justify-end py-14 sm:py-16">
           <p className="font-mono text-xs text-muted-foreground uppercase">
-            {profile.fullName} / {site.role} / {profile.location}
+            {profile.fullName} / {site.role} / Antipolo City, PH
           </p>
           <h1 className="mt-6 max-w-5xl font-display text-[1.65rem] leading-[1.1] font-extrabold tracking-tight sm:text-6xl lg:text-[4.25rem]">
             <span className="sr-only">{site.headline}</span>
@@ -50,7 +50,7 @@ export function Hero() {
             </span>
           </h1>
           <div className="mt-10 flex flex-wrap items-end justify-between gap-8">
-            <p className="max-w-md text-muted-foreground text-pretty">{profile.summary[0]}</p>
+            <p className="max-w-md text-muted-foreground text-pretty">{site.heroIntro}</p>
             <div className="flex flex-wrap gap-4">
               <Magnetic>
                 <Link

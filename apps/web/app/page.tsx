@@ -47,9 +47,6 @@ export default async function HomePage() {
             <h2 id="lab-heading" className="font-display text-3xl font-extrabold sm:text-5xl">
               Try it live<span className="text-brand">.</span>
             </h2>
-            <p className="mt-3 max-w-xl text-muted-foreground">
-              Every demo calls a real, deployed backend and shows each request in a live console.
-            </p>
           </Reveal>
           <LabRows demos={skills} />
         </Container>
@@ -83,8 +80,7 @@ export default async function HomePage() {
           <ul className="mt-10 flex flex-wrap gap-3" aria-label="Awards">
             {awards.map((a) => (
               <li key={`${a.title}-${a.event}`} className="rounded-full border px-4 py-2 text-sm">
-                <span className="font-semibold">{a.title}</span>
-                <span className="text-muted-foreground"> · {a.event}</span>
+                <span className="font-semibold">{a.title}</span> · {a.event}
               </li>
             ))}
           </ul>

@@ -34,9 +34,6 @@ export function ProcessSteps({ stages }: { stages: ProcessStage[] }) {
         <h2 id="process-heading" className="font-display text-3xl font-extrabold sm:text-5xl">
           How I work
         </h2>
-        <p className="mt-3 text-muted-foreground">
-          Eight stages, from the first conversation to a monitored release.
-        </p>
         <p
           aria-hidden
           className="mt-6 hidden font-display text-[10rem] leading-none font-extrabold text-brand tabular-nums lg:block"
@@ -54,25 +51,19 @@ export function ProcessSteps({ stages }: { stages: ProcessStage[] }) {
             data-stage={i}
             data-testid="process-stage"
             className={cn(
-              'rounded-2xl border p-6 transition-[border-color,background-color] duration-300 sm:p-7',
-              active === i ? 'border-brand/70 bg-card' : 'border-border',
+              'group rounded-2xl border p-7 transition-colors duration-300',
+              active === i ? 'border-foreground bg-card' : 'is-dim border-border',
             )}
           >
-            <p className="font-mono text-xs text-muted-foreground">
-              STAGE {String(i + 1).padStart(2, '0')}
+            <p className="font-mono text-xs text-muted-foreground lg:hidden">
+              {String(i + 1).padStart(2, '0')}
             </p>
-            <h3 className="mt-1 font-display text-xl font-bold">{s.title}</h3>
-            <p className="mt-2 text-muted-foreground">{s.summary}</p>
-            <ul className="mt-4 flex flex-wrap gap-1.5" aria-label={`${s.title} deliverables`}>
-              {s.deliverables.map((d) => (
-                <li
-                  key={d}
-                  className="rounded-md bg-secondary px-2 py-0.5 font-mono text-[11px] text-secondary-foreground"
-                >
-                  {d}
-                </li>
-              ))}
-            </ul>
+            <h3 className="font-display text-xl font-semibold transition-colors group-[.is-dim]:text-foreground/65">
+              {s.title}
+            </h3>
+            <p className="mt-2 text-muted-foreground transition-colors group-[.is-dim]:text-muted-foreground/85">
+              {s.summary}
+            </p>
           </li>
         ))}
       </ol>

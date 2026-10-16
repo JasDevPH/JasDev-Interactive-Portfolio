@@ -32,13 +32,20 @@ export function CursorDot() {
     };
   }, [reduce, x, y]);
 
+  // While the dot is showing it stands in for the system cursor (see .has-cursor-dot in CSS).
+  useEffect(() => {
+    if (!enabled) return;
+    document.documentElement.classList.add('has-cursor-dot');
+    return () => document.documentElement.classList.remove('has-cursor-dot');
+  }, [enabled]);
+
   if (reduce || !enabled) return null;
   return (
     <motion.div
       aria-hidden
-      className="pointer-events-none fixed top-0 left-0 z-[90] rounded-full bg-primary/70 ring-2 ring-primary/30"
+      className="pointer-events-none fixed top-0 left-0 z-[90] rounded-full bg-primary/80 ring-2 ring-white/30"
       style={{ x, y, translateX: '-50%', translateY: '-50%' }}
-      animate={{ width: big ? 48 : 12, height: big ? 48 : 12, opacity: big ? 0.35 : 0.85 }}
+      animate={{ width: big ? 56 : 14, height: big ? 56 : 14 }}
       transition={{ type: 'spring', stiffness: 400, damping: 30 }}
     />
   );

@@ -5,8 +5,11 @@ import { Magnetic } from '@/components/motion/magnetic';
 import { Container } from '@/components/section';
 import { site } from '@/lib/site';
 
-/** Full-bleed call to action with a scrolling "Let's build it" strip. */
-export function ClosingBanner() {
+/**
+ * Full-bleed call to action with a scrolling "Let's build it" strip (prototype F). `resume`
+ * adds the résumé download next to the button (About page).
+ */
+export function ClosingBanner({ resume = false }: { resume?: boolean }) {
   return (
     <section
       aria-labelledby="cta-heading"
@@ -25,21 +28,22 @@ export function ClosingBanner() {
       </div>
       <Container className="mt-12 flex flex-wrap items-center justify-between gap-6">
         <p className="max-w-md font-medium">
-          Have a project or a role in mind? You&apos;ll get a confirmation right away and a personal
-          reply within 1–2 business days.
+          Confirmation right away. A personal reply within 1–2 business days.
         </p>
         <div className="flex flex-wrap items-center gap-4">
-          <a
-            href={site.links.resume}
-            download="Resume_Jay_Arnon_Sinahunon.pdf"
-            className="font-semibold underline-offset-4 hover:underline"
-          >
-            Download résumé
-          </a>
+          {resume && (
+            <a
+              href={site.links.resume}
+              download="Resume_Jay_Arnon_Sinahunon.pdf"
+              className="font-semibold underline-offset-4 hover:underline"
+            >
+              Download résumé
+            </a>
+          )}
           <Magnetic>
             <Link
               href="/contact"
-              className="inline-flex h-14 items-center gap-2 rounded-full bg-background px-9 text-lg font-semibold text-foreground"
+              className="inline-flex h-14 items-center gap-2 rounded-full bg-white px-9 text-lg font-semibold text-primary"
             >
               Get in touch <ArrowRight aria-hidden className="size-5" />
             </Link>

@@ -113,3 +113,11 @@
     transform: translateX(-50%);
   }
 }
+
+/* Home: the cursor dot replaces the system cursor on desktop, only while it is showing. */
+@media (min-width: 64rem) and (pointer: fine) {
+  .has-cursor-dot main,
+  .has-cursor-dot main * {
+    cursor: none;
+  }
+}

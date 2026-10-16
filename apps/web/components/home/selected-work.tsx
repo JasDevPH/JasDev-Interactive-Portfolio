@@ -122,10 +122,7 @@ export function SelectedWork({ projects, total }: { projects: Project[]; total: 
             </div>
             <div className="mt-5 flex items-start justify-between gap-6">
               <div>
-                <p className="font-mono text-xs text-muted-foreground uppercase">
-                  {p.category} · {p.year}
-                </p>
-                <h3 className="mt-1 font-display text-2xl font-bold">{p.title}</h3>
+                <h3 className="font-display text-2xl font-semibold">{p.title}</h3>
                 <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{p.summary}</p>
               </div>
               {p.metrics[0] && (
@@ -160,13 +157,13 @@ export function SelectedWork({ projects, total }: { projects: Project[]; total: 
                   {more === 1 ? 'more project' : 'more projects'}
                 </span>
               </p>
-              <span className="grid size-16 shrink-0 place-items-center rounded-full bg-background text-foreground transition-transform duration-300 group-hover:translate-x-1 group-hover:-rotate-45 sm:size-20">
+              <span className="grid size-16 shrink-0 place-items-center rounded-full bg-white text-primary transition-transform duration-300 group-hover:translate-x-1 group-hover:-rotate-45 sm:size-20">
                 <ArrowRight aria-hidden className="size-7" />
               </span>
             </div>
           </div>
           <div className="mt-5">
-            <h3 className="font-display text-2xl font-bold">View all projects</h3>
+            <h3 className="font-display text-2xl font-semibold">View all projects</h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Enterprise systems, client sites and AI tools, filterable by stack.
             </p>
