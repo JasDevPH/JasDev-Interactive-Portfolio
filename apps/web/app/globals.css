@@ -73,6 +73,18 @@
   }
   html {
     scroll-behavior: smooth;
+    /* Mobile browsers must not inflate text (Android font boosting). */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  /*
+   * Nothing may make the page wider than the screen on any device. `clip` (unlike `hidden`)
+   * does not create a scroll container, so the pinned/sticky sections keep working.
+   */
+  html,
+  body {
+    max-width: 100%;
+    overflow-x: clip;
   }
   body {
     @apply bg-background text-foreground antialiased;
