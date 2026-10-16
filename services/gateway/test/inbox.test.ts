@@ -50,29 +50,41 @@ function respond(c: Call): { status: number; body: unknown } {
     return { status: 200, body: { object: 'inbox_draft', id: 'dr-1' } };
   if (c.method === 'POST' && p === `/inboxes/${INBOX_ID}/drafts/dr-1/send`)
     return { status: 200, body: { id: 'em-sent' } };
-  if (c.method === 'GET' && p.startsWith(`/inboxes/${INBOX_ID}/threads?folder=`)) {
-    const folder = new URLSearchParams(p.split('?')[1]).get('folder');
-    const data =
-      folder === 'sent'
-        ? [thread()]
-        : folder === 'inbox'
-          ? [
-              thread({
-                id: 'thr-2',
-                subject: 'Question about a project',
-                from: `Grace Hopper <grace@example.test>`,
-                to: [INBOX],
-                email_count: 2,
-                read: false,
-                received_at: '2026-10-16T02:00:00.000Z',
-                folder: 'inbox',
-              }),
-            ]
-          : [];
+  if (c.method === 'GET' && p.startsWith(`/inboxes/${INBOX_ID}/threads?`)) {
+    // Like Resend: `folders` is comma-separated; an unknown `folder` param would be ignored.
+    const folders = (new URLSearchParams(p.split('?')[1]).get('folders') ?? 'inbox').split(',');
+    const data = [
+      ...(folders.includes('sent') ? [thread()] : []),
+      ...(folders.includes('inbox')
+        ? [
+            thread({
+              id: 'thr-2',
+              subject: 'Question about a project',
+              from: `Grace Hopper <grace@example.test>`,
+              to: [INBOX],
+              email_count: 2,
+              read: false,
+              received_at: '2026-10-16T02:00:00.000Z',
+              folder: 'inbox',
+            }),
+          ]
+        : []),
+    ];
     return { status: 200, body: { object: 'list', has_more: false, data } };
   }
   if (c.method === 'GET' && p === `/inboxes/${INBOX_ID}/threads/thr-1`)
-    return { status: 200, body: thread({ read: false }) };
+    // The real "Retrieve thread" answer: no participants, count or timestamps.
+    return {
+      status: 200,
+      body: {
+        object: 'inbox_thread',
+        id: 'thr-1',
+        subject: 'Thanks for reaching out',
+        folder: 'sent',
+        labels: [],
+        read: false,
+      },
+    };
   if (c.method === 'GET' && p === `/inboxes/${INBOX_ID}/threads/thr-1/emails`)
     return {
       status: 200,

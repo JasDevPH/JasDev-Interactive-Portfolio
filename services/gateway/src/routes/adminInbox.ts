@@ -126,34 +126,52 @@ export function adminInboxRouter({
   router.get('/admin/inbox', async (req, res) => {
     const { resend, email } = provider();
     const folder = InboxFolder.catch('inbox').parse(req.query.folder);
-    const sources = folder === 'inbox' ? ['inbox', 'sent'] : ['archive'];
-    const lists = await upstream(() =>
-      Promise.all(sources.map((f) => resend.listThreads(email.inboxId, f))),
-    );
-    const threads = lists
-      .flatMap((l) => l.data)
+    const folders = folder === 'inbox' ? ['inbox', 'sent'] : ['archive'];
+    const list = await upstream(() => resend.listThreads(email.inboxId, folders));
+    const threads = list.data
       .map((t) => toThread(t, email.inboxAddress))
       .sort((a, b) => (b.lastActivityAt ?? '').localeCompare(a.lastActivityAt ?? ''));
     res.setHeader('Cache-Control', 'no-store');
     res.json(threads);
   });
 
+  const sentAt = (e: ResendThreadEmail) => e.received_at ?? e.created_at ?? '';
+
+  /**
+   * One thread with its emails, oldest first. "Retrieve thread" only carries subject, folder
+   * and read state, so the participants, count and last activity come from the emails.
+   */
+  async function loadThread(resend: ResendClient, email: EmailConfig, id: string) {
+    const [raw, list] = await upstream(() =>
+      Promise.all([
+        resend.getThread(email.inboxId, id),
+        resend.listThreadEmails(email.inboxId, id),
+      ]),
+    );
+    const emails = [...list.data].sort((a, b) => sentAt(a).localeCompare(sentAt(b)));
+    const first = emails[0];
+    const last = emails.at(-1);
+    const summary: ResendThread = {
+      ...raw,
+      from: first?.from ?? raw.from ?? null,
+      to: first?.to ?? raw.to,
+      email_count: emails.length,
+      received_at: last ? sentAt(last) || null : (raw.received_at ?? null),
+    };
+    return { summary, emails };
+  }
+
   router.get('/admin/inbox/:threadId', async (req, res) => {
     const { resend, email } = provider();
     const id = ThreadId.safeParse(req.params.threadId);
     if (!id.success) throw new HttpError('VALIDATION_ERROR', 'threadId: invalid');
-    const [raw, emails] = await upstream(() =>
-      Promise.all([
-        resend.getThread(email.inboxId, id.data),
-        resend.listThreadEmails(email.inboxId, id.data),
-      ]),
-    );
+    const { summary, emails } = await loadThread(resend, email, id.data);
     // Opening a conversation marks it read, like any mail client.
-    if (!raw.read) {
+    if (!summary.read) {
       await upstream(() => resend.updateThread(email.inboxId, id.data, { read: true }));
-      raw.read = true;
+      summary.read = true;
     }
-    const thread = toThread(raw, email.inboxAddress);
+    const thread = toThread(summary, email.inboxAddress);
     const rows = thread.counterpart.email
       ? await db
           .select()
@@ -164,9 +182,7 @@ export function adminInboxRouter({
       : [];
     const body: InboxThreadDetail = {
       thread,
-      messages: emails.data
-        .map(toMessage)
-        .sort((a, b) => (a.sentAt ?? '').localeCompare(b.sentAt ?? '')),
+      messages: emails.map(toMessage),
       inquiries: rows.map((r) => ({
         id: r.id,
         name: r.name,
@@ -186,19 +202,12 @@ export function adminInboxRouter({
     if (!parsed.success) {
       throw new HttpError('VALIDATION_ERROR', `text: ${parsed.error.issues[0]?.message}`);
     }
-    const [raw, emails] = await upstream(() =>
-      Promise.all([
-        resend.getThread(email.inboxId, id.data),
-        resend.listThreadEmails(email.inboxId, id.data),
-      ]),
-    );
-    const thread = toThread(raw, email.inboxAddress);
+    const { summary, emails } = await loadThread(resend, email, id.data);
+    const thread = toThread(summary, email.inboxAddress);
     if (!thread.counterpart.email || thread.counterpart.email === email.inboxAddress) {
       throw new HttpError('VALIDATION_ERROR', 'This conversation has no recipient to reply to');
     }
-    const latest = [...emails.data].sort((a, b) =>
-      (b.received_at ?? b.created_at ?? '').localeCompare(a.received_at ?? a.created_at ?? ''),
-    )[0];
+    const latest = emails.at(-1);
     // Recipient set explicitly: replying to our own confirmation must reach the visitor.
     const sent = await upstream(() =>
       resend.sendFromInbox(email.inboxId, {

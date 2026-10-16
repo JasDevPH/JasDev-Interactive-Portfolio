@@ -132,11 +132,12 @@ export function createResendClient({ apiKey, apiUrl }: { apiKey: string; apiUrl:
       );
     },
 
-    listThreads: (inboxId: string, folder: string, limit = 50) =>
+    /** Threads in any of `folders` (Resend takes them comma-separated). */
+    listThreads: (inboxId: string, folders: string[], limit = 50) =>
       call(
         List(ResendThread),
         'GET',
-        `${inbox(inboxId)}/threads?folder=${encodeURIComponent(folder)}&limit=${limit}`,
+        `${inbox(inboxId)}/threads?folders=${folders.map(encodeURIComponent).join(',')}&limit=${limit}`,
       ),
 
     getThread: (inboxId: string, threadId: string) =>
