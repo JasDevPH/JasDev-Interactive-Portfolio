@@ -1,5 +1,5 @@
 /**
- * Jay's résumé content (source: Resume_Jay_Arnon_Sinahunon.pdf), used by the About, Home and
+ * Jay's résumé content (source: public/resume.pdf, October 2026 version), used by the About, Home and
  * Contact pages. Only the email and city are published; the phone and street address stay off
  * the pages.
  */
@@ -10,8 +10,8 @@ export const profile = {
   /** 4:5 head-to-chest studio portrait (800×1000), cropped from the original 1080×1512. */
   photo: '/portrait.jpg',
   summary: [
-    'Full-stack developer building scalable web and mobile applications with Next.js, React and TypeScript.',
-    'I design intuitive interfaces, architect back ends on PostgreSQL and MongoDB, and keep code clean and maintainable in monorepos. I enjoy integrating AI-driven features and keep sharpening my craft through high-impact, user-centered work.',
+    'Full-stack developer experienced in building scalable web and mobile applications with modern frameworks like Next.js, React and TypeScript.',
+    'Skilled in architecting efficient back-end infrastructure, implementing database optimizations, and integrating AI-driven solutions to deliver high-impact, user-centered platforms.',
   ],
   education: {
     degree: 'BS Information Technology',
@@ -44,15 +44,27 @@ export const experience: Experience[] = [
     type: 'Internship',
     period: 'Jan 2026 – Jun 2026',
     headline:
-      'Multi-tenant SaaS HRIS with Xendit onboarding, a RAG-powered AI mediator and AI analytics.',
+      'Multi-tenant SaaS HR platform: Xendit and AWS onboarding, query optimization, a RAG AI mediator and AI analytics.',
     points: [
       {
-        title: 'Multi-tenant SaaS HRIS',
-        text: 'Engineered a full-lifecycle HR platform with Next.js 16, React 19, Zustand, Express.js and MongoDB. Built secure onboarding flows with Xendit payments, and streamlined offboarding with centralized clearance and custom PDF generation (react-pdf).',
+        title: 'Multi-tenant SaaS HR platform',
+        text: 'Engineered a multi-tenant HR platform with Next.js, React, Zustand, Express.js and MongoDB: a streamlined, secure architecture for employee onboarding and data management.',
+      },
+      {
+        title: 'Database performance',
+        text: 'Implemented strategic indexing and query optimization on high-traffic collections, significantly cutting API response times and overall loading latency.',
+      },
+      {
+        title: 'Payments and cloud pipelines',
+        text: 'Integrated secure payment onboarding with Xendit alongside AWS S3 storage and SES email pipelines, for seamless digital transactions and automated cloud file delivery.',
+      },
+      {
+        title: 'Automated offboarding',
+        text: 'Streamlined offboarding with centralized clearance workflows and custom PDF generation (react-pdf), delivering clearance documents automatically and without errors.',
       },
       {
         title: 'RAG-powered AI mediation and chat',
-        text: 'Developed a multi-party dispute-resolution chat with a custom retrieval-augmented generation (RAG) AI mediator for context-aware payroll explanations, and integrated "Jin Bot", a persistent, deep-linkable AI assistant serving as the platform’s central help center.',
+        text: 'Developed a multi-party dispute-resolution chat with a custom retrieval-augmented generation (RAG) AI mediator, "Jin Bot", for context-aware payroll explanations and instant answers through a persistent help center.',
       },
       {
         title: 'AI-driven analytics dashboard',
@@ -66,6 +78,8 @@ export const experience: Experience[] = [
       'Express.js',
       'MongoDB',
       'Xendit',
+      'AWS S3',
+      'AWS SES',
       'react-pdf',
       'RAG',
     ],
@@ -122,6 +136,7 @@ export const experience: Experience[] = [
 ];
 
 export const awards = [
+  { title: 'Service Award', event: 'STI Service Award in Academic', date: 'Jul 2026' },
   {
     title: 'Champion',
     event: 'Tagisan ng Talino: Codefest, Cluster and Local Levels',
@@ -167,6 +182,7 @@ export const skillGroups = [
       'PostgreSQL (Neon)',
       'MongoDB',
       'Redis',
+      'Microservices architecture',
     ],
   },
   {
@@ -194,8 +210,9 @@ export const skillGroups = [
       'Vercel',
       'MongoDB Atlas',
       'Upstash',
-      'AWS',
+      'AWS (S3, SES)',
       'Huawei Cloud',
+      'CI/CD',
     ],
   },
   { label: 'Core', items: ['OOP', 'C#', 'eNSP network simulation'] },
