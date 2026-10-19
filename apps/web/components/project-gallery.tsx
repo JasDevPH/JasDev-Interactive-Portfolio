@@ -12,6 +12,8 @@ import {
   type PointerEvent,
 } from 'react';
 
+import { cn } from '@/lib/utils';
+
 /**
  * Screenshots of a project (16:10 desktop captures, see scripts/capture-projects.mjs).
  * The first one spans the full width. Clicking one opens a viewer (native <dialog>: focus is
@@ -23,6 +25,8 @@ export function ProjectGallery({ images }: { images: Project['images'] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [index, setIndex] = useState<number | null>(null);
   const swipeStart = useRef<number | null>(null);
+  // Screenshots already shown once (cached by the browser) skip the skeleton.
+  const [loaded, setLoaded] = useState<ReadonlySet<string>>(() => new Set());
   const count = images.length;
 
   const show = useCallback((i: number) => setIndex(((i % count) + count) % count), [count]);
@@ -139,14 +143,35 @@ export function ProjectGallery({ images }: { images: Project['images'] }) {
                 if (e.target === e.currentTarget) close();
               }}
             >
-              <div className="relative h-full w-full max-w-6xl">
+              <div className="relative h-full w-full max-w-6xl [container-type:size]">
+                {!loaded.has(current.src) && (
+                  // Loading skeleton in the screenshot's 16:10 shape, as large as it will render.
+                  <div
+                    role="status"
+                    aria-label="Loading screenshot"
+                    data-testid="gallery-skeleton"
+                    className="absolute inset-0 m-auto aspect-[16/10] overflow-hidden rounded-lg bg-white/[0.06] ring-1 ring-white/10"
+                    style={{ width: 'min(100%, calc(100cqh * 16 / 10))' }}
+                  >
+                    <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.08] to-transparent motion-safe:animate-[shimmer_1.4s_ease-in-out_infinite]" />
+                    <span className="absolute top-[6%] left-[5%] h-[5%] w-[22%] rounded bg-white/10" />
+                    <span className="absolute top-[18%] left-[5%] h-[9%] w-[35%] rounded bg-white/10" />
+                    <span className="absolute top-[34%] left-[5%] h-[40%] w-[58%] rounded-md bg-white/[0.07]" />
+                    <span className="absolute top-[34%] right-[5%] h-[52%] w-[26%] rounded-md bg-white/[0.07]" />
+                    <span className="sr-only">Loading screenshot…</span>
+                  </div>
+                )}
                 <Image
                   key={current.src}
                   src={current.src}
                   alt={current.alt}
                   fill
                   sizes="(min-width: 1280px) 72rem, 100vw"
-                  className="object-contain"
+                  onLoad={() => setLoaded((prev) => new Set(prev).add(current.src))}
+                  className={cn(
+                    'object-contain transition-opacity duration-300',
+                    loaded.has(current.src) ? 'opacity-100' : 'opacity-0',
+                  )}
                 />
               </div>
 

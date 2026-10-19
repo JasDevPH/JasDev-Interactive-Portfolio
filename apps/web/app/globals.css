@@ -126,6 +126,16 @@
   }
 }
 
+/* Loading skeletons: a soft highlight sweeping left to right (motion-safe only). */
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
 /* Home: the cursor dot replaces the system cursor on desktop, only while it is showing. */
 @media (min-width: 64rem) and (pointer: fine) {
   .has-cursor-dot main,

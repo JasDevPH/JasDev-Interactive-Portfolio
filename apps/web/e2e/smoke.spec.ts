@@ -132,6 +132,24 @@ test.describe('case study', () => {
     await expect(thumbs.nth(1)).toBeFocused(); // focus returns to the thumbnail
   });
 
+  test('the viewer shows a skeleton until the screenshot has loaded', async ({ page }) => {
+    await page.goto('/projects/cortex-path');
+    // Hold the full-size image back so the loading state is observable.
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    await page.route(/\/_next\/image\?.*w=(1080|1200|1920|2048|3840)/, async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.getByTestId('gallery-thumb').nth(1).click();
+    const skeleton = page.getByTestId('gallery-skeleton');
+    await expect(skeleton).toBeVisible();
+    await expect(skeleton).toHaveAccessibleName(/Loading screenshot/);
+    release();
+    await expect(skeleton).toBeHidden();
+    await expect(page.getByTestId('gallery-viewer').getByRole('img')).toBeVisible();
+  });
+
   test('unknown project returns the 404 page', async ({ page }) => {
     const res = await page.goto('/projects/does-not-exist');
     expect(res?.status()).toBe(404);
