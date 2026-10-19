@@ -150,6 +150,28 @@ test.describe('case study', () => {
     await expect(page.getByTestId('gallery-viewer').getByRole('img')).toBeVisible();
   });
 
+  test('the viewer shows phone captures on phones, desktop captures elsewhere', async ({
+    browser,
+  }) => {
+    const shownSrc = async (width: number, slug: string) => {
+      const page = await browser.newPage({ viewport: { width, height: 844 } });
+      await page.goto(`/projects/${slug}`);
+      await page.getByTestId('gallery-thumb').first().click();
+      const img = page.getByTestId('gallery-viewer').getByRole('img');
+      await expect(img).toBeVisible();
+      await expect(page.getByTestId('gallery-skeleton')).toBeHidden();
+      const src = await img.evaluate((el) =>
+        decodeURIComponent((el as HTMLImageElement).currentSrc),
+      );
+      await page.close();
+      return src;
+    };
+    expect(await shownSrc(390, 'cortex-path')).toContain('-mobile.jpg');
+    expect(await shownSrc(1280, 'cortex-path')).not.toContain('-mobile.jpg');
+    // JEG Payroll's signed-in screens have no phone capture: desktop on every screen.
+    expect(await shownSrc(390, 'payroll-attendance-system')).not.toContain('-mobile.jpg');
+  });
+
   test('unknown project returns the 404 page', async ({ page }) => {
     const res = await page.goto('/projects/does-not-exist');
     expect(res?.status()).toBe(404);

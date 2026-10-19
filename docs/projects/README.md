@@ -31,6 +31,10 @@ node scripts/capture-projects.mjs              # all projects
 node scripts/capture-projects.mjs leave-tracker   # one project
 ```
 
+The script also regenerates `apps/web/lib/phone-shots.ts`, the list of screenshots that have a phone
+capture; the screenshot viewer shows those on phones (run `node scripts/phone-shots.mjs` after
+adding screenshots by hand).
+
 No accounts are created on the live apps. The signed-in screens of JEG Payroll and Leave
 Tracker were captured once from local runs on fictional demo data, as described in their
 write-ups. LendLite publishes demo accounts, so its signed-in screens are captured from the live

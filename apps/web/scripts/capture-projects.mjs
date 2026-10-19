@@ -15,6 +15,8 @@ import path from 'node:path';
 
 import { chromium, devices } from '@playwright/test';
 
+import { writePhoneShots } from './phone-shots.mjs';
+
 const PUBLIC_DIR = path.resolve(import.meta.dirname, '..', 'public', 'projects');
 const DOCS_DIR = path.resolve(import.meta.dirname, '..', '..', '..', 'docs', 'projects');
 
@@ -174,3 +176,4 @@ try {
 } finally {
   await browser.close();
 }
+console.log(`lib/phone-shots.ts: ${writePhoneShots()} screenshots with a phone version`);

@@ -2,7 +2,7 @@
 
 import type { Project } from '@jasdev/contracts';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import Image from 'next/image';
+import Image, { getImageProps } from 'next/image';
 import {
   useCallback,
   useEffect,
@@ -12,6 +12,7 @@ import {
   type PointerEvent,
 } from 'react';
 
+import { phoneShots } from '@/lib/phone-shots';
 import { cn } from '@/lib/utils';
 
 /**
@@ -145,13 +146,18 @@ export function ProjectGallery({ images }: { images: Project['images'] }) {
             >
               <div className="relative h-full w-full max-w-6xl [container-type:size]">
                 {!loaded.has(current.src) && (
-                  // Loading skeleton in the screenshot's 16:10 shape, as large as it will render.
+                  // Loading skeleton in the screenshot's shape (portrait phone capture on small
+                  // screens when there is one, 16:10 otherwise), as large as it will render.
                   <div
                     role="status"
                     aria-label="Loading screenshot"
                     data-testid="gallery-skeleton"
-                    className="absolute inset-0 m-auto aspect-[16/10] overflow-hidden rounded-lg bg-white/[0.06] ring-1 ring-white/10"
-                    style={{ width: 'min(100%, calc(100cqh * 16 / 10))' }}
+                    className={cn(
+                      'absolute inset-0 m-auto aspect-[var(--shot-ratio)] w-[min(100%,calc(100cqh*var(--shot-ratio)))] overflow-hidden rounded-lg bg-white/[0.06] ring-1 ring-white/10',
+                      phoneShots.has(current.src)
+                        ? '[--shot-ratio:0.5873] sm:[--shot-ratio:1.6]'
+                        : '[--shot-ratio:1.6]',
+                    )}
                   >
                     <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/[0.08] to-transparent motion-safe:animate-[shimmer_1.4s_ease-in-out_infinite]" />
                     <span className="absolute top-[6%] left-[5%] h-[5%] w-[22%] rounded bg-white/10" />
@@ -161,17 +167,12 @@ export function ProjectGallery({ images }: { images: Project['images'] }) {
                     <span className="sr-only">Loading screenshot…</span>
                   </div>
                 )}
-                <Image
+                <ViewerImage
                   key={current.src}
                   src={current.src}
                   alt={current.alt}
-                  fill
-                  sizes="(min-width: 1280px) 72rem, 100vw"
+                  visible={loaded.has(current.src)}
                   onLoad={() => setLoaded((prev) => new Set(prev).add(current.src))}
-                  className={cn(
-                    'object-contain transition-opacity duration-300',
-                    loaded.has(current.src) ? 'opacity-100' : 'opacity-0',
-                  )}
                 />
               </div>
 
@@ -204,5 +205,47 @@ export function ProjectGallery({ images }: { images: Project['images'] }) {
         )}
       </dialog>
     </>
+  );
+}
+
+/** Phone capture (<name>-mobile.jpg, portrait) on screens under 640px when one exists. */
+const PHONE_QUERY = '(max-width: 639px)';
+
+function ViewerImage({
+  src,
+  alt,
+  visible,
+  onLoad,
+}: {
+  src: string;
+  alt: string;
+  visible: boolean;
+  onLoad: () => void;
+}) {
+  const className = cn(
+    'object-contain transition-opacity duration-300',
+    visible ? 'opacity-100' : 'opacity-0',
+  );
+  const desktop = getImageProps({
+    src,
+    alt,
+    fill: true,
+    sizes: '(min-width: 1280px) 72rem, 100vw',
+  }).props;
+  if (!phoneShots.has(src)) {
+    // eslint-disable-next-line @next/next/no-img-element -- props come from getImageProps
+    return <img {...desktop} alt={alt} onLoad={onLoad} className={className} />;
+  }
+  const phone = getImageProps({
+    src: src.replace(/\.jpg$/, '-mobile.jpg'),
+    alt,
+    fill: true,
+    sizes: '100vw',
+  }).props;
+  return (
+    <picture>
+      <source media={PHONE_QUERY} srcSet={phone.srcSet} sizes={phone.sizes} />
+      <img {...desktop} alt={alt} onLoad={onLoad} className={className} />
+    </picture>
   );
 }
