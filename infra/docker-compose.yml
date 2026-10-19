@@ -10,7 +10,7 @@ x-hardening: &hardening
 services:
   postgres:
     <<: *hardening
-    image: postgres:16.15-alpine
+    image: postgres:18.6-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -35,7 +35,7 @@ services:
 
   mongo:
     <<: *hardening
-    image: mongo:7.0.43
+    image: mongo:9.0.2
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?set MONGO_INITDB_ROOT_USERNAME in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?set MONGO_INITDB_ROOT_PASSWORD in .env}
@@ -57,7 +57,7 @@ services:
 
   redis:
     <<: *hardening
-    image: redis:7.4.11-alpine
+    image: redis:8.10.2-alpine
     environment:
       # redis-cli reads this, so the healthcheck never puts the password on argv.
       REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
