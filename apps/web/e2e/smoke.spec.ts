@@ -106,6 +106,32 @@ test.describe('case study', () => {
     await expect(page.getByRole('heading', { name: 'Tech stack' })).toBeVisible();
   });
 
+  test('screenshots open in an in-page viewer with arrows, keys and close', async ({ page }) => {
+    await page.goto('/projects/cortex-path');
+    const thumbs = page.getByTestId('gallery-thumb');
+    const count = await thumbs.count();
+    expect(count).toBeGreaterThan(1);
+    const url = page.url();
+    await thumbs.nth(0).click();
+    const viewer = page.getByTestId('gallery-viewer');
+    await expect(viewer).toBeVisible();
+    await expect(page).toHaveURL(url); // no navigation, no new tab
+    await expect(viewer).toContainText(`1 / ${count}`);
+    await page.getByTestId('gallery-next').click();
+    await expect(viewer).toContainText(`2 / ${count}`);
+    await page.keyboard.press('ArrowLeft');
+    await expect(viewer).toContainText(`1 / ${count}`);
+    await page.getByTestId('gallery-prev').click(); // wraps to the last one
+    await expect(viewer).toContainText(`${count} / ${count}`);
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await thumbs.nth(1).click();
+    await expect(viewer).toContainText(`2 / ${count}`);
+    await page.getByTestId('gallery-close').click();
+    await expect(viewer).toBeHidden();
+    await expect(thumbs.nth(1)).toBeFocused(); // focus returns to the thumbnail
+  });
+
   test('unknown project returns the 404 page', async ({ page }) => {
     const res = await page.goto('/projects/does-not-exist');
     expect(res?.status()).toBe(404);
