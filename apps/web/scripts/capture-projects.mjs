@@ -7,7 +7,9 @@
 //   <page>.jpg          1440x900 desktop viewport (used in the site's gallery)
 //   <page>-mobile.jpg   390x844 phone viewport (2x)
 // and a full-page desktop capture for the write-ups under docs/projects/<slug>/<page>-full.jpg.
-// Only public, signed-out pages are captured: no accounts are created on the live apps.
+// Public pages are captured signed out. A project that publishes demo accounts (LendLite) is
+// also captured signed in with those accounts, read-only: pages are only viewed, no form that
+// changes data is submitted, and no accounts are created on the live apps.
 import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 
@@ -16,7 +18,7 @@ import { chromium, devices } from '@playwright/test';
 const PUBLIC_DIR = path.resolve(import.meta.dirname, '..', 'public', 'projects');
 const DOCS_DIR = path.resolve(import.meta.dirname, '..', '..', '..', 'docs', 'projects');
 
-/** @type {{slug: string, base: string, pages: {name: string, path: string, before?: (page: import('@playwright/test').Page) => Promise<void>, action?: (page: import('@playwright/test').Page) => Promise<void>}[]}[]} */
+/** @type {{slug: string, base: string, demo?: Record<string, {email: string, password: string}>, pages: {name: string, path: string, as?: string, action?: (page: import('@playwright/test').Page) => Promise<void>}[]}[]} */
 const PROJECTS = [
   {
     slug: 'cortex-path',
@@ -58,7 +60,58 @@ const PROJECTS = [
       { name: 'register', path: '/register' },
     ],
   },
+  {
+    slug: 'lendlite',
+    base: 'https://web-production-a5b6c.up.railway.app',
+    // Published in the project's README for visitors to try the demo.
+    demo: {
+      customer: { email: 'customer@lendlite.dev', password: 'Customer1234' },
+      admin: { email: 'admin@lendlite.dev', password: 'Admin1234' },
+    },
+    pages: [
+      { name: 'landing', path: '/' },
+      { name: 'login', path: '/login' },
+      { name: 'dashboard', path: '/dashboard', as: 'customer' },
+      {
+        name: 'schedule',
+        path: '/applications/9f18eacb-cda0-4135-95be-1fca4f198eb2',
+        as: 'customer',
+      },
+      { name: 'apply', path: '/applications/new', as: 'customer' },
+      { name: 'admin-queue', path: '/admin', as: 'admin' },
+      {
+        name: 'admin-review',
+        path: '/admin/applications/9f18eacb-cda0-4135-95be-1fca4f198eb2',
+        as: 'admin',
+      },
+    ],
+  },
 ];
+
+/** Signed-in browser state per project role, created once (login endpoints are rate limited). */
+const sessions = new Map();
+async function sessionFor(browser, project, role) {
+  const key = `${project.slug}:${role}`;
+  if (sessions.has(key)) return sessions.get(key);
+  const creds = project.demo?.[role];
+  if (!creds) throw new Error(`${project.slug}: no demo account for role "${role}"`);
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  // Wait for hydration, or the form submits natively before the app handles it.
+  await page.goto(new URL('/login', project.base).toString(), {
+    waitUntil: 'networkidle',
+    timeout: 90_000,
+  });
+  await page.waitForTimeout(1500);
+  await page.getByLabel(/email/i).fill(creds.email);
+  await page.locator('input[type="password"]').fill(creds.password);
+  await page.getByRole('button', { name: /^(sign in|log in|login)/i }).click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 60_000 });
+  const state = await ctx.storageState();
+  await ctx.close();
+  sessions.set(key, state);
+  return state;
+}
 
 // Black Fox shows a promo pop-up once per session; mark it as seen so it does not cover the page.
 const INIT_SCRIPT = `try { sessionStorage.setItem('blackfox-promo-seen', '1'); } catch {}`;
@@ -82,7 +135,12 @@ async function capture(browser, project, pg) {
     { suffix: '-mobile', options: { ...devices['iPhone 13'] }, full: false },
   ];
   for (const shot of shots) {
-    const ctx = await browser.newContext({ ...shot.options, reducedMotion: 'reduce' });
+    const storageState = pg.as ? await sessionFor(browser, project, pg.as) : undefined;
+    const ctx = await browser.newContext({
+      ...shot.options,
+      reducedMotion: 'reduce',
+      ...(storageState ? { storageState } : {}),
+    });
     await ctx.addInitScript(INIT_SCRIPT);
     const page = await ctx.newPage();
     // One retry: a cold start or a network blip should not abort the whole run.

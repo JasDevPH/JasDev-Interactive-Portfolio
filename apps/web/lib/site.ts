@@ -26,9 +26,15 @@ export const site = {
 
 /**
  * Case studies shown large on the home page and at the top of Work, in order (redesign brief
- * Q21; Leave Tracker replaced Black Fox Inspection on 2026-10-16).
+ * Q21; Leave Tracker replaced Black Fox Inspection on 2026-10-16; LendLite added first on
+ * 2026-10-19).
  */
-export const homeFeatured = ['leave-tracker', 'payroll-attendance-system', 'cortex-path'] as const;
+export const homeFeatured = [
+  'lendlite',
+  'leave-tracker',
+  'payroll-attendance-system',
+  'cortex-path',
+] as const;
 
 /** Main navigation. Contact is the header's call-to-action button, not a link here. */
 export const nav = [

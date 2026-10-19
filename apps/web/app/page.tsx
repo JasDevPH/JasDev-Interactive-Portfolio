@@ -23,9 +23,10 @@ export const revalidate = 60;
 export default async function HomePage() {
   const { data: projects, ok } = await getProjects();
   if (!ok) await avoidEmptyPrerender();
-  // The brief's three case studies in order; fall back to any featured ones if renamed.
+  // The chosen case studies in order (lib/site.ts); fall back to any featured ones if renamed.
   const chosen = homeFeatured.flatMap((slug) => projects.filter((p) => p.slug === slug));
-  const featured = chosen.length > 0 ? chosen : projects.filter((p) => p.featured).slice(0, 3);
+  const featured =
+    chosen.length > 0 ? chosen : projects.filter((p) => p.featured).slice(0, homeFeatured.length);
 
   return (
     <>

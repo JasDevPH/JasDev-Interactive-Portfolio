@@ -1,5 +1,150 @@
 [
   {
+    "title": "LendLite",
+    "slug": "lendlite",
+    "summary": "Mini digital lending platform: customers apply for a personal loan, upload documents and track the decision; admins review, approve or decline, and approval generates the repayment schedule. Built to fintech standards: integer-cent money, an audited status machine, atomic approvals, idempotent submits and private document storage.",
+    "role": "Full-stack developer",
+    "stack": [
+      "Next.js 16",
+      "React 19",
+      "TypeScript",
+      "Tailwind CSS 4",
+      "Node.js",
+      "Express",
+      "PostgreSQL",
+      "Prisma",
+      "Zod",
+      "JWT",
+      "bcrypt",
+      "Multer",
+      "Cloudinary",
+      "pino",
+      "Jest",
+      "Supertest",
+      "Docker",
+      "GitHub Actions",
+      "Railway"
+    ],
+    "category": "enterprise",
+    "highlights": [
+      "Money stored as integer cents and rates as basis points (12.50% is 1250), so no amount is ever off by a floating-point fraction.",
+      "Loan status machine (draft, submitted, under review, approved or rejected) enforced in the service layer; invalid moves return 409 and every transition writes an audit row.",
+      "Approval is one database transaction: status, every repayment row and the audit entry commit together, and a conditional update means two admins deciding at once cannot both win.",
+      "Idempotent submit with an Idempotency-Key header: a retried request returns the original result, and reusing a key on another application is rejected.",
+      "Pure amortization engine where the last instalment absorbs rounding, so the final balance is exactly $0.00.",
+      "Private documents on Cloudinary behind the API: ownership checked, 60-second signed links, and uploads verified by MIME type, extension and magic bytes.",
+      "404 instead of 403 for other users' applications, so IDs cannot be probed; admin stats use a parameterized raw-SQL GROUP BY.",
+      "89 Jest + Supertest tests against a real Postgres; CI runs typecheck, tests, build, npm audit and a fresh-clone Docker Compose smoke test, and Railway deploys only after CI passes."
+    ],
+    "metrics": [
+      {
+        "label": "Backend tests on a real database",
+        "value": "89"
+      },
+      {
+        "label": "Final balance after rounding",
+        "value": "$0.00"
+      },
+      {
+        "label": "CI jobs gating each deploy",
+        "value": "3"
+      },
+      {
+        "label": "Loan statuses, all audited",
+        "value": "5"
+      }
+    ],
+    "links": {
+      "live": "https://web-production-a5b6c.up.railway.app",
+      "repo": "https://github.com/JasDevPH/lendlite"
+    },
+    "images": [
+      {
+        "src": "/projects/lendlite/landing.jpg",
+        "alt": "Landing page with the live repayment calculator"
+      },
+      {
+        "src": "/projects/lendlite/schedule.jpg",
+        "alt": "Approved loan: rate, monthly payment and the full repayment schedule, with the application timeline (demo data)"
+      },
+      {
+        "src": "/projects/lendlite/admin-review.jpg",
+        "alt": "Admin review: affordability snapshot, decision and repayment schedule (demo data)"
+      },
+      {
+        "src": "/projects/lendlite/admin-queue.jpg",
+        "alt": "Admin review queue with pipeline stats and filters (demo data)"
+      },
+      {
+        "src": "/projects/lendlite/dashboard.jpg",
+        "alt": "Customer dashboard with application status (demo data)"
+      },
+      {
+        "src": "/projects/lendlite/apply.jpg",
+        "alt": "Four-step loan application wizard"
+      }
+    ],
+    "featured": true,
+    "year": 2026,
+    "problem": "Lending software fails in the details: floating-point money that drifts by a cent, two reviewers approving the same loan, a mobile retry that submits an application twice, or identity documents left on a public URL. A demo-grade CRUD app ignores all of these.",
+    "solution": "A layered Express API (routes, thin controllers, services, Prisma) with Zod on every input. Money is integer cents, the loan lifecycle is a status machine with an audit trail, approvals and their repayment schedules commit in one transaction, submits are idempotent, and documents are stored privately and streamed through the API after an ownership check. A Next.js front end adds a live repayment calculator, a four-step application wizard, CSV schedule export and an admin dashboard. 89 tests run against a real Postgres, and CI gates every Railway deploy.",
+    "architecture": [
+      {
+        "layer": "Frontend",
+        "tech": [
+          "Next.js 16",
+          "React 19",
+          "Tailwind CSS 4",
+          "URL-driven wizard and filters"
+        ]
+      },
+      {
+        "layer": "API",
+        "tech": [
+          "Express",
+          "Zod",
+          "JWT + bcrypt",
+          "helmet",
+          "rate limiting"
+        ]
+      },
+      {
+        "layer": "Domain",
+        "tech": [
+          "Status machine",
+          "Amortization engine",
+          "Audit log",
+          "Idempotency"
+        ]
+      },
+      {
+        "layer": "Data",
+        "tech": [
+          "PostgreSQL",
+          "Prisma",
+          "raw SQL stats"
+        ]
+      },
+      {
+        "layer": "Files",
+        "tech": [
+          "Multer",
+          "Cloudinary (private)",
+          "magic-byte checks"
+        ]
+      },
+      {
+        "layer": "Delivery",
+        "tech": [
+          "Jest + Supertest",
+          "Docker",
+          "GitHub Actions",
+          "Railway"
+        ]
+      }
+    ]
+  },
+  {
     "title": "CortexPath",
     "slug": "cortex-path",
     "summary": "AI codebase-intelligence platform: point it at a local project and it ingests every file, writes plain-English logic summaries, maps the dependency graph with a \"blast radius\" view, and lets you chat with the whole codebase through retrieval-augmented generation.",
@@ -71,27 +216,51 @@
     "architecture": [
       {
         "layer": "Web",
-        "tech": ["Next.js 16", "React 19", "React Flow", "TanStack Query", "Tailwind CSS 4"]
+        "tech": [
+          "Next.js 16",
+          "React 19",
+          "React Flow",
+          "TanStack Query",
+          "Tailwind CSS 4"
+        ]
       },
       {
         "layer": "Mobile",
-        "tech": ["Expo", "React Native", "NativeWind"]
+        "tech": [
+          "Expo",
+          "React Native",
+          "NativeWind"
+        ]
       },
       {
         "layer": "API",
-        "tech": ["Next.js route handlers", "Better Auth", "ts-morph"]
+        "tech": [
+          "Next.js route handlers",
+          "Better Auth",
+          "ts-morph"
+        ]
       },
       {
         "layer": "AI",
-        "tech": ["Vercel AI SDK", "Groq", "Transformers.js"]
+        "tech": [
+          "Vercel AI SDK",
+          "Groq",
+          "Transformers.js"
+        ]
       },
       {
         "layer": "Data",
-        "tech": ["PostgreSQL", "pgvector", "Prisma"]
+        "tech": [
+          "PostgreSQL",
+          "pgvector",
+          "Prisma"
+        ]
       },
       {
         "layer": "Hosting",
-        "tech": ["Railway"]
+        "tech": [
+          "Railway"
+        ]
       }
     ]
   },
@@ -169,19 +338,31 @@
     "architecture": [
       {
         "layer": "UI",
-        "tech": ["React 19", "Tailwind CSS 4", "Lucide"]
+        "tech": [
+          "React 19",
+          "Tailwind CSS 4",
+          "Lucide"
+        ]
       },
       {
         "layer": "App",
-        "tech": ["Next.js 16 App Router", "TypeScript"]
+        "tech": [
+          "Next.js 16 App Router",
+          "TypeScript"
+        ]
       },
       {
         "layer": "Data (planned)",
-        "tech": ["Prisma"]
+        "tech": [
+          "Prisma"
+        ]
       },
       {
         "layer": "Hosting",
-        "tech": ["Vercel", "Speed Insights"]
+        "tech": [
+          "Vercel",
+          "Speed Insights"
+        ]
       }
     ]
   },
@@ -284,27 +465,46 @@
     "architecture": [
       {
         "layer": "UI",
-        "tech": ["React 19", "Tailwind CSS 4", "react-window"]
+        "tech": [
+          "React 19",
+          "Tailwind CSS 4",
+          "react-window"
+        ]
       },
       {
         "layer": "State",
-        "tech": ["Redux Toolkit", "TanStack Query"]
+        "tech": [
+          "Redux Toolkit",
+          "TanStack Query"
+        ]
       },
       {
         "layer": "API",
-        "tech": ["Next.js 15 route handlers", "JWT", "bcrypt"]
+        "tech": [
+          "Next.js 15 route handlers",
+          "JWT",
+          "bcrypt"
+        ]
       },
       {
         "layer": "Documents",
-        "tech": ["jsPDF", "ExcelJS"]
+        "tech": [
+          "jsPDF",
+          "ExcelJS"
+        ]
       },
       {
         "layer": "Data",
-        "tech": ["PostgreSQL", "Prisma"]
+        "tech": [
+          "PostgreSQL",
+          "Prisma"
+        ]
       },
       {
         "layer": "Hosting",
-        "tech": ["Vercel (Singapore)"]
+        "tech": [
+          "Vercel (Singapore)"
+        ]
       }
     ]
   },
@@ -391,27 +591,54 @@
     "architecture": [
       {
         "layer": "Frontend",
-        "tech": ["Next.js 16", "React 19", "shadcn/ui", "TanStack Query", "Zod"]
+        "tech": [
+          "Next.js 16",
+          "React 19",
+          "shadcn/ui",
+          "TanStack Query",
+          "Zod"
+        ]
       },
       {
         "layer": "BFF",
-        "tech": ["Next.js route handlers", "httpOnly session cookie"]
+        "tech": [
+          "Next.js route handlers",
+          "httpOnly session cookie"
+        ]
       },
       {
         "layer": "API",
-        "tech": ["Go", "chi", "JWT", "rate limiting"]
+        "tech": [
+          "Go",
+          "chi",
+          "JWT",
+          "rate limiting"
+        ]
       },
       {
         "layer": "Data",
-        "tech": ["PostgreSQL", "pgx", "golang-migrate"]
+        "tech": [
+          "PostgreSQL",
+          "pgx",
+          "golang-migrate"
+        ]
       },
       {
         "layer": "Quality",
-        "tech": ["Go race tests", "Vitest", "Playwright", "GitHub Actions", "govulncheck"]
+        "tech": [
+          "Go race tests",
+          "Vitest",
+          "Playwright",
+          "GitHub Actions",
+          "govulncheck"
+        ]
       },
       {
         "layer": "Hosting",
-        "tech": ["Docker", "Railway"]
+        "tech": [
+          "Docker",
+          "Railway"
+        ]
       }
     ]
   }
