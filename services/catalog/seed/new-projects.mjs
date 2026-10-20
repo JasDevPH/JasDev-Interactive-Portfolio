@@ -316,6 +316,99 @@ const projects = [
     ],
   },
   {
+    title: 'JEG Employee & Kiosk Apps',
+    slug: 'jeg-mobile-apps',
+    summary:
+      "Two React Native apps for JEG Ventures' payroll platform: an employee app that generates signed, 30-second attendance QR codes (even offline) and shows payslips and leave, and a branch kiosk app that scans those codes to record time in, breaks and time out.",
+    role: 'Mobile & full-stack developer',
+    stack: [
+      'React Native',
+      'Expo SDK 54',
+      'TypeScript',
+      'React Navigation',
+      'expo-camera',
+      'expo-crypto',
+      'expo-secure-store',
+      'expo-screen-capture',
+      'AsyncStorage',
+      'react-native-qrcode-svg',
+      'EAS Build',
+      'Next.js API',
+    ],
+    category: 'mobile',
+    highlights: [
+      'Offline attendance QR: the phone syncs hourly signing keys, then builds each code itself as a SHA-256 signature over the payload, so employees can clock in with no signal.',
+      'Each QR carries the employee, a device key, the action, a random nonce and a 30-second expiry, so a screenshot or a replayed code is useless.',
+      'Screenshots are blocked while a QR code is on screen (expo-screen-capture), and the session token and device key live in the OS keychain (expo-secure-store).',
+      'Device binding: an account signs in on one registered phone; a different device is refused until an admin resets the binding, and password reset verifies the bound device.',
+      'Branch kiosk: only a store manager, HR, CEO or admin can configure a tablet, a store manager only for their own branch, and the kiosk then runs on its own scoped token.',
+      'Scans give instant feedback with haptics and reset for the next person; if the network drops, scans are queued on the device and synced later.',
+      'Employee self-service: payslips with SSS, PhilHealth and Pag-IBIG breakdowns and a shareable PDF, leave balance, and leave requests with status.',
+      'Both apps share the JEG payroll platform API, so attendance flows straight into payroll.',
+    ],
+    metrics: [
+      { label: 'Apps (employee + branch kiosk)', value: '2' },
+      { label: 'QR code lifetime', value: '30 s' },
+      { label: 'Signing key rotation', value: 'Hourly' },
+      { label: 'Attendance actions', value: '4' },
+    ],
+    links: {},
+    images: [
+      img(
+        'jeg-mobile-apps',
+        'attendance-qr',
+        'Employee app: signed Time In QR code with its 30-second countdown (fictional demo data)',
+      ),
+      img(
+        'jeg-mobile-apps',
+        'scan-success',
+        'Kiosk app: scan recorded, with the employee and action confirmed (fictional demo data)',
+      ),
+      img(
+        'jeg-mobile-apps',
+        'attendance',
+        'Employee app: quick actions for time in, breaks and time out, offline-ready (fictional demo data)',
+      ),
+      img('jeg-mobile-apps', 'scanner', 'Kiosk app: branch scanner ready for the next employee'),
+      img(
+        'jeg-mobile-apps',
+        'payslips',
+        'Employee app: payslips with net, gross and deductions per cut-off (fictional demo data)',
+      ),
+      img(
+        'jeg-mobile-apps',
+        'leaves',
+        'Employee app: leave balance and leave requests (fictional demo data)',
+      ),
+      img(
+        'jeg-mobile-apps',
+        'branch-setup',
+        "Kiosk app: manager setup, limited to the manager's own branch (fictional demo data)",
+      ),
+      img('jeg-mobile-apps', 'login', 'Employee app: sign-in with device binding'),
+    ],
+    featured: true,
+    year: 2025,
+    problem:
+      'A multi-branch food-kiosk business needs reliable time records from crews at many small stalls, often with weak mobile data. Paper logs and shared PINs invite buddy punching, and a static QR code can simply be photographed and reused.',
+    solution:
+      "An employee app that turns the phone into a signed, short-lived badge: it syncs hourly keys while online, then signs each Time In, break or Time Out code locally, bound to the employee's registered device, with a nonce and a 30-second expiry, and blocks screenshots while it shows. A kiosk app at each branch, set up by a manager for that branch only, scans the codes, confirms instantly and queues scans offline. Both apps feed the JEG payroll platform, which also gives employees their payslips and leave on the same phone.",
+    architecture: [
+      {
+        layer: 'Employee app',
+        tech: ['React Native', 'Expo', 'React Navigation', 'react-native-qrcode-svg'],
+      },
+      { layer: 'Kiosk app', tech: ['React Native', 'Expo', 'expo-camera QR scanning', 'haptics'] },
+      {
+        layer: 'Security',
+        tech: ['SHA-256 signed QR', 'device binding', 'expo-secure-store', 'screen-capture block'],
+      },
+      { layer: 'Offline', tech: ['hourly key sync', 'AsyncStorage', 'offline scan queue'] },
+      { layer: 'Backend', tech: ['JEG payroll platform API (Next.js)', 'PostgreSQL'] },
+      { layer: 'Delivery', tech: ['EAS Build (internal distribution)'] },
+    ],
+  },
+  {
     title: 'Leave Tracker',
     slug: 'leave-tracker',
     summary:
