@@ -533,7 +533,7 @@
       "Each QR carries the employee, a device key, the action, a random nonce and a 30-second expiry, so a screenshot or a replayed code is useless.",
       "Screenshots are blocked while a QR code is on screen (expo-screen-capture), and the session token and device key live in the OS keychain (expo-secure-store).",
       "Device binding: an account signs in on one registered phone; a different device is refused until an admin resets the binding, and password reset verifies the bound device.",
-      "Branch kiosk: only a store manager, HR, CEO or admin can configure a tablet, a store manager only for their own branch, and the kiosk then runs on its own scoped token.",
+      "Branch kiosk: only a store manager, HR, CEO or admin can configure a kiosk device, a store manager only for their own branch, and the kiosk then runs on its own scoped token.",
       "Scans give instant feedback with haptics and reset for the next person; if the network drops, scans are queued on the device and synced later.",
       "Employee self-service: payslips with SSS, PhilHealth and Pag-IBIG breakdowns and a shareable PDF, leave balance, and leave requests with status.",
       "Both apps share the JEG payroll platform API, so attendance flows straight into payroll."

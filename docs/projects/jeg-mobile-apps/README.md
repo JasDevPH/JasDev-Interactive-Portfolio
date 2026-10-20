@@ -2,7 +2,7 @@
 
 **Two React Native apps for JEG Ventures Corporation's payroll platform.** The employee app turns
 each phone into a signed, short-lived attendance badge (it works offline) and gives crews their
-payslips and leave. The kiosk app runs on a tablet at each branch and scans those badges to record
+payslips and leave. The kiosk app runs on a phone or tablet at each branch and scans those badges to record
 time in, breaks and time out. Both feed the [JEG Payroll & Attendance](../payroll-attendance-system/README.md)
 web platform.
 
@@ -37,7 +37,7 @@ can simply be photographed and reused by someone else.
   - **Profile:** employee details, password change and sign-out.
 - **Kiosk app**
   - **Manager setup:** a store manager, HR, CEO or admin signs in; a store manager can only bind
-    the tablet to their own branch. The kiosk then works with its own scoped token.
+    the device to their own branch. The kiosk then works with its own scoped token.
   - **Scanner:** a full-screen camera scanner with the branch name and date. Each scan shows the
     employee, the action and the result, vibrates, and resets for the next person after 5 seconds.
   - **Offline queue:** if the network drops, scans are stored on the device and synced later.
@@ -59,7 +59,7 @@ can simply be photographed and reused by someone else.
 ## How it is built
 
 ```
-Employee phone (online once an hour)          Branch tablet (kiosk)
+Employee phone (online once an hour)          Branch device (kiosk)
   GET /api/qr/keys  -> hourly signing keys       manager login -> POST /api/kiosk/setup -> kiosk token
   stored on the phone                             camera scan of the employee's QR
   Time In tap -> build payload -> SHA-256 sign    POST /api/attendance/scan (kiosk token)
@@ -76,7 +76,7 @@ Employee phone (online once an hour)          Branch tablet (kiosk)
 - **Secrets in the keychain.** The session token and device key are kept in the OS secure store,
   not in plain storage.
 - **Least privilege at the kiosk.** Only manager-level roles can set up a kiosk; after setup the
-  tablet authenticates with its own kiosk token, so no person's session stays on a shared device.
+  device authenticates with its own kiosk token, so no person's session stays on a shared device.
 
 ## Screenshots
 
@@ -89,8 +89,9 @@ kiosk's own scanner decoded it. Two small web-only stand-ins were used in the co
 browsers have no OS keychain or screenshot blocking: secure storage backed by `localStorage`, and a
 no-op screen-capture module. The real apps were not modified.
 
-On the website each screen is shown in a device frame on a 16:10 slide; the phone version of each
-screenshot is the raw screen.
+Screens were captured at 440x956 (a large phone, like the iPhone 16 Pro Max frame in Figma) at 3x
+density. On the website each screen is shown in a phone frame on a 16:10 slide; the phone version
+of each screenshot is the raw screen.
 
 | Slide (website)                                                                      | Screen                                           |
 | ------------------------------------------------------------------------------------ | ------------------------------------------------ |
