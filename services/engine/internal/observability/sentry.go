@@ -14,11 +14,11 @@ func Init(dsn, environment, release string, transport sentry.Transport) (bool, e
 	if dsn == "" {
 		return false, nil
 	}
+	// No DataCollection and no (deprecated) SendDefaultPII: the SDK's legacy no-PII defaults.
 	err := sentry.Init(sentry.ClientOptions{
 		Dsn:              dsn,
 		Environment:      environment,
 		Release:          release,
-		SendDefaultPII:   false,
 		EnableTracing:    false,
 		AttachStacktrace: true,
 		Transport:        transport, // nil = the default HTTP transport; tests pass a fake
