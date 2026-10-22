@@ -12,6 +12,7 @@ import { createContactMailer } from './email/contactMail.ts';
 import { createResendClient } from './email/resend.ts';
 import { createTokenService } from './lib/tokens.ts';
 import { corsAllowlist } from './middleware/cors.ts';
+import { rejectBrotliBodies } from './middleware/encoding.ts';
 import { errorHandler, notFound } from './middleware/errors.ts';
 import { rateLimit } from './middleware/rateLimit.ts';
 import { requireHuman } from './middleware/turnstile.ts';
@@ -89,6 +90,8 @@ export function createApp({
   app.use(helmet());
   // The gateway's own origin is allowed too: the simulated checkout page posts back to it.
   app.use(corsAllowlist([...config.corsOrigins, config.stripe.gatewayPublicUrl]));
+  // Before every body parser, the webhook routers' raw parsers included.
+  app.use(rejectBrotliBodies);
 
   // Stripe webhooks need the raw body for signature checks, so this router sits before the
   // JSON parser. It also skips the general rate limiter: authenticity comes from the

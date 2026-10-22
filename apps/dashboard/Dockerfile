@@ -2,7 +2,7 @@
 # Build context: repository root (see infra/docker-compose.yml).
 # Vite builds a static SPA; an unprivileged nginx serves it with security headers.
 
-FROM node:24.21-alpine AS build
+FROM node:24.22.1-alpine AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
 RUN corepack enable

@@ -5,7 +5,7 @@
   "description": "JasDev admin dashboard (Vite + React + TanStack Router/Query/Table)",
   "type": "module",
   "engines": {
-    "node": "24.x"
+    "node": ">=24.22.1 <25"
   },
   "scripts": {
     "dev": "vite",

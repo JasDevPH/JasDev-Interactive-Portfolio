@@ -5,7 +5,7 @@
   "description": "JasDev portfolio site and Lab (Next.js App Router)",
   "type": "module",
   "engines": {
-    "node": "24.x"
+    "node": ">=24.22.1 <25"
   },
   "scripts": {
     "dev": "next dev --port 3000",

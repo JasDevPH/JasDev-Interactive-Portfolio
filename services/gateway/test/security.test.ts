@@ -99,6 +99,27 @@ describe('errors', () => {
     expect(ApiError.parse(res.body).error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 
+  it('rejects Brotli-encoded bodies before parsing (CVE-2026-111497)', async () => {
+    for (const encoding of ['br', 'gzip, br', 'BR']) {
+      const res = await request(ctx.app)
+        .post('/bench/primes')
+        .set('Content-Type', 'application/json')
+        .set('Content-Encoding', encoding)
+        .send(Buffer.from([0x0b, 0x02, 0x80]));
+      expect(res.status).toBe(400);
+      expect(ApiError.parse(res.body).error.code).toBe('BAD_REQUEST');
+    }
+  });
+
+  it('still parses plain JSON bodies', async () => {
+    // Parsed fine, then no POST route: 404 rather than a 400 from the encoding check.
+    const res = await request(ctx.app)
+      .post('/bench/primes')
+      .set('Content-Type', 'application/json')
+      .send({ n: 10 });
+    expect(res.status).toBe(404);
+  });
+
   it('never leaks stack traces', async () => {
     const res = await request(ctx.app)
       .post('/bench/primes')
