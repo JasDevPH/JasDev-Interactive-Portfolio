@@ -381,7 +381,7 @@ services:
   # on the compose network. Run with: make test-engine
   engine-test:
     profiles: [test]
-    image: golang:1.27.2-bookworm
+    image: golang:1.27.3-bookworm
     working_dir: /repo/services/engine
     command: ['go', 'test', '-race', '-count=1', './...']
     environment:

@@ -26,7 +26,7 @@ ENV VITE_GATEWAY_URL=$VITE_GATEWAY_URL \
     VITE_WEB_URL=$VITE_WEB_URL
 RUN pnpm --filter dashboard build
 
-FROM nginxinc/nginx-unprivileged:1.30.5-alpine AS runtime
+FROM nginxinc/nginx-unprivileged:1.30.6-alpine AS runtime
 # Alpine security fixes released after the base image (needs root; dropped again below).
 USER root
 RUN apk upgrade --no-cache
