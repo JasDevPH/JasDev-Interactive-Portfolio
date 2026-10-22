@@ -23,15 +23,15 @@ keeping the site fast, accessible and safe to leave open to the internet.
 
 ## What it does
 
-| Area | What a visitor can do |
-|---|---|
-| **Work** | Filter and search case studies (stack chips, categories, URL-shareable filters), then read case-study pages with architecture diagrams. |
-| **Lab: Payments** | Server-priced checkout, then signed webhook, then an idempotent order state machine, with the event timeline drawn live. See [ADR 0003](docs/adr/0003-payments-simulated-mode.md). |
-| **Lab: Auth** | Register a throwaway user and inspect the JWT. Rotate refresh tokens, then simulate theft to watch the whole token family get revoked. |
-| **Lab: Polyglot** | The same `/bench/primes` contract in Express, FastAPI and Go, called in parallel. |
-| **Lab: Rate limit / Cache / Data** | Watch 429s arrive with `RateLimit-*` headers, compare cache HIT and MISS latency, and see Postgres, MongoDB and Redis each used where it fits. |
-| **Contact** | Validated form, then an email confirmation, then a reply thread in the admin dashboard inbox. |
-| **Dashboard** | Admin app (Vite + TanStack Router/Query/Table): catalog CRUD, orders, inquiries inbox, service health. |
+| Area                               | What a visitor can do                                                                                                                                                              |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Work**                           | Filter and search case studies (stack chips, categories, URL-shareable filters), then read case-study pages with architecture diagrams.                                            |
+| **Lab: Payments**                  | Server-priced checkout, then signed webhook, then an idempotent order state machine, with the event timeline drawn live. See [ADR 0003](docs/adr/0003-payments-simulated-mode.md). |
+| **Lab: Auth**                      | Register a throwaway user and inspect the JWT. Rotate refresh tokens, then simulate theft to watch the whole token family get revoked.                                             |
+| **Lab: Polyglot**                  | The same `/bench/primes` contract in Express, FastAPI and Go, called in parallel.                                                                                                  |
+| **Lab: Rate limit / Cache / Data** | Watch 429s arrive with `RateLimit-*` headers, compare cache HIT and MISS latency, and see Postgres, MongoDB and Redis each used where it fits.                                     |
+| **Contact**                        | Validated form, then an email confirmation, then a reply thread in the admin dashboard inbox.                                                                                      |
+| **Dashboard**                      | Admin app (Vite + TanStack Router/Query/Table): catalog CRUD, orders, inquiries inbox, service health.                                                                             |
 
 ## Architecture
 
@@ -90,16 +90,16 @@ flowchart LR
 
 ## Tech stack
 
-| Layer | Choices |
-|---|---|
-| Website | Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Motion |
-| Dashboard | Vite, React 19, TanStack Router / Query / Table |
-| Gateway | Express 5, TypeScript (Node 24, native TS), Drizzle ORM, pino, zod |
-| Catalog | FastAPI, Pydantic v2, PyMongo async, uv |
-| Engine | Go (`net/http`, pgx, go-redis, slog) |
-| Data | Postgres (Neon), MongoDB (Atlas), Redis (Upstash) |
-| Infra | Docker (non-root images), Docker Compose, GitHub Actions, Railway, Vercel |
-| Quality | Vitest, Playwright, axe-core, pytest, Go test (`-race`), Lighthouse, Redocly, Trivy |
+| Layer     | Choices                                                                                     |
+| --------- | ------------------------------------------------------------------------------------------- |
+| Website   | Next.js 16 (App Router, Turbopack), React 19, TypeScript, Tailwind CSS 4, shadcn/ui, Motion |
+| Dashboard | Vite, React 19, TanStack Router / Query / Table                                             |
+| Gateway   | Express 5, TypeScript (Node 24, native TS), Drizzle ORM, pino, zod                          |
+| Catalog   | FastAPI, Pydantic v2, PyMongo async, uv                                                     |
+| Engine    | Go (`net/http`, pgx, go-redis, slog)                                                        |
+| Data      | Postgres (Neon), MongoDB (Atlas), Redis (Upstash)                                           |
+| Infra     | Docker (non-root images), Docker Compose, GitHub Actions, Railway, Vercel                   |
+| Quality   | Vitest, Playwright, axe-core, pytest, Go test (`-race`), Lighthouse, Redocly, Trivy         |
 
 ## Security practices
 
@@ -182,15 +182,15 @@ Then open <http://localhost:3000> and <http://localhost:5173>.
 - **Email, Turnstile and Sentry stay off** until you set their keys in `.env`. Every variable is
   documented in [`.env.example`](.env.example).
 
-| Command | What it does |
-|---|---|
-| `make up` | Infrastructure only (Postgres, MongoDB, Redis), waiting until it is healthy |
-| `make test` | Every test suite (JS, catalog, engine), then the infrastructure checks |
-| `make lint` / `make typecheck` / `make fmt` | Static checks for all three languages |
-| `make lighthouse` | Lighthouse budgets against a production build |
-| `make polyglot` | Confirms all three services agree on `/bench/primes` |
-| `make smoke-prod` | Smoke test against production |
-| `make help` | Every target |
+| Command                                     | What it does                                                                |
+| ------------------------------------------- | --------------------------------------------------------------------------- |
+| `make up`                                   | Infrastructure only (Postgres, MongoDB, Redis), waiting until it is healthy |
+| `make test`                                 | Every test suite (JS, catalog, engine), then the infrastructure checks      |
+| `make lint` / `make typecheck` / `make fmt` | Static checks for all three languages                                       |
+| `make lighthouse`                           | Lighthouse budgets against a production build                               |
+| `make polyglot`                             | Confirms all three services agree on `/bench/primes`                        |
+| `make smoke-prod`                           | Smoke test against production                                               |
+| `make help`                                 | Every target                                                                |
 
 ## Repository layout
 
@@ -211,15 +211,15 @@ docs/           build plan, progress log, deploy guide, ADRs
 
 ## Decisions
 
-| ADR | Decision |
-|---|---|
-| [0001](docs/adr/0001-monorepo.md) | One monorepo: pnpm workspaces, uv and Go modules side by side |
-| [0002](docs/adr/0002-auth.md) | JWT access tokens with rotating, reuse-detecting refresh tokens |
+| ADR                                              | Decision                                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------------------- |
+| [0001](docs/adr/0001-monorepo.md)                | One monorepo: pnpm workspaces, uv and Go modules side by side                    |
+| [0002](docs/adr/0002-auth.md)                    | JWT access tokens with rotating, reuse-detecting refresh tokens                  |
 | [0003](docs/adr/0003-payments-simulated-mode.md) | Simulated Stripe mode with real signatures, since no Stripe account is available |
-| [0004](docs/adr/0004-catalog-pymongo-async.md) | PyMongo's native async API for the catalog |
-| [0005](docs/adr/0005-agent-discovery.md) | `llms.txt` and an ARD manifest for AI assistants and agents |
-| [0006](docs/adr/0006-abuse-protection.md) | Layered abuse protection: Turnstile, per-IP limits, nightly cleanup |
-| [0007](docs/adr/0007-observability.md) | Observability on free tiers: logs, Sentry, uptime, analytics |
+| [0004](docs/adr/0004-catalog-pymongo-async.md)   | PyMongo's native async API for the catalog                                       |
+| [0005](docs/adr/0005-agent-discovery.md)         | `llms.txt` and an ARD manifest for AI assistants and agents                      |
+| [0006](docs/adr/0006-abuse-protection.md)        | Layered abuse protection: Turnstile, per-IP limits, nightly cleanup              |
+| [0007](docs/adr/0007-observability.md)           | Observability on free tiers: logs, Sentry, uptime, analytics                     |
 
 Deployment steps are in [docs/DEPLOY.md](docs/DEPLOY.md). The build history is in
 [docs/PROGRESS.md](docs/PROGRESS.md).

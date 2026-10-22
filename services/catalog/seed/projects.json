@@ -91,56 +91,27 @@
     "architecture": [
       {
         "layer": "Frontend",
-        "tech": [
-          "Next.js 16",
-          "React 19",
-          "Tailwind CSS 4",
-          "URL-driven wizard and filters"
-        ]
+        "tech": ["Next.js 16", "React 19", "Tailwind CSS 4", "URL-driven wizard and filters"]
       },
       {
         "layer": "API",
-        "tech": [
-          "Express",
-          "Zod",
-          "JWT + bcrypt",
-          "helmet",
-          "rate limiting"
-        ]
+        "tech": ["Express", "Zod", "JWT + bcrypt", "helmet", "rate limiting"]
       },
       {
         "layer": "Domain",
-        "tech": [
-          "Status machine",
-          "Amortization engine",
-          "Audit log",
-          "Idempotency"
-        ]
+        "tech": ["Status machine", "Amortization engine", "Audit log", "Idempotency"]
       },
       {
         "layer": "Data",
-        "tech": [
-          "PostgreSQL",
-          "Prisma",
-          "raw SQL stats"
-        ]
+        "tech": ["PostgreSQL", "Prisma", "raw SQL stats"]
       },
       {
         "layer": "Files",
-        "tech": [
-          "Multer",
-          "Cloudinary (private)",
-          "magic-byte checks"
-        ]
+        "tech": ["Multer", "Cloudinary (private)", "magic-byte checks"]
       },
       {
         "layer": "Delivery",
-        "tech": [
-          "Jest + Supertest",
-          "Docker",
-          "GitHub Actions",
-          "Railway"
-        ]
+        "tech": ["Jest + Supertest", "Docker", "GitHub Actions", "Railway"]
       }
     ]
   },
@@ -216,51 +187,27 @@
     "architecture": [
       {
         "layer": "Web",
-        "tech": [
-          "Next.js 16",
-          "React 19",
-          "React Flow",
-          "TanStack Query",
-          "Tailwind CSS 4"
-        ]
+        "tech": ["Next.js 16", "React 19", "React Flow", "TanStack Query", "Tailwind CSS 4"]
       },
       {
         "layer": "Mobile",
-        "tech": [
-          "Expo",
-          "React Native",
-          "NativeWind"
-        ]
+        "tech": ["Expo", "React Native", "NativeWind"]
       },
       {
         "layer": "API",
-        "tech": [
-          "Next.js route handlers",
-          "Better Auth",
-          "ts-morph"
-        ]
+        "tech": ["Next.js route handlers", "Better Auth", "ts-morph"]
       },
       {
         "layer": "AI",
-        "tech": [
-          "Vercel AI SDK",
-          "Groq",
-          "Transformers.js"
-        ]
+        "tech": ["Vercel AI SDK", "Groq", "Transformers.js"]
       },
       {
         "layer": "Data",
-        "tech": [
-          "PostgreSQL",
-          "pgvector",
-          "Prisma"
-        ]
+        "tech": ["PostgreSQL", "pgvector", "Prisma"]
       },
       {
         "layer": "Hosting",
-        "tech": [
-          "Railway"
-        ]
+        "tech": ["Railway"]
       }
     ]
   },
@@ -338,31 +285,19 @@
     "architecture": [
       {
         "layer": "UI",
-        "tech": [
-          "React 19",
-          "Tailwind CSS 4",
-          "Lucide"
-        ]
+        "tech": ["React 19", "Tailwind CSS 4", "Lucide"]
       },
       {
         "layer": "App",
-        "tech": [
-          "Next.js 16 App Router",
-          "TypeScript"
-        ]
+        "tech": ["Next.js 16 App Router", "TypeScript"]
       },
       {
         "layer": "Data (planned)",
-        "tech": [
-          "Prisma"
-        ]
+        "tech": ["Prisma"]
       },
       {
         "layer": "Hosting",
-        "tech": [
-          "Vercel",
-          "Speed Insights"
-        ]
+        "tech": ["Vercel", "Speed Insights"]
       }
     ]
   },
@@ -465,46 +400,27 @@
     "architecture": [
       {
         "layer": "UI",
-        "tech": [
-          "React 19",
-          "Tailwind CSS 4",
-          "react-window"
-        ]
+        "tech": ["React 19", "Tailwind CSS 4", "react-window"]
       },
       {
         "layer": "State",
-        "tech": [
-          "Redux Toolkit",
-          "TanStack Query"
-        ]
+        "tech": ["Redux Toolkit", "TanStack Query"]
       },
       {
         "layer": "API",
-        "tech": [
-          "Next.js 15 route handlers",
-          "JWT",
-          "bcrypt"
-        ]
+        "tech": ["Next.js 15 route handlers", "JWT", "bcrypt"]
       },
       {
         "layer": "Documents",
-        "tech": [
-          "jsPDF",
-          "ExcelJS"
-        ]
+        "tech": ["jsPDF", "ExcelJS"]
       },
       {
         "layer": "Data",
-        "tech": [
-          "PostgreSQL",
-          "Prisma"
-        ]
+        "tech": ["PostgreSQL", "Prisma"]
       },
       {
         "layer": "Hosting",
-        "tech": [
-          "Vercel (Singapore)"
-        ]
+        "tech": ["Vercel (Singapore)"]
       }
     ]
   },
@@ -598,51 +514,27 @@
     "architecture": [
       {
         "layer": "Employee app",
-        "tech": [
-          "React Native",
-          "Expo",
-          "React Navigation",
-          "react-native-qrcode-svg"
-        ]
+        "tech": ["React Native", "Expo", "React Navigation", "react-native-qrcode-svg"]
       },
       {
         "layer": "Kiosk app",
-        "tech": [
-          "React Native",
-          "Expo",
-          "expo-camera QR scanning",
-          "haptics"
-        ]
+        "tech": ["React Native", "Expo", "expo-camera QR scanning", "haptics"]
       },
       {
         "layer": "Security",
-        "tech": [
-          "SHA-256 signed QR",
-          "device binding",
-          "expo-secure-store",
-          "screen-capture block"
-        ]
+        "tech": ["SHA-256 signed QR", "device binding", "expo-secure-store", "screen-capture block"]
       },
       {
         "layer": "Offline",
-        "tech": [
-          "hourly key sync",
-          "AsyncStorage",
-          "offline scan queue"
-        ]
+        "tech": ["hourly key sync", "AsyncStorage", "offline scan queue"]
       },
       {
         "layer": "Backend",
-        "tech": [
-          "JEG payroll platform API (Next.js)",
-          "PostgreSQL"
-        ]
+        "tech": ["JEG payroll platform API (Next.js)", "PostgreSQL"]
       },
       {
         "layer": "Delivery",
-        "tech": [
-          "EAS Build (internal distribution)"
-        ]
+        "tech": ["EAS Build (internal distribution)"]
       }
     ]
   },
@@ -729,54 +621,27 @@
     "architecture": [
       {
         "layer": "Frontend",
-        "tech": [
-          "Next.js 16",
-          "React 19",
-          "shadcn/ui",
-          "TanStack Query",
-          "Zod"
-        ]
+        "tech": ["Next.js 16", "React 19", "shadcn/ui", "TanStack Query", "Zod"]
       },
       {
         "layer": "BFF",
-        "tech": [
-          "Next.js route handlers",
-          "httpOnly session cookie"
-        ]
+        "tech": ["Next.js route handlers", "httpOnly session cookie"]
       },
       {
         "layer": "API",
-        "tech": [
-          "Go",
-          "chi",
-          "JWT",
-          "rate limiting"
-        ]
+        "tech": ["Go", "chi", "JWT", "rate limiting"]
       },
       {
         "layer": "Data",
-        "tech": [
-          "PostgreSQL",
-          "pgx",
-          "golang-migrate"
-        ]
+        "tech": ["PostgreSQL", "pgx", "golang-migrate"]
       },
       {
         "layer": "Quality",
-        "tech": [
-          "Go race tests",
-          "Vitest",
-          "Playwright",
-          "GitHub Actions",
-          "govulncheck"
-        ]
+        "tech": ["Go race tests", "Vitest", "Playwright", "GitHub Actions", "govulncheck"]
       },
       {
         "layer": "Hosting",
-        "tech": [
-          "Docker",
-          "Railway"
-        ]
+        "tech": ["Docker", "Railway"]
       }
     ]
   }
