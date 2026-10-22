@@ -103,6 +103,17 @@ export default async function ContactPage({ searchParams }: Props) {
                   GitHub <ArrowUpRight aria-hidden className="size-3.5" />
                 </a>
               </li>
+              <li className="text-muted-foreground">
+                Hiring me as a freelancer? I&apos;m also on{' '}
+                <a
+                  className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:text-brand hover:underline"
+                  href={site.links.onlinejobs}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  OnlineJobs.ph <ArrowUpRight aria-hidden className="size-3.5" />
+                </a>
+              </li>
             </ul>
             <p className="mt-6 text-xs text-muted-foreground">
               Messages are stored securely and read only by me. The form is protected by validation,

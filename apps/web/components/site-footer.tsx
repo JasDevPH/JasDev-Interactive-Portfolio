@@ -65,6 +65,15 @@ export function SiteFooter() {
             </li>
             <li>
               <a
+                className="inline-flex items-center gap-1 hover:text-brand"
+                href={site.links.onlinejobs}
+                {...external}
+              >
+                OnlineJobs.ph <ArrowUpRight aria-hidden className="size-3.5" />
+              </a>
+            </li>
+            <li>
+              <a
                 className="inline-flex items-center gap-1.5 hover:text-brand"
                 href={site.links.resume}
                 download="Resume_Jay_Arnon_Sinahunon.pdf"

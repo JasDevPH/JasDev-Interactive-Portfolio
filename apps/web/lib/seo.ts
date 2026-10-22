@@ -92,7 +92,7 @@ export function siteJsonLd() {
         },
         alumniOf: { '@type': 'CollegeOrUniversity', name: profile.education.school },
         knowsAbout: skillGroups.flatMap((g) => g.items).slice(0, 30),
-        sameAs: [site.links.github, site.links.linkedin],
+        sameAs: [site.links.github, site.links.linkedin, site.links.onlinejobs],
       },
       {
         '@type': 'WebSite',

@@ -69,6 +69,7 @@ export function buildLlmsTxt(projects: Project[], baseUrl: string): string {
     `- Résumé (PDF): ${url(site.links.resume)}`,
     `- GitHub: ${site.links.github}`,
     `- LinkedIn: ${site.links.linkedin}`,
+    `- OnlineJobs.ph (freelance hiring): ${site.links.onlinejobs}`,
     '',
   ];
   return lines.join('\n');

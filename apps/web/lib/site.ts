@@ -19,6 +19,8 @@ export const site = {
   links: {
     github: 'https://github.com/JasDevPH',
     linkedin: 'https://www.linkedin.com/in/jay-arnon-sinahunon-418031278/',
+    /** Freelance hiring profile. */
+    onlinejobs: 'https://www.onlinejobs.ph/jobseekers/info/4671344',
     email: 'mailto:jaysinahunon41@gmail.com',
     resume: '/resume.pdf',
   },
