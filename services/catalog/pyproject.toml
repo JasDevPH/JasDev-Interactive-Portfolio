@@ -4,10 +4,10 @@ version = "0.1.0"
 description = "JasDev catalog service: projects on MongoDB with Redis cache-aside"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "fastapi==0.143.0",
-    "pydantic==2.14.0",
-    "pydantic-settings==2.15.0",
-    "pymongo==4.18.3",
+    "fastapi==0.162.0",
+    "pydantic==2.14.2",
+    "pydantic-settings==2.16.2",
+    "pymongo==4.19.0",
     "redis==8.1.0",
     "uvicorn==0.54.0",
 ]
@@ -42,7 +42,7 @@ addopts = "-p anyio --strict-markers"
 [dependency-groups]
 dev = [
     "httpx==0.28.1",
-    "mypy==2.4.0",
-    "pytest==9.1.1",
-    "ruff==0.17.0",
+    "mypy==2.4.1",
+    "pytest==9.2.0",
+    "ruff==0.17.3",
 ]
