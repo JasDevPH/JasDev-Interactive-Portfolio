@@ -10,7 +10,7 @@ x-hardening: &hardening
 services:
   postgres:
     <<: *hardening
-    image: postgres:16.15-alpine
+    image: postgres:19.0-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
@@ -35,7 +35,7 @@ services:
 
   mongo:
     <<: *hardening
-    image: mongo:7.0.43
+    image: mongo:9.0.8
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?set MONGO_INITDB_ROOT_USERNAME in .env}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?set MONGO_INITDB_ROOT_PASSWORD in .env}
@@ -57,7 +57,7 @@ services:
 
   redis:
     <<: *hardening
-    image: redis:7.4.11-alpine
+    image: redis:8.12.0-alpine
     environment:
       # redis-cli reads this, so the healthcheck never puts the password on argv.
       REDISCLI_AUTH: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}
@@ -381,7 +381,7 @@ services:
   # on the compose network. Run with: make test-engine
   engine-test:
     profiles: [test]
-    image: golang:1.27.2-bookworm
+    image: golang:1.27.4-bookworm
     working_dir: /repo/services/engine
     command: ['go', 'test', '-race', '-count=1', './...']
     environment:
@@ -407,7 +407,7 @@ services:
   webhookrelay:
     profiles: [stripe]
     # Upstream publishes only :latest, so the image is pinned by digest.
-    image: webhookrelay/webhookrelayd@sha256:5140120ca34266ad49999c7e417cedd39e3f058c1f9fcaed4ebb892578ee3fe2
+    image: webhookrelay/webhookrelayd@sha256:478013c890dc032061719de6fc1654a471d3e406618ea81719486c8f52abda08
     restart: unless-stopped
     user: '65534:65534'
     read_only: true
